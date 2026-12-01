@@ -1,0 +1,58 @@
+{
+  "name": "bamjari",
+  "version": "0.1.0",
+  "private": true,
+  "description": "밤자리: 서울의 밤에 비어 있는 자리와 청년 운영자를 데이터로 연결하는 야간 콘텐츠 매칭 플랫폼",
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
+    "collector": "tsx src/collector/main.ts",
+    "collect:once": "tsx src/collector/main.ts --once",
+    "collect:samples": "tsx scripts/build-samples.ts",
+    "icons": "tsx scripts/gen-icons.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "leaflet": "1.9.4",
+    "next": "16.4.6",
+    "prisma": "6.19.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "tsx": "4.23.15",
+    "wanted-sans": "^1.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/leaflet": "1.9.23",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.9.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "sharp@0.35.6": true
+  }
+}

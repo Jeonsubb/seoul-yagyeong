@@ -1,0 +1,533 @@
+// 밤자리 데이터 모델
+// - 거점(HUB)과 민간 공간(PRIVATE_SPACE)은 Place 한 테이블에서 kind로 구분한다.
+// - 슬롯·지원·확정·리뷰·정산 흐름은 Place 종류와 무관하게 같은 테이블을 쓴다(2단계 확장 대비).
+// - 서울 열린데이터광장 원천 데이터는 TradeArea*, Hotspot* 테이블에 정규화해 저장한다.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── 계정 ─────────────
+
+enum Role {
+  OPERATOR // 운영자 (청년 창업자, 강사, 공연팀, 셀러)
+  VENUE_MANAGER // 거점 관리자 (상인회, 자치구 담당자)
+  SPACE_PROVIDER // 공간 제공자 (2단계)
+  ADMIN // 플랫폼 관리자
+}
+
+enum UserStatus {
+  PENDING // 승인 대기 (거점 관리자·공간 제공자는 관리자 승인 필요)
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  organization String? // 상인회·기관명 (거점 관리자)
+  isSample     Boolean    @default(false) // 예시 데이터 여부
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  sessions        Session[]
+  operatorProfile OperatorProfile?
+  places          Place[]
+  applications    Application[]
+  agreements      Agreement[]
+  notifications   Notification[]
+  reviewsWritten  Review[]         @relation("ReviewAuthor")
+  reviewsReceived Review[]         @relation("ReviewTarget")
+  abuseReports    AbuseReport[]    @relation("AbuseReporter")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique // 쿠키 토큰의 SHA-256. 원문 토큰은 저장하지 않는다.
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userAgent String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OperatorProfile {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName  String
+  bio          String
+  contentTypes ContentType[]
+  region       String? // 주 활동 자치구
+  portfolioUrl String?
+  isSample     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+// ───────────── 자리(거점·민간 공간)와 슬롯 ─────────────
+
+enum PlaceKind {
+  HUB // 달빛야장·야간명소 등 공공 거점
+  PRIVATE_SPACE // 민간 가게의 야간 유휴 공간 (2단계)
+}
+
+enum PlaceStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN // 신고 처리 등으로 숨김
+}
+
+enum ContentType {
+  PERFORMANCE // 공연
+  CLASS // 클래스
+  EXHIBITION // 전시
+  GOODS // 물품 판매
+  EXPERIENCE // 체험
+  FOOD // 음식 (1단계 비활성: 식품위생법 검토 필요)
+}
+
+model Place {
+  id          String      @id @default(cuid())
+  kind        PlaceKind   @default(HUB)
+  status      PlaceStatus @default(PUBLISHED)
+  ownerId     String
+  owner       User        @relation(fields: [ownerId], references: [id])
+  name        String
+  description String
+  address     String
+  district    String // 자치구명
+  lat         Float
+  lng         Float
+
+  // 운영 규칙 (확정 시 동의 기록의 원문이 된다)
+  ruleNoise       String // 소음
+  ruleClosing     String // 마감 시간
+  ruleCleanliness String // 청결·원상복구
+  ruleEtc         String? // 기타
+
+  // 공공데이터 연결 (좌표 기준 최근접 자동 연결)
+  trdarCd   String? // 상권분석서비스 상권 코드
+  hotspotCd String? // 실시간 도시데이터 장소 코드
+
+  // 2단계(민간 공간) 전용 필드
+  daytimeBusiness     String? // 낮 영업 업종·시간 안내
+  landlordConsent     Boolean   @default(false) // 임대인 동의 확인 체크
+  landlordConsentAt   DateTime?
+  depositAmount       Int? // 보증금(원)
+  damageTermsVersion  String? // 파손 책임 약관 버전
+
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  photos     PlacePhoto[]
+  slots      Slot[]
+  agreements Agreement[]
+
+  @@index([ownerId])
+  @@index([district])
+  @@index([kind, status])
+}
+
+model PlacePhoto {
+  id        String   @id @default(cuid())
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  fileName  String // UPLOAD_DIR 기준 상대 경로 (서버가 생성한 이름)
+  alt       String // 대체 텍스트
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([placeId])
+}
+
+enum SlotStatus {
+  RECRUITING // 모집중
+  REVIEWING // 심사중
+  CONFIRMED // 확정
+  COMPLETED // 운영완료
+  SETTLED // 정산완료
+  CANCELLED // 취소
+}
+
+enum FeeType {
+  FREE // 무료
+  FEE // 운영자가 내는 이용료
+  SUBSIDY // 운영자가 받는 지원금
+}
+
+model Slot {
+  id            String        @id @default(cuid())
+  placeId       String
+  place         Place         @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  title         String // 자리 이름 (예: "금요일 중앙 무대 앞")
+  startAt       DateTime // UTC 저장, 화면은 KST
+  endAt         DateTime
+  allowedTypes  ContentType[]
+  areaSqm       Float
+  hasPower      Boolean       @default(false)
+  hasWater      Boolean       @default(false)
+  feeType       FeeType       @default(FREE)
+  amount        Int           @default(0) // 이용료 또는 지원금(원)
+  applyDeadline DateTime
+  status        SlotStatus    @default(RECRUITING)
+  note          String?
+  cancelReason  String?
+
+  // 2단계 전용
+  depositAmount Int?
+
+  isSample  Boolean  @default(false)
+  sampleKey String?  @unique // 예시 일정 자동 보충 시 중복 방지 키
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  applications Application[]
+  agreements   Agreement[]
+  reviews      Review[]
+  settlement   Settlement?
+
+  @@index([placeId])
+  @@index([status, startAt])
+  @@index([startAt])
+}
+
+enum ApplicationStatus {
+  SUBMITTED // 접수
+  ACCEPTED // 수락
+  REJECTED // 거절
+  WITHDRAWN // 지원 취소
+}
+
+model Application {
+  id           String            @id @default(cuid())
+  slotId       String
+  slot         Slot              @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  operatorId   String
+  operator     User              @relation(fields: [operatorId], references: [id])
+  contentType  ContentType
+  title        String // 시민에게 노출되는 콘텐츠 이름
+  intro        String // 소개
+  plan         String // 운영 계획
+  portfolioUrl String?
+  status       ApplicationStatus @default(SUBMITTED)
+  decidedAt    DateTime?
+  decisionNote String?
+  isSample     Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  agreements Agreement[]
+
+  @@unique([slotId, operatorId])
+  @@index([operatorId])
+  @@index([slotId, status])
+}
+
+enum AgreementKind {
+  PLACE_RULES // 거점 운영 규칙 (소음·마감 시간·청결)
+  DEPOSIT_DAMAGE_TERMS // 보증금·파손 책임 약관 (2단계)
+  LANDLORD_CONSENT // 임대인 동의 확인 (2단계)
+}
+
+enum AgreementStage {
+  APPLY // 지원 시 사전 동의
+  CONFIRM // 확정 시점 기록
+  REGISTER // 공간 등록 시
+}
+
+// 동의 기록: 동의 당시의 규칙 원문을 그대로 남긴다.
+model Agreement {
+  id            String         @id @default(cuid())
+  kind          AgreementKind
+  stage         AgreementStage
+  userId        String
+  user          User           @relation(fields: [userId], references: [id])
+  placeId       String?
+  place         Place?         @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  slotId        String?
+  slot          Slot?          @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  applicationId String?
+  application   Application?   @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  textSnapshot  String
+  agreedAt      DateTime       @default(now())
+
+  @@index([slotId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+enum ReviewDirection {
+  OPERATOR_TO_PLACE // 운영자 → 거점
+  PLACE_TO_OPERATOR // 거점 관리자 → 운영자
+}
+
+model Review {
+  id        String          @id @default(cuid())
+  slotId    String
+  slot      Slot            @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  direction ReviewDirection
+  authorId  String
+  author    User            @relation("ReviewAuthor", fields: [authorId], references: [id])
+  targetId  String // 리뷰 대상 사용자 (거점 소유자 또는 운영자)
+  target    User            @relation("ReviewTarget", fields: [targetId], references: [id])
+  rating    Int // 1~5
+  comment   String
+  isSample  Boolean         @default(false)
+  createdAt DateTime        @default(now())
+
+  @@unique([slotId, direction])
+  @@index([targetId])
+}
+
+enum SettlementStatus {
+  NOT_REQUIRED // 무료 슬롯
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+// 정산 기록. 1단계는 관리자가 수기로 완료 처리한다(method = MANUAL).
+// 2단계에서 PG 연동 시 provider / providerRef를 채운다.
+model Settlement {
+  id          String           @id @default(cuid())
+  slotId      String           @unique
+  slot        Slot             @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  feeType     FeeType
+  amount      Int
+  status      SettlementStatus @default(PENDING)
+  method      String           @default("MANUAL")
+  provider    String?
+  providerRef String?
+  memo        String?
+  settledAt   DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+enum AbuseTarget {
+  SLOT
+  PLACE
+  USER
+  REVIEW
+}
+
+enum AbuseStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model AbuseReport {
+  id          String      @id @default(cuid())
+  reporterId  String? // 비로그인 시민 신고 허용
+  reporter    User?       @relation("AbuseReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  targetType  AbuseTarget
+  targetId    String
+  reason      String
+  detail      String?
+  status      AbuseStatus @default(OPEN)
+  handledNote String?
+  handledAt   DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@index([status, createdAt])
+}
+
+// ───────────── 서울 열린데이터광장 원천 데이터 ─────────────
+
+// 영역-상권 (TbgisTrdarRelm)
+model TradeArea {
+  trdarCd  String @id
+  name     String
+  typeCd   String // A 골목상권, D 발달상권, R 전통시장, U 관광특구
+  typeName String
+  x        Float // 원본 좌표 (EPSG:5181)
+  y        Float
+  lat      Float // WGS84 변환값
+  lng      Float
+  guCd     String
+  guName   String
+  dongCd   String
+  dongName String
+  areaSqm  Float
+
+  updatedAt DateTime @updatedAt
+
+  @@index([guName])
+}
+
+// 길단위인구-상권 (VwsmTrdarFlpopQq)
+model TradeAreaFlpop {
+  trdarCd String
+  quarter String // STDR_YYQU_CD (예: 20262)
+  total   Float
+  tz0006  Float
+  tz0611  Float
+  tz1114  Float
+  tz1417  Float
+  tz1721  Float
+  tz2124  Float
+
+  @@id([trdarCd, quarter])
+  @@index([quarter])
+}
+
+// 추정매출-상권 (VwsmTrdarSelngQq): 상권 × 서비스 업종
+model TradeAreaSales {
+  trdarCd      String
+  quarter      String
+  industryCd   String // SVC_INDUTY_CD
+  industryName String
+  amount       Float // THSMON_SELNG_AMT
+  count        Float // THSMON_SELNG_CO
+  amt0006      Float
+  amt0611      Float
+  amt1114      Float
+  amt1417      Float
+  amt1721      Float
+  amt2124      Float
+  cnt1721      Float
+  cnt2124      Float
+
+  @@id([trdarCd, quarter, industryCd])
+  @@index([quarter])
+}
+
+// 점포-상권 (VwsmTrdarStorQq): 상권 × 서비스 업종
+model TradeAreaStores {
+  trdarCd      String
+  quarter      String
+  industryCd   String
+  industryName String
+  storeCount   Float // STOR_CO
+  totalCount   Float // SIMILR_INDUTY_STOR_CO (프랜차이즈 포함 전체)
+  franchise    Float // FRC_STOR_CO
+  openRate     Float
+  closeRate    Float
+
+  @@id([trdarCd, quarter, industryCd])
+  @@index([quarter])
+}
+
+// 야간 입지 점수 (상권 × 업종 대분류)
+model NightScore {
+  trdarCd    String
+  category   String // ALL | FOOD | SERVICE | RETAIL
+  quarter    String
+  score      Float // 최종 점수 0~100
+  baseScore  Float // 분기 데이터 기반 점수
+  liveAdj    Float // 실시간 누적 보정 (-10~+10)
+  components Json // 구성 요소별 원값·백분위·기여도
+  computedAt DateTime @default(now())
+
+  @@id([trdarCd, category])
+  @@index([category, score])
+}
+
+// 실시간 도시데이터 장소 (citydata, 121곳)
+model Hotspot {
+  areaCd      String   @id // POI001…
+  name        String
+  lat         Float? // 응답 내 버스정류소·지하철역 좌표의 중앙값으로 추정
+  lng         Float?
+  coordSource String?
+  updatedAt   DateTime @updatedAt
+}
+
+enum SnapshotSource {
+  LIVE // 실제 API 수집
+  SAMPLE // 저장소에 포함된 샘플 스냅샷 (과거 실제 수집본)
+  DEMO // 시연용 합성 값 (실제 아님, 화면에 예시로 표기)
+}
+
+// 수집기가 주기적으로 저장하는 실시간 스냅샷 (자체 시계열)
+model HotspotSnapshot {
+  id            String         @id @default(cuid())
+  areaCd        String
+  source        SnapshotSource @default(LIVE)
+  observedAt    DateTime // PPLTN_TIME
+  collectedAt   DateTime       @default(now())
+  congestLevel  String // 여유 | 보통 | 약간 붐빔 | 붐빔
+  popMin        Int
+  popMax        Int
+  cmrclLevel    String? // AREA_CMRCL_LVL
+  payCnt        Int? // AREA_SH_PAYMENT_CNT
+  payAmtMin     Int?
+  payAmtMax     Int?
+  cmrclAt       DateTime?
+  temp          Float?
+  sensibleTemp  Float?
+  precipitation String?
+  precptType    String?
+  pcpMsg        String?
+  skyStatus     String?
+  pm10Index     String?
+  weatherAt     DateTime?
+
+  @@unique([areaCd, observedAt, source])
+  @@index([areaCd, observedAt])
+  @@index([source, observedAt])
+}
+
+enum CollectorJob {
+  QUARTERLY
+  REALTIME
+  SCORE
+  SAMPLE_LOAD
+}
+
+enum RunStatus {
+  RUNNING
+  OK
+  PARTIAL
+  FAILED
+}
+
+model CollectorRun {
+  id         String       @id @default(cuid())
+  job        CollectorJob
+  status     RunStatus    @default(RUNNING)
+  mode       String // LIVE | SAMPLE
+  startedAt  DateTime     @default(now())
+  finishedAt DateTime?
+  okCount    Int          @default(0)
+  failCount  Int          @default(0)
+  message    String?
+
+  @@index([job, startedAt])
+}
+
+// 데이터 기준 시각·출처 등 메타 정보 (key-value)
+model DataMeta {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
