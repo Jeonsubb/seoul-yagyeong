@@ -6,9 +6,10 @@ import { placeKindFor } from '@/lib/domain/permissions';
 import { getFlags } from '@/lib/flags';
 import { limitOrMessage } from '@/lib/rate-limit';
 import { createPlace, removePlacePhoto, updatePlace } from '@/lib/services/places';
+import { saveOutcome } from '@/lib/services/outcomes';
 import { confirmApplication, createSlot, rejectApplication, settleSlot, transitionSlot } from '@/lib/services/slots';
 import { fromKst, addDaysKst } from '@/lib/time';
-import { decisionSchema, parseForm, placeSchema, slotSchema, type ActionState } from '@/lib/validation';
+import { decisionSchema, outcomeSchema, parseForm, placeSchema, slotSchema, type ActionState } from '@/lib/validation';
 import { needLogin, run } from './_run';
 
 async function writer() {
@@ -74,6 +75,7 @@ export async function createSlotAction(placeId: string, _prev: ActionState, fd: 
         hasWater: d.hasWater,
         feeType: d.feeType,
         amount: d.amount,
+        sharePct: d.sharePct,
         applyDeadline,
         note: d.note,
         // 칸을 비워 두면 공간에 설정한 보증금을 쓴다(빈 문자열이 0으로 바뀌지 않게 원래 입력을 본다).
@@ -139,5 +141,18 @@ export async function settleAction(slotId: string, _prev: ActionState, fd: FormD
     await settleSlot(user, slotId, getFlags(), memo);
     revalidatePath(`/manage/slots/${slotId}`);
     return { ok: true, message: '정산완료로 바꿨어요.' };
+  });
+}
+
+/** 현장 기록(현장 인원, 상인 반응, 민원 건수) 저장 */
+export async function saveOutcomeAction(slotId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { user, error } = await writer();
+    if (!user) return error;
+    const parsed = parseForm(outcomeSchema, fd);
+    if (!parsed.ok) return parsed.state;
+    await saveOutcome(user, slotId, parsed.data, getFlags());
+    revalidatePath(`/manage/slots/${slotId}`);
+    return { ok: true, message: '현장 기록을 저장했어요.' };
   });
 }

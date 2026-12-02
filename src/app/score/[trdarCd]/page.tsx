@@ -106,7 +106,7 @@ export default async function ScoreDetailPage({ params, searchParams }: { params
         <div className="relative grid h-[116px] w-[116px] shrink-0 place-items-center">
           {/* 점수만큼 채워지는 링(장식): 같은 값이 옆에 숫자로 적혀 있다 */}
           <div aria-hidden className="score-ring absolute inset-0" style={{ ['--ring' as string]: Math.round(row.score), ['--ring-color' as string]: SCORE_HEX[band] }} />
-          <Pamini expression={expression} glow={glow} size={78} motion={band === 'top' ? 'bounce' : 'none'} label={`불빛 밝기 ${glow}단계의 파민이`} />
+          <Pamini expression={expression} glow={glow} size={78} motion={band === 'top' ? 'bounce' : 'none'} label={`불빛 밝기 ${glow}단계의 야치`} />
         </div>
         <div className="relative min-w-0">
           <h2 id="score-title" className="text-sm font-semibold text-ink-600">

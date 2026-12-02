@@ -82,7 +82,7 @@ export function SignupForm({ privateSpaces }: { privateSpaces: boolean }) {
       <Field name="password" label="비밀번호" hint="8자 이상, 영문자와 숫자 포함" required>
         {(p) => <input {...p} type="password" autoComplete="new-password" className="input" minLength={8} />}
       </Field>
-      <SubmitButton pendingText="가입 중…">가입하기</SubmitButton>
+      <SubmitButton sticky pendingText="가입 중…">가입하기</SubmitButton>
     </ActionForm>
   );
 }

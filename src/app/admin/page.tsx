@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AccountBar } from '@/components/AccountBar';
-import { AbuseHandleForm, UserStatusButton } from '@/components/forms/AdminActions';
-import { Notice, PageHeader, SampleBadge } from '@/components/ui';
+import { AbuseHandleForm, UserStatusButton, VerificationReview } from '@/components/forms/AdminActions';
+import { StatTile } from '@/components/charts/Meter';
+import { Notice, PageHeader, SampleBadge, won } from '@/components/ui';
 import { requireRole } from '@/lib/auth/guard';
 import { prisma } from '@/lib/db';
+import { PLATFORM_FEE_PCT } from '@/lib/domain/fees';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
 import { env } from '@/lib/env';
 import { getFlags } from '@/lib/flags';
 import { getDataStamp } from '@/lib/services/queries';
 import { formatKstDateTime, formatKstStamp, quarterLabel } from '@/lib/time';
+import { VERIFICATION_KINDS } from '@/lib/domain/verification';
 
 export const metadata: Metadata = { title: '플랫폼 관리' };
 
@@ -42,6 +45,25 @@ export default async function AdminPage() {
     prisma.place.findMany({ where: { id: { in: placeIds } }, select: { id: true, name: true } }),
     prisma.slot.findMany({ where: { id: { in: slotIds } }, select: { id: true, title: true, place: { select: { name: true } } } }),
   ]);
+  // 플랫폼 수익: 정산이 끝난 수익 배분 건. 예시 운영(슬롯 또는 거점이 예시)은 실제와 섞지 않고 따로 센다.
+  const settled = await prisma.settlement.findMany({
+    where: { feeType: 'REVENUE_SHARE', status: 'PAID', salesAmount: { not: null } },
+    select: { salesAmount: true, placeShareAmount: true, platformFeeAmount: true, slot: { select: { isSample: true, place: { select: { isSample: true } } } } },
+  });
+  const revenue = { real: { count: 0, sales: 0, place: 0, fee: 0 }, sample: { count: 0, sales: 0, place: 0, fee: 0 } };
+  for (const st of settled) {
+    const b = st.slot.isSample || st.slot.place.isSample ? revenue.sample : revenue.real;
+    b.count += 1;
+    b.sales += st.salesAmount ?? 0;
+    b.place += st.placeShareAmount ?? 0;
+    b.fee += st.platformFeeAmount ?? 0;
+  }
+  // 확인을 기다리는 서류(예시 데이터는 서류가 없으므로 넣지 않는다)
+  const docQueue = await prisma.verification.findMany({ where: { status: 'PENDING', isSample: false }, orderBy: { updatedAt: 'asc' }, take: 30 });
+  const [docPlaces, docUsers] = await Promise.all([
+    prisma.place.findMany({ where: { id: { in: docQueue.map((v) => v.placeId).filter((x): x is string => !!x) } }, select: { id: true, name: true } }),
+    prisma.user.findMany({ where: { id: { in: docQueue.map((v) => v.userId) } }, select: { id: true, name: true } }),
+  ]);
   const targetName = (t: string, tid: string) =>
     t === 'PLACE' ? rPlaces.find((p) => p.id === tid)?.name : t === 'SLOT' ? (() => { const s = rSlots.find((x) => x.id === tid); return s ? `${s.place.name} · ${s.title}` : undefined; })() : undefined;
   const targetHref = (t: string, tid: string) => (t === 'PLACE' ? `/places/${tid}` : t === 'SLOT' ? `/slots/${tid}` : null);
@@ -51,12 +73,46 @@ export default async function AdminPage() {
       <AccountBar user={user} />
       <PageHeader title="플랫폼 관리" />
 
+      <section aria-labelledby="doc-title" className="mb-8">
+        <h2 id="doc-title" className="section-title mb-2">
+          서류 확인 대기 <span className="text-sm font-semibold text-ink-600">{docQueue.length}</span>
+        </h2>
+        {docQueue.length === 0 ? (
+          <p className="empty-note">확인을 기다리는 서류가 없어요.</p>
+        ) : (
+          <ul className="grid gap-3">
+            {docQueue.map((v) => {
+              const subject = v.placeId ? (docPlaces.find((x) => x.id === v.placeId)?.name ?? '거점') : (docUsers.find((x) => x.id === v.userId)?.name ?? '운영자');
+              return (
+                <li key={v.id} className="card grid gap-2.5">
+                  <div>
+                    <p className="text-base font-bold text-ink-900">
+                      {subject} · {VERIFICATION_KINDS[v.kind].label}
+                    </p>
+                    <p className="text-[13px] text-ink-600">
+                      {VERIFICATION_KINDS[v.kind].doc} · {formatKstDateTime(v.updatedAt)}
+                    </p>
+                    {v.note ? <p className="mt-1 text-sm text-ink-800">{v.note}</p> : null}
+                  </div>
+                  {v.fileName ? (
+                    <a href={`/api/verifications/${v.id}/file`} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+                      서류 보기<span className="sr-only"> (새 창)</span>
+                    </a>
+                  ) : null}
+                  <VerificationReview id={v.id} subject={`${subject} ${VERIFICATION_KINDS[v.kind].label}`} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       <section aria-labelledby="pend-title" className="mb-8">
         <h2 id="pend-title" className="section-title mb-2">
           승인 대기 계정 <span className="text-sm font-semibold text-ink-600">{pending.length}</span>
         </h2>
         {pending.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tint/10 px-4 py-4 text-sm text-ink-600">승인을 기다리는 계정이 없어요.</p>
+          <p className="empty-note">승인을 기다리는 계정이 없어요.</p>
         ) : (
           <ul className="grid gap-2">
             {pending.map((u) => (
@@ -87,7 +143,7 @@ export default async function AdminPage() {
           <span className="ml-2 text-xs font-normal text-ink-500">처리 완료 {handled}건</span>
         </h2>
         {reports.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tint/10 px-4 py-4 text-sm text-ink-600">처리할 신고가 없어요.</p>
+          <p className="empty-note">처리할 신고가 없어요.</p>
         ) : (
           <ul className="grid gap-3">
             {reports.map((r) => {
@@ -116,6 +172,24 @@ export default async function AdminPage() {
             })}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="rev-title" className="mb-8">
+        <h2 id="rev-title" className="section-title mb-1">
+          플랫폼 수익
+        </h2>
+        <p className="mb-3 text-[13px] leading-relaxed text-ink-600">
+          정산이 끝난 수익 배분 건의 수수료(매출의 {PLATFORM_FEE_PCT}%). 금액은 기록이에요.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <StatTile label="실제 운영 · 플랫폼 수수료" value={won(revenue.real.fee)} sub={`정산 ${revenue.real.count}건 · 매출 ${won(revenue.real.sales)}`} />
+          <StatTile label="실제 운영 · 거점에 돌아간 몫" value={won(revenue.real.place)} sub="거점(자리를 내준 곳)의 수익" />
+        </div>
+        {revenue.sample.count ? (
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-ink-600">
+            <SampleBadge /> 예시 운영 {revenue.sample.count}건: 매출 {won(revenue.sample.sales)}, 거점 몫 {won(revenue.sample.place)}, 플랫폼 수수료 {won(revenue.sample.fee)}. 실제 수익이 아니에요.
+          </p>
+        ) : null}
       </section>
 
       <section aria-labelledby="data-title" className="mb-8">

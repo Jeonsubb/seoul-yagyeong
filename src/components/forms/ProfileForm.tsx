@@ -56,7 +56,7 @@ export function ProfileForm({ foodEnabled, gotoSlots, defaults }: Props) {
       <Field name="portfolioUrl" label="포트폴리오 링크" hint="선택">
         {(p) => <input {...p} type="url" inputMode="url" className="input" placeholder="https://" defaultValue={defaults?.portfolioUrl ?? ''} />}
       </Field>
-      <SubmitButton>프로필 저장</SubmitButton>
+      <SubmitButton sticky>프로필 저장</SubmitButton>
     </ActionForm>
   );
 }

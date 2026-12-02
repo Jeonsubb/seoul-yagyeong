@@ -1,4 +1,4 @@
-# 밤자리 구현 계획
+# 서울야경 구현 계획
 
 작성 기준일: 2026-12-01. 데이터 명세는 공식 명세 페이지와 실제 응답으로 확인했다. 상세 스키마와 점수 산식은 [data.md](./data.md)에 있다.
 
@@ -28,6 +28,10 @@ Prisma 스키마는 `prisma/schema.prisma`에 있다. 묶음별 구성은 다음
 - 계정: `User`(역할 OPERATOR / VENUE_MANAGER / SPACE_PROVIDER / ADMIN, 상태 PENDING / ACTIVE / SUSPENDED), `Session`, `OperatorProfile`
 - 자리와 슬롯: `Place`(kind로 거점과 민간 공간을 구분), `PlacePhoto`, `Slot`, `Application`
 - 기록: `Agreement`(운영 규칙·약관 동의 원문 보관), `Notification`, `Review`(양방향), `Settlement`(정산), `AbuseReport`(신고)
+- 자리의 현실성: `Place.category`(야시장·야장, 상점가·골목, 광장·공원, 문 닫은 가게)와 `Place.permitBasis`(운영 근거). 콘텐츠 유형에 `TOUR`(투어·모임)를 더했다
+- 서류 확인: `Verification`(운영 근거, 음식 가능, 사업자등록, 영업신고. 대상과 종류마다 한 건, 확인 대기 → 확인됨/반려)
+- 사업 모델: `Slot.feeType`(무료·지원금·이용료·수익 배분)과 `Slot.sharePct`(거점 몫 %), `Settlement`의 매출 신고와 배분액, `Place.kitchenReady`(음식 유형을 열 수 있는 곳), `Application.targetAges`(추천 연령대)
+- 야간 성과: `Checkin`(방문 확인. 슬롯당 기기 값 하나, 선택 문항 두 개), `SlotOutcome`(현장 기록. 슬롯당 하나), `Slot.checkinCode`(QR 주소의 코드)
 - 원천 데이터: `TradeArea`, `TradeAreaFlpop`, `TradeAreaSales`, `TradeAreaStores`, `Hotspot`, `HotspotSnapshot`
 - 산출·운영: `NightScore`(상권 × 업종 대분류), `CollectorRun`, `DataMeta`
 
@@ -35,6 +39,7 @@ Prisma 스키마는 `prisma/schema.prisma`에 있다. 묶음별 구성은 다음
 
 - 거점 슬롯과 민간 공간 슬롯은 같은 `Slot` 테이블을 쓴다. 차이는 `Place.kind`와 2단계 전용 필드(임대인 동의, 보증금, 약관 버전)뿐이므로, 지원·확정·리뷰·정산 코드가 그대로 재사용된다.
 - 슬롯 상태는 `RECRUITING → REVIEWING → CONFIRMED → COMPLETED → SETTLED`이고 어느 단계든 `CANCELLED`로 빠질 수 있다. 전이 규칙은 `src/lib/domain/slot-status.ts`의 순수 함수로 두고 단위 테스트로 검증한다.
+- 야간 성과의 수치는 저장하지 않고 조회할 때 계산한다. 규칙은 `src/lib/domain/outcome.ts`의 순수 함수에 있다. `Checkin`과 `SlotOutcome`에는 `isSample`을 두지 않고, 슬롯 또는 거점이 예시이면 그 운영을 예시로 본다. 설계는 `docs/designs/night-outcome-loop.md`에 있다.
 - 예시 데이터는 모든 관련 테이블에 `isSample` 열을 두어 화면에서 "예시 데이터" 표시를 붙인다. 실시간 스냅샷은 `source`(LIVE / SAMPLE / DEMO)로 실제 수집값과 구분한다.
 
 ## 3. 화면 목록
@@ -45,6 +50,9 @@ Prisma 스키마는 `prisma/schema.prisma`에 있다. 묶음별 구성은 다음
 | `/` | 오늘 밤: 진행 중·곧 시작·이번 주, 지도/목록 전환, 거점별 혼잡도·날씨 |
 | `/events/[id]` | 콘텐츠 상세, 찜, 공유, 신고 |
 | `/favorites` | 찜한 콘텐츠 (기기 저장) |
+| `/c/[code]` | 방문 확인: 현장의 QR로 연다. 선택 문항 두 개와 "다녀왔어요". 끝나면 밤 도장판으로 간다 |
+| `/guide` | 앱 가이드: 역할별 5단계 사용법, 맞춤 설정(언어, 연령대, 큰 글씨), 처음 안내 다시 보기 |
+| `/stamps` | 밤 도장판(기기 저장): 오늘 밤 이어 간 길, 다음 갈 곳, 내가 불 켠 동네, 이번 주 불 밝은 동네 |
 | `/score` | 야간 입지 점수 지도, 자치구·업종 필터 |
 | `/score/[trdarCd]` | 상권 점수 상세: 구성 요소별 수치 |
 | `/places/[id]` | 거점 소개, 운영 규칙, 사진, 리뷰, 모집 중인 슬롯 |
@@ -55,7 +63,7 @@ Prisma 스키마는 `prisma/schema.prisma`에 있다. 묶음별 구성은 다음
 | --- | --- |
 | `/slots` | 슬롯 검색 (유형·날짜·지역·비용) |
 | `/slots/[id]` | 슬롯 상세와 지원서 작성 |
-| `/operator` | 내 지원 현황, 확정 일정, 리뷰 작성 |
+| `/operator` | 내 지원 현황, 확정 일정, 리뷰 작성, 내 성과 |
 | `/operator/profile` | 프로필 작성·수정 |
 
 ### 거점 관리자
@@ -65,8 +73,8 @@ Prisma 스키마는 `prisma/schema.prisma`에 있다. 묶음별 구성은 다음
 | `/manage/places/new`, `/manage/places/[id]/edit` | 거점 등록·수정, 사진 업로드 |
 | `/manage/places/[id]` | 거점 상세, 슬롯 목록 |
 | `/manage/places/[id]/slots/new` | 슬롯 등록 |
-| `/manage/slots/[id]` | 지원자 비교, 수락·거절, 완료·정산, 리뷰 |
-| `/manage/places/[id]/report` | 효과 리포트 (인쇄용 레이아웃) |
+| `/manage/slots/[id]` | 지원자 비교(지난 운영의 성과 포함), 수락·거절, 방문 확인 QR, 현장 기록과 성과 요약, 완료·정산, 리뷰 |
+| `/manage/places/[id]/report` | 효과 리포트 (인쇄용 레이아웃). 운영별 현장 인원·방문 확인, 콘텐츠 유형별 성과 |
 
 ### 공간 제공자 (2단계, 플래그)
 | 경로 | 화면 |
@@ -87,7 +95,7 @@ Prisma 스키마는 `prisma/schema.prisma`에 있다. 묶음별 구성은 다음
 2. 슬롯 등록·지원·확정 흐름
 3. 시민용 "오늘 밤"
 4. 효과 리포트
-5. 파민이 캐릭터 적용
+5. 야치 캐릭터 적용
 6. 2단계 확장 구조와 플래그
 7. 통합 점검: 처음 실행부터 시연 시나리오까지 직접 수행
 

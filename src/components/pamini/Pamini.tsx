@@ -14,7 +14,7 @@ interface Props {
   className?: string;
 }
 
-/** 파민이 캐릭터. 표정·불빛·크기·동작을 props로 바꾼다. */
+/** 야치 캐릭터. 표정·불빛·크기·동작을 props로 바꾼다. */
 export function Pamini({ expression = 'default', glow, size = 96, motion = 'none', label, simple, className = '' }: Props) {
   // SVG 문자열은 내부 상수로만 만들어지므로(사용자 입력 없음) 그대로 넣어도 안전하다.
   const svg = paminiSvg({ expression, glow, simple: simple ?? size <= 24 });

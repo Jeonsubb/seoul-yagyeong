@@ -5,6 +5,7 @@ import { canCreatePlace, canManagePlace, type Actor, type Flags, type PlaceKindK
 import { nearest } from '../geo';
 import { deleteImage, MAX_PHOTOS_PER_PLACE } from '../upload';
 import { DAMAGE_TERMS_VERSION, ServiceError } from './slots';
+import { categoriesFor, type PlaceCategoryKey } from '../domain/place-categories';
 
 /** 자리와 실시간 장소를 연결하는 최대 거리. 이보다 멀면 "실시간 데이터 미제공 지역"으로 둔다. */
 export const HOTSPOT_LINK_MAX_M = 1200;
@@ -37,11 +38,17 @@ export interface PlaceInput {
   daytimeBusiness?: string | null;
   landlordConsent?: boolean;
   depositAmount?: number | null;
+  /** 음식 유형을 열 수 있는 곳: 조리 설비가 있고 영업신고(또는 공유주방 등록)가 돼 있다 */
+  kitchenReady?: boolean;
+  kitchenNote?: string | null;
+  category: PlaceCategoryKey;
+  permitBasis: string;
 }
 
 export async function createPlace(actor: Actor, kind: PlaceKindKey, input: PlaceInput, flags: Flags) {
   const perm = canCreatePlace(actor, kind, flags);
   if (!perm.ok) throw new ServiceError(perm.reason);
+  if (!categoriesFor(kind).includes(input.category)) throw new ServiceError('이 계정으로는 등록할 수 없는 자리 종류예요.');
   if (kind === 'PRIVATE_SPACE' && !input.landlordConsent) {
     throw new ServiceError('임대인 동의를 확인해야 공간을 등록할 수 있어요.');
   }
@@ -62,6 +69,10 @@ export async function createPlace(actor: Actor, kind: PlaceKindKey, input: Place
         ruleClosing: input.ruleClosing,
         ruleCleanliness: input.ruleCleanliness,
         ruleEtc: input.ruleEtc,
+        kitchenReady: !!input.kitchenReady,
+        kitchenNote: input.kitchenReady ? (input.kitchenNote ?? null) : null,
+        category: input.category,
+        permitBasis: input.permitBasis,
         ...links,
         ...(kind === 'PRIVATE_SPACE'
           ? {
@@ -109,6 +120,10 @@ export async function updatePlace(actor: Actor, placeId: string, input: PlaceInp
       ruleClosing: input.ruleClosing,
       ruleCleanliness: input.ruleCleanliness,
       ruleEtc: input.ruleEtc,
+      kitchenReady: !!input.kitchenReady,
+      kitchenNote: input.kitchenReady ? (input.kitchenNote ?? null) : null,
+      category: input.category,
+      permitBasis: input.permitBasis,
       ...links,
       ...(place.kind === 'PRIVATE_SPACE'
         ? { daytimeBusiness: input.daytimeBusiness ?? null, depositAmount: input.depositAmount ?? null }

@@ -1,9 +1,12 @@
 // 시민용 "오늘 밤" 화면의 구간 분류.
 
+import type { Locale } from '../i18n/config';
+import { t } from '../i18n/translate';
 import { addDaysKst, fromKst, kstDateStr } from '../time';
 
 export type TonightBucket = 'NOW' | 'SOON' | 'WEEK';
 
+/** 한국어 구간 이름. 화면 언어에 맞춘 이름은 사전의 `bucket.NOW` 등을 쓴다(src/lib/i18n). */
 export const TONIGHT_BUCKET_LABEL: Record<TonightBucket, string> = {
   NOW: '진행 중',
   SOON: '곧 시작',
@@ -41,13 +44,13 @@ export function groupTonight<T extends { startAt: Date; endAt: Date }>(now: Date
   return out;
 }
 
-/** 시작까지 남은 시간을 짧게 표현한다. */
-export function startsInLabel(now: Date, startAt: Date): string {
+/** 시작까지 남은 시간을 짧게 표현한다. 화면 언어를 넘기지 않으면 한국어다. */
+export function startsInLabel(now: Date, startAt: Date, locale: Locale = 'ko'): string {
   const min = Math.round((startAt.getTime() - now.getTime()) / 60000);
-  if (min <= 0) return '진행 중';
-  if (min < 60) return `${min}분 뒤 시작`;
+  if (min <= 0) return t(locale, 'bucket.NOW');
+  if (min < 60) return t(locale, 'startsIn.min', { min });
   const h = Math.floor(min / 60);
   const m = min % 60;
-  if (h < 24) return m ? `${h}시간 ${m}분 뒤 시작` : `${h}시간 뒤 시작`;
-  return `${Math.floor(h / 24)}일 뒤`;
+  if (h < 24) return m ? t(locale, 'startsIn.hourMin', { h, m }) : t(locale, 'startsIn.hour', { h });
+  return t(locale, 'startsIn.days', { d: Math.floor(h / 24) });
 }

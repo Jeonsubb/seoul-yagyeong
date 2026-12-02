@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
 import { FavoritesList } from '@/components/FavoritesList';
 import { PageHeader } from '@/components/ui';
+import { getLocale, t } from '@/lib/i18n';
 
-export const metadata: Metadata = { title: '찜한 콘텐츠' };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t(await getLocale(), 'fav.title') };
+}
 
-export default function FavoritesPage() {
+export default async function FavoritesPage() {
+  const locale = await getLocale();
   return (
     <>
-      <PageHeader title="찜한 콘텐츠" desc="이 기기에만 저장돼요." />
+      <PageHeader title={t(locale, 'fav.title')} desc={t(locale, 'fav.desc')} />
       <FavoritesList />
     </>
   );

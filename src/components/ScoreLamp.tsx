@@ -12,7 +12,7 @@ export const SCORE_COLOR: Record<ScoreBand, string> = {
 /** 지도 캔버스는 CSS 변수를 읽지 못하므로 같은 값을 상수로도 둔다(globals.css의 --score-*와 같아야 한다). */
 export const SCORE_HEX: Record<ScoreBand, string> = { low: '#dfa826', mid: '#b98310', high: '#8a5b08', top: '#553400' };
 
-/** 점수 구간에 따라 불빛 밝기가 달라지는 파민이. 점수와 구간 이름을 글자로 함께 적는다. */
+/** 점수 구간에 따라 불빛 밝기가 달라지는 야치. 점수와 구간 이름을 글자로 함께 적는다. */
 export function ScoreLamp({ score, size = 44, showLabel = true }: { score: number; size?: number; showLabel?: boolean }) {
   const band = scoreBand(score);
   const { glow, expression } = paminiForScore(score);

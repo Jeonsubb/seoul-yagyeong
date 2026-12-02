@@ -1,26 +1,33 @@
 import Link from 'next/link';
 import { Onboarding } from '@/components/Onboarding';
 import { PaminiSays } from '@/components/pamini/PaminiSays';
+import { StampEntry } from '@/components/stamps/StampBoard';
+import { NightTimeline } from '@/components/NightTimeline';
+import { Skyline } from '@/components/seoul/Skyline';
 import { TonightView } from '@/components/TonightView';
 import { DataStamp } from '@/components/ui';
 import { IconChevron } from '@/components/ui/icons';
+import { getLocale, translator } from '@/lib/i18n';
+import { weatherText } from '@/lib/i18n/labels';
 import { markRecommended, toEventItem } from '@/lib/services/events';
 import { getDataStamp, getPublicEvents, latestSnapshots } from '@/lib/services/queries';
 import { syncSlotStatuses } from '@/lib/services/slots';
-import { formatKstDate } from '@/lib/time';
+import { formatWeekday } from '@/lib/time';
 
 export default async function HomePage() {
   const now = new Date();
+  const locale = await getLocale();
+  const t = translator(locale);
   // 수집기가 꺼져 있어도 끝난 일정이 "진행 중"으로 남지 않게 여기서도 상태를 맞춘다.
   await syncSlotStatuses(now).catch(() => undefined);
   const [slots, stamp] = await Promise.all([getPublicEvents(now), getDataStamp()]);
   const live = await latestSnapshots(slots.map((s) => s.place.hotspotCd ?? ''), now);
-  const events = markRecommended(slots.map((s) => toEventItem(s, now, live)));
+  const events = markRecommended(slots.map((s) => toEventItem(s, now, live, locale)), locale);
 
   const nowCount = events.filter((e) => e.bucket === 'NOW').length;
   const soonCount = events.filter((e) => e.bucket === 'SOON').length;
   const anyLive = [...live.values()].find((l) => l.source === 'LIVE' && !l.stale) ?? [...live.values()][0];
-  const weatherShort = anyLive ? [anyLive.snapshot.temp != null ? `${Math.round(anyLive.snapshot.temp)}℃` : null, anyLive.snapshot.skyStatus].filter(Boolean).join(' ') : '';
+  const weatherShort = anyLive ? weatherText({ temp: anyLive.snapshot.temp, sky: anyLive.snapshot.skyStatus }, t) : '';
   const stale = anyLive ? anyLive.source === 'SAMPLE' || anyLive.stale : false;
   const weekCount = events.filter((e) => e.bucket === 'WEEK').length;
 
@@ -28,14 +35,17 @@ export default async function HomePage() {
     <>
       <Onboarding role="citizen" />
       <section aria-labelledby="tonight-title" className="mb-7">
-        <p className="text-sm font-medium text-ink-600">
-          {formatKstDate(now)}
+        {/* 서울 야경 카드: 해 질 무렵의 하늘 아래에 직접 그린 서울 풍경을 깐다 */}
+        <div className="hero-sky relative overflow-hidden rounded-2xl">
+        <div className="relative z-[1] px-5 pb-[104px] pt-5">
+        <p className="text-sm font-medium text-ink-700">
+          {formatWeekday(now, locale)}
           {weatherShort ? ` · ${weatherShort}` : ''}
-          {weatherShort && stale ? <span className="text-ink-500"> (실시간 아님)</span> : null}
+          {weatherShort && stale ? <span className="text-ink-500">{t('live.notRealtimeParen')}</span> : null}
         </p>
         <h1 id="tonight-title" className="mt-1 text-[32px] font-extrabold text-ink-900">
-          오늘 밤,{' '}
-          <span className="bg-[linear-gradient(transparent_62%,var(--color-lamp-300)_62%)]">어디 갈까?</span>
+          {t('home.title.lead')}
+          <span className="bg-[linear-gradient(transparent_62%,var(--color-lamp-300)_62%)]">{t('home.title.highlight')}</span>
         </h1>
 
         <PaminiSays
@@ -44,40 +54,48 @@ export default async function HomePage() {
           motion={nowCount > 0 ? 'bounce' : soonCount > 0 ? 'none' : 'float'}
           size={72}
         >
-          {nowCount > 0 ? <>지금 {nowCount}곳에 불 켜졌어!</> : soonCount > 0 ? <>오늘 밤 {soonCount}곳이 곧 시작해!</> : <>오늘 밤은 아직 조용해.</>}
+          {nowCount > 0 ? t('home.pamini.now', { n: nowCount }) : soonCount > 0 ? t('home.pamini.soon', { n: soonCount }) : t('home.pamini.quiet')}
         </PaminiSays>
+        </div>
+          <Skyline className="absolute inset-x-0 bottom-0 h-[120px] w-full" />
+        </div>
+
+        <NightTimeline events={events} now={now} t={t} />
 
         <dl className="card mt-3 grid grid-cols-3 divide-x divide-tint/10 !p-0 text-center">
-          {[
-            ['진행 중', nowCount],
-            ['곧 시작', soonCount],
-            ['이번 주', weekCount],
-          ].map(([label, n]) => (
-            <div key={label} className="px-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-600">{label}</dt>
+          {(
+            [
+              ['NOW', nowCount],
+              ['SOON', soonCount],
+              ['WEEK', weekCount],
+            ] as const
+          ).map(([bucket, n]) => (
+            <div key={bucket} className="px-2 py-3.5">
+              <dt className="text-xs font-medium text-ink-600">{t(`bucket.${bucket}`)}</dt>
               <dd className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink-900">
                 {n}
-                <span className="ml-0.5 text-xs font-medium text-ink-600">곳</span>
+                <span className="ml-0.5 text-xs font-medium text-ink-600">{t('unit.spot', { n })}</span>
               </dd>
             </div>
           ))}
         </dl>
+        <StampEntry />
       </section>
 
       <TonightView events={events} />
 
-      <DataStamp stamp={stamp} show={['realtime']} className="mt-2" />
+      <DataStamp stamp={stamp} show={['realtime']} className="mt-2" t={t} locale={locale} />
 
       <section aria-labelledby="join-title" className="mt-10">
         <h2 id="join-title" className="section-title mb-2.5">
-          함께하기
+          {t('home.join.title')}
         </h2>
         <ul className="card divide-y divide-tint/8 !p-0">
           {(
             [
-              ['/slots', '운영자', '자리 찾아 지원하기'],
-              ['/manage', '거점 관리자', '슬롯 올리고 확정하기'],
-              ['/score', '입지 점수', '밤에 비어 있는 상권 찾기'],
+              ['/slots', t('home.join.operator.title'), t('home.join.operator.desc')],
+              ['/manage', t('home.join.manager.title'), t('home.join.manager.desc')],
+              ['/score', t('home.join.score.title'), t('home.join.score.desc')],
             ] as const
           ).map(([href, title, desc]) => (
             <li key={href}>

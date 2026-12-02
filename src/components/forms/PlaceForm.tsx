@@ -5,6 +5,7 @@ import { LeafletMap } from '@/components/map/LeafletMap';
 import { DISTRICTS } from '@/lib/districts';
 import type { ActionState } from '@/lib/validation';
 import { ActionForm, Field, SubmitButton, useFormState } from './ActionForm';
+import { categoriesFor, PLACE_CATEGORIES, type PlaceCategoryKey } from '@/lib/domain/place-categories';
 
 export interface PlaceDefaults {
   name: string;
@@ -19,6 +20,10 @@ export interface PlaceDefaults {
   ruleEtc: string | null;
   daytimeBusiness?: string | null;
   depositAmount?: number | null;
+  kitchenReady?: boolean;
+  kitchenNote?: string | null;
+  category?: PlaceCategoryKey;
+  permitBasis?: string | null;
 }
 
 function LocationPicker({ initial }: { initial: { lat: number; lng: number } | null }) {
@@ -70,6 +75,8 @@ interface Props {
 
 export function PlaceForm({ action, defaults, privateSpace, isNew }: Props) {
   const d = defaults;
+  // 거점은 야시장·상점가·광장, 민간 공간(2단계)은 문 닫은 가게만 고를 수 있다
+  const cats = categoriesFor(privateSpace ? 'PRIVATE_SPACE' : 'HUB');
   return (
     <ActionForm action={action} className="grid gap-5" aria-label={privateSpace ? '공간 정보' : '거점 정보'}>
       <Field name="name" label={privateSpace ? '공간 이름' : '거점 이름'} required>
@@ -77,6 +84,20 @@ export function PlaceForm({ action, defaults, privateSpace, isNew }: Props) {
       </Field>
       <Field name="description" label="소개" hint="어떤 곳인지, 어떤 콘텐츠를 찾는지. 10자 이상" required>
         {(p) => <textarea {...p} className="input" rows={4} maxLength={1000} defaultValue={d?.description ?? ''} />}
+      </Field>
+      <Field name="category" label="자리 종류" required>
+        {(p) => (
+          <select {...p} className="input" defaultValue={d?.category ?? cats[0]}>
+            {PLACE_CATEGORIES.filter((c) => cats.includes(c.key)).map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label} · {c.desc}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field name="permitBasis" label="운영 근거" hint="예: 상인회 운영 구역, 구청 도로점용 허가" required>
+        {(p) => <input {...p} type="text" className="input" maxLength={200} defaultValue={d?.permitBasis ?? ''} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <Field name="address" label="주소" required>
@@ -116,6 +137,17 @@ export function PlaceForm({ action, defaults, privateSpace, isNew }: Props) {
         </Field>
       </fieldset>
 
+      <fieldset className="grid gap-3 rounded-lg border border-tint/12 p-4">
+        <legend className="px-1 text-base font-bold text-ink-900">음식 판매 (선택)</legend>
+        <label className="flex items-start gap-2.5 text-sm font-medium text-ink-900">
+          <input type="checkbox" name="kitchenReady" defaultChecked={!!d?.kitchenReady} className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+          공유주방으로 등록됐거나, 영업신고한 푸드트럭이 들어올 수 있는 구역이에요
+        </label>
+        <Field name="kitchenNote" label="설비·신고 내용" hint="예: 공유주방 운영업 등록, 푸드트럭 영업 허용 구역">
+          {(p) => <input {...p} type="text" className="input" maxLength={200} defaultValue={d?.kitchenNote ?? ''} />}
+        </Field>
+      </fieldset>
+
       {privateSpace ? (
         <fieldset className="grid gap-4 rounded-lg border border-tint/15 p-4">
           <legend className="px-1 text-base font-bold text-ink-900">민간 공간 확인 사항</legend>
@@ -134,7 +166,7 @@ export function PlaceForm({ action, defaults, privateSpace, isNew }: Props) {
         </fieldset>
       ) : null}
 
-      <SubmitButton>{isNew ? '등록하기' : '저장하기'}</SubmitButton>
+      <SubmitButton sticky>{isNew ? '등록하기' : '저장하기'}</SubmitButton>
     </ActionForm>
   );
 }

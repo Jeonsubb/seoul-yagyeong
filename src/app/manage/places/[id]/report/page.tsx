@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ColumnChart } from '@/components/charts/ColumnChart';
 import { StatTile } from '@/components/charts/Meter';
+import { CumulativeSummaryView } from '@/components/OutcomeSummaryView';
 import { PrintButton } from '@/components/PrintButton';
 import { DataStamp, Notice, PageHeader, SampleBadge, won } from '@/components/ui';
 import { requireOwnedPlace } from '@/lib/auth/manage';
 import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL } from '@/lib/domain/content-types';
 import { compareOperation, nightlyStats, MIN_DAYS_FOR_CLAIM } from '@/lib/domain/report';
+import { placeRuns, summarizeByType } from '@/lib/services/outcomes';
 import { getDataStamp } from '@/lib/services/queries';
 import { formatKstDate, formatKstStamp, kstDateStr, quarterLabel } from '@/lib/time';
 
@@ -26,7 +28,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const now = new Date();
   const since = new Date(now.getTime() - days * 86400000);
 
-  const [hotspot, slots, stamp, liveCount, demoCount] = await Promise.all([
+  const [hotspot, slots, stamp, liveCount, demoCount, runs] = await Promise.all([
     place.hotspotCd ? prisma.hotspot.findUnique({ where: { areaCd: place.hotspotCd } }) : null,
     prisma.slot.findMany({
       where: { placeId: id, status: { in: ['CONFIRMED', 'COMPLETED', 'SETTLED'] }, startAt: { gte: since, lte: now } },
@@ -36,7 +38,11 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     getDataStamp(),
     place.hotspotCd ? prisma.hotspotSnapshot.count({ where: { areaCd: place.hotspotCd, source: 'LIVE', observedAt: { gte: since } } }) : 0,
     place.hotspotCd ? prisma.hotspotSnapshot.count({ where: { areaCd: place.hotspotCd, source: 'DEMO', observedAt: { gte: since } } }) : 0,
+    // 운영별 성과: 현장 기록과 방문 확인
+    placeRuns(id, since),
   ]);
+  const runBy = new Map(runs.map((r) => [r.slotId, r.summary]));
+  const byType = summarizeByType(runs);
 
   const points = place.hotspotCd
     ? await prisma.hotspotSnapshot.findMany({
@@ -198,31 +204,41 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           콘텐츠 운영 기록 <span className="text-sm font-semibold text-ink-600">{slots.length}회</span>
         </h2>
         {slots.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tint/10 px-4 py-4 text-sm text-ink-600">이 기간에 운영한 콘텐츠가 없어요.</p>
+          <p className="empty-note">이 기간에 운영한 콘텐츠가 없어요.</p>
         ) : (
-          <div className="card overflow-x-auto">
+          <div className="card overflow-x-auto" role="region" aria-label="콘텐츠 운영 기록 표" tabIndex={0}>
+            {/* 열이 많아 좁은 화면에서는 가로로 넘긴다. 키보드로도 넘길 수 있게 초점을 받는다. */}
             <table className="table-plain">
               <caption className="sr-only">기간 내 콘텐츠 운영 기록</caption>
               <thead>
                 <tr>
                   <th scope="col">날짜</th>
                   <th scope="col">콘텐츠</th>
-                  <th scope="col">유형</th>
-                  <th scope="col">운영자</th>
+                  <th scope="col" className="whitespace-nowrap text-right">현장 인원</th>
+                  <th scope="col" className="whitespace-nowrap text-right">방문 확인</th>
                 </tr>
               </thead>
               <tbody>
                 {slots.map((s) => {
                   const a = s.applications[0];
+                  const run = runBy.get(s.id);
                   return (
                     <tr key={s.id}>
                       <td className="whitespace-nowrap">{formatKstDate(s.startAt)}</td>
                       <td>
                         {a?.title ?? s.title}
                         {s.isSample ? <SampleBadge className="ml-1.5" label="예시" /> : null}
+                        {a ? (
+                          <span className="print-muted block text-xs text-ink-600">
+                            {CONTENT_TYPE_LABEL[a.contentType]} · {a.operator.operatorProfile?.displayName ?? a.operator.name}
+                          </span>
+                        ) : null}
                       </td>
-                      <td className="whitespace-nowrap">{a ? CONTENT_TYPE_LABEL[a.contentType] : '–'}</td>
-                      <td>{a?.operator.operatorProfile?.displayName ?? a?.operator.name ?? '–'}</td>
+                      <td className="whitespace-nowrap text-right tabular-nums">{run?.headcount == null ? '–' : `${run.headcount.toLocaleString('ko-KR')}명`}</td>
+                      <td className="whitespace-nowrap text-right tabular-nums">
+                        {run ? `${run.checkins.toLocaleString('ko-KR')}건` : '–'}
+                        {run?.needsCheck ? <span className="ml-1 text-xs font-semibold text-danger">확인 필요</span> : null}
+                      </td>
                     </tr>
                   );
                 })}
@@ -231,6 +247,25 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           </div>
         )}
       </section>
+
+      {byType.length ? (
+        <section aria-labelledby="type-title" className="mt-6">
+          <h2 id="type-title" className="section-title print-dark-text mb-1 flex flex-wrap items-center gap-2">
+            콘텐츠 유형별 성과 {place.isSample ? <SampleBadge label="예시" /> : null}
+          </h2>
+          <p className="print-muted mb-3 text-[13px] leading-relaxed text-ink-600">
+            현장 인원은 관리자가 적은 값, 응답은 QR을 찍은 시민이 고른 값이에요. 현장 기록이 없거나 방문 확인이 현장 인원보다 많은 운영의 응답은 넣지 않았어요.
+          </p>
+          <ul className="grid gap-3">
+            {byType.map((t) => (
+              <li key={t.contentType} className="card grid gap-2">
+                <p className="print-dark-text text-base font-bold text-ink-900">{CONTENT_TYPE_LABEL[t.contentType]}</p>
+                <CumulativeSummaryView summary={t.summary} compact />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {area && flpop ? (
         <section aria-labelledby="q-title" className="mt-6">
@@ -247,7 +282,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       ) : null}
 
       <DataStamp stamp={stamp} show={['quarterly', 'realtime']} className="mt-6" />
-      <p className="print-muted mt-1 text-xs text-ink-500">리포트 생성 {formatKstStamp(now)} · 밤자리(서울시 공식 서비스 아님)</p>
+      <p className="print-muted mt-1 text-xs text-ink-500">리포트 생성 {formatKstStamp(now)} · 서울야경(서울시 공식 서비스 아님)</p>
     </>
   );
 }

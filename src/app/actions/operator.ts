@@ -6,8 +6,8 @@ import { prisma } from '@/lib/db';
 import { isContentTypeEnabled } from '@/lib/domain/content-types';
 import { getFlags } from '@/lib/flags';
 import { limitOrMessage } from '@/lib/rate-limit';
-import { applyToSlot, withdrawApplication } from '@/lib/services/slots';
-import { applicationSchema, parseForm, profileSchema, type ActionState } from '@/lib/validation';
+import { applyToSlot, reportSales, withdrawApplication } from '@/lib/services/slots';
+import { applicationSchema, salesSchema, parseForm, profileSchema, type ActionState } from '@/lib/validation';
 import { needLogin, run } from './_run';
 
 export async function saveProfileAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -56,5 +56,18 @@ export async function withdrawAction(applicationId: string, _prev: ActionState, 
     await withdrawApplication(user, applicationId);
     revalidatePath('/operator');
     return { ok: true, message: '지원을 취소했어요.' };
+  });
+}
+
+/** 매출 신고(수익 배분 슬롯). 신고한 매출로 거점 몫과 플랫폼 수수료가 계산된다. */
+export async function reportSalesAction(slotId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const user = await getCurrentUser();
+    if (!user) return needLogin;
+    const parsed = parseForm(salesSchema, fd);
+    if (!parsed.ok) return parsed.state;
+    await reportSales(user, slotId, parsed.data.salesAmount);
+    revalidatePath('/operator');
+    return { ok: true, message: '매출을 신고했어요. 거점 관리자가 확인하면 정산이 끝나요.' };
   });
 }

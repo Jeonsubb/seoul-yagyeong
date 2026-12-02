@@ -11,7 +11,7 @@ export function MeterRow({ label, value, max = 100, figure, children }: { label:
         <span className="shrink-0 text-base font-bold tabular-nums text-ink-900">{figure}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-tint/8" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} aria-label={`${label} ${figure}`}>
-        <div className="h-full rounded-full bg-ink-900" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-night-900" style={{ width: `${pct}%` }} />
       </div>
       {children ? <div className="print-muted text-[13px] leading-relaxed text-ink-600">{children}</div> : null}
     </div>

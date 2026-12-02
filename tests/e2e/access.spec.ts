@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const PASSWORD = 'bamjari1234';
+const PASSWORD = 'yagyeong1234';
 
 test('로그인하지 않으면 역할 화면에서 로그인으로 보낸다', async ({ page }) => {
   for (const path of ['/manage', '/operator', '/admin', '/notifications']) {
@@ -11,7 +11,7 @@ test('로그인하지 않으면 역할 화면에서 로그인으로 보낸다', 
 
 test('운영자는 거점 관리·플랫폼 관리 화면에 들어갈 수 없다', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('이메일').fill('operator2@bamjari.example');
+  await page.getByLabel('이메일').fill('operator2@yagyeong.example');
   await page.getByLabel('비밀번호').fill(PASSWORD);
   await page.getByRole('button', { name: '로그인' }).click();
   await page.waitForURL(/\/operator$/);
@@ -24,7 +24,7 @@ test('운영자는 거점 관리·플랫폼 관리 화면에 들어갈 수 없�
 
 test('틀린 비밀번호로는 로그인되지 않는다', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('이메일').fill('admin@bamjari.example');
+  await page.getByLabel('이메일').fill('admin@yagyeong.example');
   await page.getByLabel('비밀번호').fill('wrong-password-1');
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(page.getByRole('alert').filter({ hasText: '이메일 또는 비밀번호가 맞지 않아요.' })).toBeVisible();

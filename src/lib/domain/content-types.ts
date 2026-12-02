@@ -1,14 +1,16 @@
-// 콘텐츠 유형. 1단계에서는 음식(FOOD)을 "준비 중"으로 비활성화한다(식품위생법상 영업신고·시설 기준 검토 필요).
+// 콘텐츠 유형. 음식(FOOD)은 공유주방 등록 또는 영업신고가 된 자리에서만 열 수 있다.
 
-export type ContentTypeKey = 'PERFORMANCE' | 'CLASS' | 'EXHIBITION' | 'GOODS' | 'EXPERIENCE' | 'FOOD';
+export type ContentTypeKey = 'PERFORMANCE' | 'CLASS' | 'EXHIBITION' | 'GOODS' | 'EXPERIENCE' | 'FOOD' | 'TOUR';
 
+// 순서: 야간 소비로 바로 이어지는 유형(마켓, 음식)을 앞에 두고, 사람을 모으는 유형(공연, 전시)을 뒤에 둔다.
 export const CONTENT_TYPES: { key: ContentTypeKey; label: string; emoji: string; desc: string }[] = [
-  { key: 'PERFORMANCE', label: '공연', emoji: '🎤', desc: '버스킹, 마술, 낭독 등' },
+  { key: 'GOODS', label: '마켓·팝업', emoji: '🛍️', desc: '핸드메이드, 빈티지, 굿즈, 브랜드 팝업' },
+  { key: 'FOOD', label: '음식', emoji: '🍢', desc: '푸드트럭, 야식 팝업 (영업신고·공유주방 필요)' },
   { key: 'CLASS', label: '클래스', emoji: '🎨', desc: '원데이 클래스, 워크숍' },
-  { key: 'EXHIBITION', label: '전시', emoji: '🖼️', desc: '작품·사진 전시' },
-  { key: 'GOODS', label: '물품 판매', emoji: '🛍️', desc: '플리마켓, 수공예품, 팝업' },
   { key: 'EXPERIENCE', label: '체험', emoji: '🔮', desc: '게임, 타로, 포토부스 등' },
-  { key: 'FOOD', label: '음식', emoji: '🍢', desc: '조리·판매 (준비 중)' },
+  { key: 'TOUR', label: '투어·모임', emoji: '🚶', desc: '야간 골목 투어, 러닝, 북토크' },
+  { key: 'PERFORMANCE', label: '공연', emoji: '🎤', desc: '버스킹, 마술, 낭독 등' },
+  { key: 'EXHIBITION', label: '전시', emoji: '🖼️', desc: '작품·사진 전시' },
 ];
 
 export const CONTENT_TYPE_LABEL = Object.fromEntries(CONTENT_TYPES.map((c) => [c.key, c.label])) as Record<

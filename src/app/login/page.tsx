@@ -10,9 +10,9 @@ import { homePathFor } from '@/lib/domain/permissions';
 export const metadata: Metadata = { title: '로그인' };
 
 const DEMO = [
-  ['운영자', 'operator@bamjari.example'],
-  ['거점 관리자', 'manager@bamjari.example'],
-  ['플랫폼 관리자', 'admin@bamjari.example'],
+  ['운영자', 'operator@yagyeong.example'],
+  ['거점 관리자', 'manager@yagyeong.example'],
+  ['플랫폼 관리자', 'admin@yagyeong.example'],
 ] as const;
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const user = await getCurrentUser();
   if (user) redirect(homePathFor(user.role));
   // 예시 계정이 시드돼 있을 때만 시연용 계정 안내를 보여 준다.
-  const hasDemo = (await prisma.user.count({ where: { isSample: true, email: 'operator@bamjari.example' } })) > 0;
+  const hasDemo = (await prisma.user.count({ where: { isSample: true, email: 'operator@yagyeong.example' } })) > 0;
 
   return (
     <div className="mx-auto max-w-md pt-2">
@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h2 id="demo-title" className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-ink-800">
             바로 체험하기 <SampleBadge label="예시 계정" />
           </h2>
-          <DemoLogin accounts={DEMO.map(([label, email]) => ({ label, email }))} password="bamjari1234" />
+          <DemoLogin accounts={DEMO.map(([label, email]) => ({ label, email }))} password="yagyeong1234" />
         </section>
       ) : null}
 

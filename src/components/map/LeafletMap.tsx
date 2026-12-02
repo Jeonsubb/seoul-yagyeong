@@ -8,6 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { paminiSvg } from '@/components/pamini/svg';
+import { useT } from '@/lib/i18n/LocaleProvider';
 
 export interface MapMarker {
   id: string;
@@ -17,7 +18,7 @@ export interface MapMarker {
   lines?: string[];
   href?: string;
   linkLabel?: string;
-  /** recommend: "오늘 밤 추천" 핀(신난 파민이), event: 일반 핀, place: 자리 */
+  /** recommend: "오늘 밤 추천" 핀(신난 야치), event: 일반 핀, place: 자리 */
   pin: 'recommend' | 'event' | 'place';
 }
 
@@ -37,6 +38,8 @@ interface Props {
   ariaLabel: string;
   markers?: MapMarker[];
   circles?: MapCircle[];
+  /** 순서대로 잇는 선(밤 도장판의 지나온 길) */
+  path?: [number, number][];
   center?: [number, number];
   zoom?: number;
   height?: number;
@@ -79,15 +82,21 @@ function popupNode(title: string, lines: string[] | undefined, href?: string, li
   return root;
 }
 
-export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom = 12, height = 360, fit = true, showLocate = false, picked, onPick }: Props) {
+const NO_PATH: [number, number][] = [];
+
+export function LeafletMap({ ariaLabel, markers = [], circles = [], path = NO_PATH, center, zoom = 12, height = 360, fit = true, showLocate = false, picked, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
   const L = useRef<typeof Leaflet | null>(null);
-  const layers = useRef<{ markers?: Leaflet.LayerGroup; circles?: Leaflet.LayerGroup; pick?: Leaflet.Marker; me?: Leaflet.Marker }>({});
+  const layers = useRef<{ markers?: Leaflet.LayerGroup; circles?: Leaflet.LayerGroup; path?: Leaflet.Polyline; pick?: Leaflet.Marker; me?: Leaflet.Marker }>({});
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
   const [ready, setReady] = useState(false);
   const [locMsg, setLocMsg] = useState('');
+  const t = useT();
+  // 지도는 한 번만 만들고 마커는 값이 바뀔 때만 다시 그린다. 그 안에서 쓰는 문구는 최신 번역 함수를 참조로 읽는다.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   // 지도 생성 (한 번)
   useEffect(() => {
@@ -109,7 +118,7 @@ export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom
       });
       leaflet
         .tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> 기여자',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> ' + tRef.current('map.contributors'),
           maxZoom: 19,
         })
         .addTo(map);
@@ -144,6 +153,18 @@ export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom
     }
   }, [ready, circles]);
 
+  // 지나온 길 갱신
+  useEffect(() => {
+    const leaflet = L.current;
+    const map = mapRef.current;
+    if (!ready || !leaflet || !map) return;
+    layers.current.path?.remove();
+    layers.current.path = undefined;
+    if (path.length >= 2) {
+      layers.current.path = leaflet.polyline(path, { color: '#1e2157', weight: 3, opacity: 0.75, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(map);
+    }
+  }, [ready, path]);
+
   // 마커 갱신
   useEffect(() => {
     const leaflet = L.current;
@@ -160,7 +181,7 @@ export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom
         popupAnchor: [0, -size + 8],
       });
       leaflet
-        .marker([m.lat, m.lng], { icon, title: m.title, alt: m.pin === 'recommend' ? `오늘 밤 추천: ${m.title}` : m.title, keyboard: true, zIndexOffset: m.pin === 'recommend' ? 500 : 0 })
+        .marker([m.lat, m.lng], { icon, title: m.title, alt: m.pin === 'recommend' ? tRef.current('map.recommendAlt', { title: m.title }) : m.title, keyboard: true, zIndexOffset: m.pin === 'recommend' ? 500 : 0 })
         .bindPopup(() => popupNode(m.pin === 'recommend' ? `⭐ ${m.title}` : m.title, m.lines, m.href, m.linkLabel))
         .addTo(group);
     }
@@ -186,7 +207,7 @@ export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom
     layers.current.pick = undefined;
     if (picked) {
       const icon = leaflet.divIcon({ className: 'pamini-pin', html: paminiSvg({ expression: 'guide' }), iconSize: [46, 46], iconAnchor: [23, 42] });
-      layers.current.pick = leaflet.marker([picked.lat, picked.lng], { icon, alt: '선택한 위치', keyboard: false }).addTo(map);
+      layers.current.pick = leaflet.marker([picked.lat, picked.lng], { icon, alt: tRef.current('map.pick'), keyboard: false }).addTo(map);
     }
   }, [ready, picked]);
 
@@ -195,21 +216,21 @@ export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom
     const map = mapRef.current;
     if (!leaflet || !map) return;
     if (!('geolocation' in navigator)) {
-      setLocMsg('이 기기에서는 위치를 쓸 수 없어요.');
+      setLocMsg(t('map.unsupported'));
       return;
     }
-    setLocMsg('위치를 찾는 중이야…');
+    setLocMsg(t('map.locating'));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
         layers.current.me?.remove();
         const icon = leaflet.divIcon({ className: 'pamini-pin pamini-pin--me', html: paminiSvg({ expression: 'guide', glow: 2 }), iconSize: [40, 40], iconAnchor: [20, 36] });
-        layers.current.me = leaflet.marker([latitude, longitude], { icon, alt: '내 위치', title: '내 위치', zIndexOffset: 1000 }).addTo(map);
-        layers.current.me.bindPopup(() => popupNode('여기 있어!', ['내 위치 (기기에서만 쓰이고 저장하지 않아요)']));
+        layers.current.me = leaflet.marker([latitude, longitude], { icon, alt: t('map.me'), title: t('map.me'), zIndexOffset: 1000 }).addTo(map);
+        layers.current.me.bindPopup(() => popupNode(t('map.meHere'), [t('map.mePrivacy')]));
         map.setView([latitude, longitude], 15);
-        setLocMsg('내 위치를 표시했어.');
+        setLocMsg(t('map.located'));
       },
-      () => setLocMsg('위치 권한이 없거나 찾지 못했어. 브라우저 설정을 확인해 줘.'),
+      () => setLocMsg(t('map.denied')),
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
     );
   };
@@ -217,11 +238,11 @@ export function LeafletMap({ ariaLabel, markers = [], circles = [], center, zoom
   return (
     <div className="map-frame">
       <div ref={el} style={{ height }} role="application" aria-label={ariaLabel} />
-      {!ready ? <div className="absolute inset-0 grid place-items-center text-sm text-ink-600">지도를 불러오는 중…</div> : null}
+      {!ready ? <div className="absolute inset-0 grid place-items-center text-sm text-ink-600">{t('map.loading')}</div> : null}
       {showLocate ? (
         <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex max-w-[80%] flex-col items-start gap-1.5">
           <button type="button" onClick={locate} className="btn btn-sm glass-chrome pointer-events-auto text-ink-900 shadow-card">
-            내 위치
+            {t('map.me')}
           </button>
           <span role="status" aria-live="polite" className={locMsg ? 'glass-chrome rounded-md px-2.5 py-1 text-xs text-ink-800' : 'sr-only'}>
             {locMsg}

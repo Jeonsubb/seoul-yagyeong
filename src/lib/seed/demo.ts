@@ -8,20 +8,20 @@ import { DAMAGE_TERMS_VERSION, rulesText } from '../services/slots';
 import { linkPublicData } from '../services/places';
 import { addDaysKst, fromKst, kstDateStr, kstParts } from '../time';
 
-export const DEMO_PASSWORD = 'bamjari1234';
+export const DEMO_PASSWORD = 'yagyeong1234';
 
 export const DEMO_ACCOUNTS = [
-  { email: 'admin@bamjari.example', name: '플랫폼 관리자', role: 'ADMIN', status: 'ACTIVE', organization: null },
-  { email: 'manager@bamjari.example', name: '김상인', role: 'VENUE_MANAGER', status: 'ACTIVE', organization: '사당 상인회(예시)' },
-  { email: 'manager2@bamjari.example', name: '이거점', role: 'VENUE_MANAGER', status: 'ACTIVE', organization: '달빛야장 운영 협의체(예시)' },
-  { email: 'pending@bamjari.example', name: '박대기', role: 'VENUE_MANAGER', status: 'PENDING', organization: '승인 대기 상인회(예시)' },
-  { email: 'provider@bamjari.example', name: '최공간', role: 'SPACE_PROVIDER', status: 'ACTIVE', organization: '낮에만 여는 꽃집(예시)' },
-  { email: 'operator@bamjari.example', name: '정버스킹', role: 'OPERATOR', status: 'ACTIVE', organization: null },
-  { email: 'operator2@bamjari.example', name: '한공방', role: 'OPERATOR', status: 'ACTIVE', organization: null },
-  { email: 'operator3@bamjari.example', name: '윤타로', role: 'OPERATOR', status: 'ACTIVE', organization: null },
-  { email: 'operator4@bamjari.example', name: '서사진', role: 'OPERATOR', status: 'ACTIVE', organization: null },
-  { email: 'operator5@bamjari.example', name: '문셀러', role: 'OPERATOR', status: 'ACTIVE', organization: null },
-  { email: 'operator6@bamjari.example', name: '강재즈', role: 'OPERATOR', status: 'ACTIVE', organization: null },
+  { email: 'admin@yagyeong.example', name: '플랫폼 관리자', role: 'ADMIN', status: 'ACTIVE', organization: null },
+  { email: 'manager@yagyeong.example', name: '김상인', role: 'VENUE_MANAGER', status: 'ACTIVE', organization: '사당 상인회(예시)' },
+  { email: 'manager2@yagyeong.example', name: '이거점', role: 'VENUE_MANAGER', status: 'ACTIVE', organization: '달빛야장 운영 협의체(예시)' },
+  { email: 'pending@yagyeong.example', name: '박대기', role: 'VENUE_MANAGER', status: 'PENDING', organization: '승인 대기 상인회(예시)' },
+  { email: 'provider@yagyeong.example', name: '최공간', role: 'SPACE_PROVIDER', status: 'ACTIVE', organization: '낮에만 여는 꽃집(예시)' },
+  { email: 'operator@yagyeong.example', name: '정버스킹', role: 'OPERATOR', status: 'ACTIVE', organization: null },
+  { email: 'operator2@yagyeong.example', name: '한공방', role: 'OPERATOR', status: 'ACTIVE', organization: null },
+  { email: 'operator3@yagyeong.example', name: '윤타로', role: 'OPERATOR', status: 'ACTIVE', organization: null },
+  { email: 'operator4@yagyeong.example', name: '서사진', role: 'OPERATOR', status: 'ACTIVE', organization: null },
+  { email: 'operator5@yagyeong.example', name: '문셀러', role: 'OPERATOR', status: 'ACTIVE', organization: null },
+  { email: 'operator6@yagyeong.example', name: '강재즈', role: 'OPERATOR', status: 'ACTIVE', organization: null },
 ] as const;
 
 interface Content {
@@ -37,46 +37,46 @@ interface Content {
 
 const CONTENTS: Content[] = [
   {
-    operator: 'operator@bamjari.example', displayName: '달빛 버스킹', region: '동작구', type: 'PERFORMANCE',
+    operator: 'operator@yagyeong.example', displayName: '달빛 버스킹', region: '동작구', type: 'PERFORMANCE',
     bio: '통기타와 젬베로 골목을 채우는 2인조 버스킹 팀이에요. 조용한 주택가 옆에서도 가능한 소규모 앰프만 써요.',
     title: '어쿠스틱 듀오 라이브',
     intro: '퇴근길에 잠깐 멈춰 듣기 좋은 어쿠스틱 커버곡과 자작곡 무대예요.',
     plan: '40분 공연 2회, 사이에 20분 쉬어요. 소형 앰프 1대만 쓰고 21시 이후에는 음량을 낮춰요.',
   },
   {
-    operator: 'operator2@bamjari.example', displayName: '밤손 공방', region: '광진구', type: 'CLASS',
+    operator: 'operator2@yagyeong.example', displayName: '밤손 공방', region: '광진구', type: 'CLASS',
     bio: '향초와 디퓨저를 만드는 원데이 클래스를 열어요. 한 번에 8명까지 받아요.',
     title: '향초 만들기 원데이 클래스',
     intro: '30분이면 완성하는 소이 캔들 클래스예요. 만든 향초는 바로 가져갈 수 있어요.',
     plan: '테이블 2개, 회차당 8명씩 3회 진행해요. 전기는 왁스 워머 1대만 필요해요.',
   },
   {
-    operator: 'operator3@bamjari.example', displayName: '심야 타로 테이블', region: '강남구', type: 'EXPERIENCE',
+    operator: 'operator3@yagyeong.example', displayName: '심야 타로 테이블', region: '강남구', type: 'EXPERIENCE',
     bio: '가볍게 즐기는 타로 상담 부스를 운영해요. 1인 10분 내외로 진행해요.',
     title: '한밤의 타로 상담',
     intro: '오늘 하루를 정리하는 원 카드 타로예요. 줄 서지 않게 번호표로 안내해요.',
     plan: '테이블 1개와 의자 3개를 직접 가져와요. 조명은 충전식 랜턴을 써서 전기가 필요 없어요.',
   },
   {
-    operator: 'operator4@bamjari.example', displayName: '골목 사진관', region: '도봉구', type: 'EXHIBITION',
-    bio: '동네의 밤 풍경을 찍어 전시하는 사진 모임이에요.',
-    title: '동네 야경 사진전',
-    intro: '이 골목에서 찍은 야경 사진 20점을 이젤에 걸어 전시해요.',
-    plan: '이젤 10개를 3m 간격으로 세워요. 설치 30분, 철수 20분이 걸려요.',
+    operator: 'operator4@yagyeong.example', displayName: '밤마실 가이드', region: '도봉구', type: 'TOUR',
+    bio: '동네 골목과 가게를 걸어서 소개하는 야간 산책 모임을 열어요. 한 번에 12명까지 받아요.',
+    title: '야간 골목 산책 투어',
+    intro: '상점가에서 출발해 골목의 가게 다섯 곳을 들르는 70분 산책이에요. 마지막은 근처 식당가에서 끝나요.',
+    plan: '정원 12명, 안내자 2명이 앞뒤로 걸어요. 출발 10분 전에 모이고, 해산은 상점가 입구에서 해요.',
   },
   {
-    operator: 'operator5@bamjari.example', displayName: '주말 손장터', region: '중랑구', type: 'GOODS',
+    operator: 'operator5@yagyeong.example', displayName: '주말 손장터', region: '중랑구', type: 'GOODS',
     bio: '직접 만든 액세서리와 엽서를 파는 셀러 모임이에요.',
     title: '수공예 야시장',
     intro: '셀러 5팀이 모여 수공예 액세서리, 엽서, 키링을 판매해요.',
     plan: '접이식 테이블 5개를 일렬로 놓아요. 카드 결제 단말기를 가져오고 쓰레기는 되가져가요.',
   },
   {
-    operator: 'operator6@bamjari.example', displayName: '골목 재즈 트리오', region: '강남구', type: 'PERFORMANCE',
-    bio: '색소폰, 콘트라베이스, 브러시 드럼으로 연주하는 소편성 재즈 팀이에요.',
-    title: '골목 재즈 트리오',
-    intro: '잔잔한 스탠더드 재즈를 연주해요. 식사 자리 옆에서도 대화가 가능한 음량이에요.',
-    plan: '30분 연주 3회를 진행해요. 앰프 없이 어쿠스틱으로만 연주해요.',
+    operator: 'operator6@yagyeong.example', displayName: '세컨드 옷장', region: '강남구', type: 'GOODS',
+    bio: '빈티지 옷과 소품을 골라 파는 팝업 셀러예요. 행거 2개와 거울만 있으면 열 수 있어요.',
+    title: '빈티지 옷·소품 팝업',
+    intro: '직접 고른 빈티지 재킷과 니트, 가방을 한 자리에서 입어 보고 살 수 있어요.',
+    plan: '행거 2개와 접이식 테이블 1개를 놓아요. 카드·간편결제가 되고, 사업자등록이 돼 있어요.',
   },
 ];
 
@@ -96,37 +96,37 @@ interface PlaceSeed {
 // 위치는 이름이 비슷한 상권(영역-상권 OpenAPI)의 중심 좌표로 근사한 값이다. 실제 행사 위치와 다를 수 있다.
 const PLACES: PlaceSeed[] = [
   {
-    key: 'sadang-orak', owner: 'manager@bamjari.example', name: '사당오락 달빛야장', district: '동작구',
+    key: 'sadang-orak', owner: 'manager@yagyeong.example', name: '사당오락 달빛야장', district: '동작구',
     address: '서울 동작구 사당1동 일대 (사당역 10번 출구 상권 중심, 근사 위치)', lat: 37.479418, lng: 126.978157,
     trdarCd: '3110850', hotspotCd: 'POI029',
     description: '사당역 인근 골목에서 열리는 야장 거점이에요. 퇴근길 유동인구가 많아 짧은 공연과 체험 부스가 잘 어울려요.',
   },
   {
-    key: 'sadang1-meokja', owner: 'manager@bamjari.example', name: '사당1동 먹자골목', district: '동작구',
+    key: 'sadang1-meokja', owner: 'manager@yagyeong.example', name: '사당1동 먹자골목', district: '동작구',
     address: '서울 동작구 사당1동 먹자골목 상점가 (상권 중심, 근사 위치)', lat: 37.478274, lng: 126.980588,
     trdarCd: '3130274', hotspotCd: 'POI029',
     description: '식당이 모여 있는 먹자골목이에요. 식사 손님이 머무는 시간에 맞춰 조용한 공연이나 전시를 찾고 있어요.',
   },
   {
-    key: 'kondae', owner: 'manager2@bamjari.example', name: '건대 맛의거리', district: '광진구',
+    key: 'kondae', owner: 'manager2@yagyeong.example', name: '건대 맛의거리', district: '광진구',
     address: '서울 광진구 화양동 건대입구역 상권 (상권 중심, 근사 위치)', lat: 37.540524, lng: 127.069418,
     trdarCd: '3120053', hotspotCd: 'POI015',
     description: '대학가의 활기가 늦게까지 이어지는 거리예요. 클래스와 플리마켓처럼 참여형 콘텐츠를 환영해요.',
   },
   {
-    key: 'serosu', owner: 'manager2@bamjari.example', name: '세로수길', district: '강남구',
+    key: 'serosu', owner: 'manager2@yagyeong.example', name: '세로수길', district: '강남구',
     address: '서울 강남구 신사동 가로수길 상권 (상권 중심, 근사 위치)', lat: 37.520774, lng: 127.022579,
     trdarCd: '3120186', hotspotCd: 'POI059',
     description: '가로수길 안쪽 골목이에요. 작은 전시와 팝업이 어울리는 보행 친화 거리예요.',
   },
   {
-    key: 'changdong', owner: 'manager2@bamjari.example', name: '창동역 상점가', district: '도봉구',
+    key: 'changdong', owner: 'manager2@yagyeong.example', name: '창동역 상점가', district: '도봉구',
     address: '서울 도봉구 창4동 창동역 상점가 (상권 중심, 근사 위치)', lat: 37.652914, lng: 127.049295,
     trdarCd: '3130153', hotspotCd: 'POI079',
     description: '창동역 앞 상점가예요. 가족 단위 방문객이 많아 체험 부스와 클래스 수요가 있어요.',
   },
   {
-    key: 'sangbong', owner: 'manager2@bamjari.example', name: '상봉 먹자골목', district: '중랑구',
+    key: 'sangbong', owner: 'manager2@yagyeong.example', name: '상봉 먹자골목', district: '중랑구',
     address: '서울 중랑구 상봉2동 상봉역 상권 (상권 중심, 근사 위치)', lat: 37.596373, lng: 127.087757,
     trdarCd: '3120069', hotspotCd: null,
     description: '상봉역 주변 먹자골목이에요. 주말 저녁에 볼거리를 더할 운영자를 찾고 있어요.',
@@ -211,7 +211,7 @@ export async function seedBase(log: (m: string) => void = () => {}) {
   }
 
   // 2단계 구조 확인용 민간 공간 1곳 (플래그가 꺼져 있으면 화면에 나오지 않는다)
-  const providerId = ids.get('provider@bamjari.example')!;
+  const providerId = ids.get('provider@yagyeong.example')!;
   if (!(await prisma.place.findFirst({ where: { ownerId: providerId, isSample: true } }))) {
     await prisma.place.create({
       data: {
@@ -390,7 +390,7 @@ export async function ensureDemoSchedule(now = new Date(), log: (m: string) => v
         title: SPOT_NAMES[(n + index) % SPOT_NAMES.length],
         date,
         band,
-        allowedTypes: [...new Set<ContentType>([content.type, 'PERFORMANCE', 'EXPERIENCE'])],
+        allowedTypes: [...new Set<ContentType>([content.type, 'GOODS', 'EXPERIENCE'])],
         areaSqm: 12 + ((n + index) % 4) * 6,
         hasPower: true,
         hasWater: (n + index) % 2 === 0,
@@ -557,4 +557,159 @@ export async function seedDemoTimeseries(now = new Date(), log: (m: string) => v
   }
   if (total) log(`시연용 합성 시계열 ${total}건 추가 (source=DEMO)`);
   return total;
+}
+
+// ── 예시 성과 (현장 기록과 방문 확인) ──
+
+function pick<T>(rnd: () => number, table: [T, number][]): T {
+  let r = rnd();
+  for (const [value, p] of table) {
+    if (r < p) return value;
+    r -= p;
+  }
+  return table[table.length - 1][0];
+}
+
+/**
+ * 운영이 끝난 예시 슬롯에 현장 기록과 방문 확인을 채운다. 이미 현장 기록이 있는 슬롯은 건너뛴다.
+ * 분포는 모든 유형·거점에 똑같다. 어떤 유형이나 거점이 더 낫다는 인상을 지어내지 않기 위해서다.
+ * 설계: docs/designs/night-outcome-loop.md
+ */
+export async function ensureDemoOutcomes(log: (m: string) => void = () => {}): Promise<number> {
+  const slots = await prisma.slot.findMany({
+    where: { isSample: true, status: { in: ['COMPLETED', 'SETTLED'] }, outcome: null, applications: { some: { status: 'ACCEPTED' } } },
+    select: { id: true, sampleKey: true },
+  });
+  for (const slot of slots) {
+    let seed = 0;
+    for (const ch of slot.sampleKey ?? slot.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = mulberry32(seed);
+    const headcount = 40 + Math.floor(rnd() * 81);
+    const checkinCount = Math.round(headcount * (0.15 + rnd() * 0.2));
+    const checkins = Array.from({ length: checkinCount }, (_, i) => ({
+      slotId: slot.id,
+      deviceHash: `seed:${i}`,
+      reason: rnd() < 0.8 ? (rnd() < 0.5 ? ('FOR_CONTENT' as const) : ('ALREADY_HERE' as const)) : null,
+      nextAction:
+        rnd() < 0.75
+          ? pick(rnd, [
+              ['DINING' as const, 0.35],
+              ['CAFE' as const, 0.2],
+              ['SHOPPING' as const, 0.1],
+              ['OTHER_CONTENT' as const, 0.1],
+              ['HOME' as const, 0.25],
+            ])
+          : null,
+    }));
+    const merchantReaction = pick(rnd, [
+      ['HELPED' as const, 0.45],
+      ['NEUTRAL' as const, 0.45],
+      ['HURT' as const, 0.1],
+    ]);
+    const complaintCount = rnd() < 0.85 ? 0 : 1;
+    await prisma.$transaction([
+      prisma.checkin.createMany({ data: checkins, skipDuplicates: true }),
+      prisma.slotOutcome.create({ data: { slotId: slot.id, headcount, merchantReaction, complaintCount } }),
+    ]);
+  }
+  if (slots.length) log(`예시 성과 ${slots.length}건을 채웠습니다.`);
+  return slots.length;
+}
+
+// ── 예시 사업 모델 데이터 (수익 배분, 추천 연령대, 조리 설비) ──
+
+const SAMPLE_AGES: Record<string, ('A10' | 'A20' | 'A30' | 'A40' | 'A50')[]> = {
+  PERFORMANCE: ['A20', 'A30'],
+  CLASS: ['A30', 'A40', 'A50'],
+  EXHIBITION: [], // 전 연령
+  GOODS: ['A20', 'A30', 'A40'],
+  EXPERIENCE: ['A10', 'A20'],
+  FOOD: [],
+  TOUR: ['A20', 'A30', 'A40'],
+};
+
+/**
+ * 이미 만들어진 예시 데이터에 사업 모델 관련 값을 채운다. 여러 번 실행해도 결과가 같다.
+ *  - 이용료(FEE) 예시 슬롯을 수익 배분(거점 7%)으로 바꾼다.
+ *  - 운영이 끝난 수익 배분 예시 슬롯에 예시 매출과 배분액을 넣는다.
+ *  - 예시 지원서에 콘텐츠 유형별 추천 연령대를 넣는다.
+ *  - 예시 거점 한 곳(건대 맛의거리)을 "조리 설비 있음"으로 표시한다.
+ * 모두 예시 슬롯·예시 거점에만 적용되고 화면에 "예시 데이터"로 표시된다.
+ */
+export async function ensureDemoBusiness(log: (m: string) => void = () => {}): Promise<void> {
+  const { PLATFORM_FEE_PCT, DEFAULT_PLACE_SHARE_PCT, splitRevenue } = await import('../domain/fees');
+
+  const converted = await prisma.slot.updateMany({ where: { isSample: true, feeType: 'FEE' }, data: { feeType: 'REVENUE_SHARE', amount: 0, sharePct: DEFAULT_PLACE_SHARE_PCT } });
+
+  const ran = await prisma.slot.findMany({
+    where: { isSample: true, feeType: 'REVENUE_SHARE', status: { in: ['COMPLETED', 'SETTLED'] }, applications: { some: { status: 'ACCEPTED' } }, OR: [{ settlement: null }, { settlement: { salesAmount: null } }] },
+    select: { id: true, sampleKey: true, status: true, sharePct: true, endAt: true },
+  });
+  for (const slot of ran) {
+    let seed = 7;
+    for (const ch of slot.sampleKey ?? slot.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    // 예시 매출: 6만~36만 원(천 원 단위). 유형이나 거점에 따라 다르게 만들지 않는다.
+    const sales = 60000 + Math.floor(mulberry32(seed)() * 301) * 1000;
+    const split = splitRevenue(sales, slot.sharePct ?? DEFAULT_PLACE_SHARE_PCT, PLATFORM_FEE_PCT);
+    const data = {
+      feeType: 'REVENUE_SHARE' as const,
+      amount: split.placeShare + split.platformFee,
+      salesAmount: split.sales,
+      salesReportedAt: slot.endAt,
+      placeSharePct: slot.sharePct ?? DEFAULT_PLACE_SHARE_PCT,
+      platformFeePct: PLATFORM_FEE_PCT,
+      placeShareAmount: split.placeShare,
+      platformFeeAmount: split.platformFee,
+      status: slot.status === 'SETTLED' ? ('PAID' as const) : ('PENDING' as const),
+      settledAt: slot.status === 'SETTLED' ? slot.endAt : null,
+    };
+    await prisma.settlement.upsert({ where: { slotId: slot.id }, create: { slotId: slot.id, ...data }, update: data });
+  }
+  // 수익 배분으로 바꾼 슬롯의 남은 정산 기록(아직 운영 전)도 유형을 맞춘다
+  await prisma.settlement.updateMany({ where: { feeType: 'FEE', slot: { isSample: true, feeType: 'REVENUE_SHARE' } }, data: { feeType: 'REVENUE_SHARE', amount: 0 } });
+
+  for (const [contentType, ages] of Object.entries(SAMPLE_AGES)) {
+    if (ages.length === 0) continue;
+    await prisma.application.updateMany({ where: { isSample: true, contentType: contentType as ContentType, targetAges: { isEmpty: true } }, data: { targetAges: ages } });
+  }
+
+  await prisma.place.updateMany({ where: { isSample: true, name: '건대 맛의거리', kitchenReady: false }, data: { kitchenReady: true, kitchenNote: '(예시) 상인회 공유주방: 가스 2구, 개수대, 냉장고' } });
+
+  if (converted.count || ran.length) log(`예시 사업 모델 데이터: 수익 배분 전환 ${converted.count}건, 예시 매출 ${ran.length}건.`);
+
+  // ── 현실에 맞춘 구성: 공연 위주였던 예시를 마켓·투어 중심으로, 자리의 종류와 운영 근거를 채운다 ──
+  const swaps: { from: string; email: string }[] = [
+    { from: '골목 재즈 트리오', email: 'operator6@yagyeong.example' },
+    { from: '동네 야경 사진전', email: 'operator4@yagyeong.example' },
+  ];
+  for (const sw of swaps) {
+    const c = CONTENTS.find((x) => x.operator === sw.email);
+    if (!c) continue;
+    await prisma.application.updateMany({
+      where: { isSample: true, title: sw.from },
+      data: { title: c.title, intro: c.intro, plan: c.plan, contentType: c.type, targetAges: SAMPLE_AGES[c.type] ?? [] },
+    });
+    await prisma.operatorProfile.updateMany({ where: { user: { email: sw.email }, isSample: true }, data: { displayName: c.displayName, bio: c.bio, contentTypes: [c.type] } });
+  }
+  // 바뀐 유형이 슬롯의 허용 유형에 들어 있도록 맞춘다
+  for (const t of ['GOODS', 'TOUR'] as const) {
+    await prisma.$executeRaw`UPDATE "Slot" SET "allowedTypes" = array_append("allowedTypes", ${t}::"ContentType") WHERE "isSample" AND NOT (${t}::"ContentType" = ANY("allowedTypes")) AND id IN (SELECT "slotId" FROM "Application" WHERE "contentType" = ${t}::"ContentType")`;
+  }
+  // 자리의 종류와 운영 근거
+  await prisma.place.updateMany({ where: { isSample: true, permitBasis: null, kind: 'HUB' }, data: { permitBasis: '(예시) 상인회 운영 구역, 구청 승인 야장' } });
+  await prisma.place.updateMany({ where: { isSample: true, permitBasis: null, kind: 'PRIVATE_SPACE' }, data: { permitBasis: '(예시) 임대인 동의', category: 'CLOSED_SHOP' } });
+  await prisma.place.updateMany({ where: { isSample: true, name: '사당오락 달빛야장', category: 'SHOPPING_STREET' }, data: { category: 'NIGHT_MARKET' } });
+  // 서류 확인: 예시 거점의 운영 근거, 건대 맛의거리의 음식 가능, 예시 셀러의 사업자등록을 "확인됨"으로 둔다.
+  // 서류 파일은 없고 예시로 표시된다. 실제로 올린 서류(예시가 아닌 건)는 건드리지 않는다.
+  const samplePlaces = await prisma.place.findMany({ where: { isSample: true }, select: { id: true, name: true, ownerId: true } });
+  const sellers = await prisma.user.findMany({ where: { email: { in: ['operator5@yagyeong.example', 'operator6@yagyeong.example'] } }, select: { id: true } });
+  const sampleDocs = [
+    ...samplePlaces.map((pl) => ({ kind: 'PLACE_PERMIT' as const, subject: pl.id, userId: pl.ownerId, placeId: pl.id as string | null })),
+    ...samplePlaces.filter((pl) => pl.name === '건대 맛의거리').map((pl) => ({ kind: 'PLACE_KITCHEN' as const, subject: pl.id, userId: pl.ownerId, placeId: pl.id as string | null })),
+    ...sellers.map((u) => ({ kind: 'OPERATOR_BUSINESS' as const, subject: u.id, userId: u.id, placeId: null as string | null })),
+  ];
+  await prisma.verification.createMany({
+    data: sampleDocs.map((d) => ({ subjectKey: `${d.kind}:${d.subject}`, kind: d.kind, userId: d.userId, placeId: d.placeId, status: 'APPROVED' as const, note: '(예시) 서류 없음', isSample: true, reviewedAt: new Date() })),
+    skipDuplicates: true,
+  });
 }

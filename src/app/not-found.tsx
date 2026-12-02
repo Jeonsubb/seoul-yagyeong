@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import { PaminiEmpty } from '@/components/pamini/PaminiSays';
+import { getLocale, t } from '@/lib/i18n';
 
-export default function NotFound() {
+export default async function NotFound() {
+  const locale = await getLocale();
   return (
-    <PaminiEmpty title="여긴 불이 꺼진 자리예요">
-      <p>찾으시는 페이지가 없거나 이미 끝난 일정이에요.</p>
+    <PaminiEmpty title={t(locale, 'notFound.title')}>
+      <p>{t(locale, 'notFound.body')}</p>
       <p className="mt-3">
         <Link href="/" className="btn btn-primary">
-          오늘 밤으로 돌아가기
+          {t(locale, 'notFound.back')}
         </Link>
       </p>
     </PaminiEmpty>

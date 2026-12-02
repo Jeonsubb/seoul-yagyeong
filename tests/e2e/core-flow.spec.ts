@@ -2,9 +2,9 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 
 // 핵심 흐름: 슬롯 등록 → 지원 → 확정 → 시민 화면 노출
 // 시드된 예시 계정을 쓴다(prisma/seed.ts).
-const PASSWORD = 'bamjari1234';
-const MANAGER = 'manager@bamjari.example';
-const OPERATOR = 'operator@bamjari.example';
+const PASSWORD = 'yagyeong1234';
+const MANAGER = 'manager@yagyeong.example';
+const OPERATOR = 'operator@yagyeong.example';
 const PLACE = '사당오락 달빛야장';
 
 /** 오늘(KST)에서 n일 뒤의 YYYY-MM-DD */
@@ -42,7 +42,7 @@ async function openPlace(page: Page) {
 async function closeCelebrate(page: Page, title: string) {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(title);
-  await expect(dialog.getByRole('img', { name: '축하하는 파민이' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: '축하하는 야치' })).toBeVisible();
   await dialog.getByRole('button', { name: '확인' }).click();
   await expect(dialog).toBeHidden();
 }
@@ -72,8 +72,8 @@ test('거점 관리자가 슬롯을 등록한다', async () => {
 
   await manager.getByLabel('자리 이름').fill(SLOT_TITLE);
   // 시민 화면의 "이번 주"(7일 이내)에 들어오도록 3일 뒤로 잡는다
-  await manager.getByLabel('날짜').fill(kstDate(3));
-  await manager.getByLabel('모집 마감일').fill(kstDate(1));
+  await manager.locator(`[data-picker=\"date\"] [data-date=\"${kstDate(3)}\"]`).click();
+  await manager.locator(`[data-picker=\"deadlineDate\"] [data-date=\"${kstDate(1)}\"]`).click();
   await manager.getByRole('checkbox', { name: '공연' }).check();
   await manager.getByRole('checkbox', { name: '체험' }).check();
   // 음식 유형은 1단계에서 "준비 중"으로 비활성화돼 있다

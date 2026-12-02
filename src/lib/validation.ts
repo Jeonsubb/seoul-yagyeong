@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { DISTRICTS } from './districts';
 import { CONTENT_TYPES } from './domain/content-types';
 import { isInSeoulBounds } from './geo';
+import { MAX_PLACE_SHARE_PCT } from './domain/fees';
 
 const CONTENT_KEYS = CONTENT_TYPES.map((c) => c.key) as [string, ...string[]];
-const contentType = z.enum(['PERFORMANCE', 'CLASS', 'EXHIBITION', 'GOODS', 'EXPERIENCE', 'FOOD']);
+const contentType = z.enum(['PERFORMANCE', 'CLASS', 'EXHIBITION', 'GOODS', 'EXPERIENCE', 'FOOD', 'TOUR']);
 
 const trimmed = (min: number, max: number, label: string) =>
   z
@@ -99,6 +100,12 @@ export const placeSchema = z
     // 2단계(민간 공간) 전용
     daytimeBusiness: optionalText(200, '낮 영업 안내'),
     landlordConsent: checkbox,
+    // 음식 유형을 열 수 있는 곳인지(조리 설비와 영업신고)
+    // 자리의 종류와, 이 자리에서 운영자를 받을 수 있는 근거
+    category: z.enum(['NIGHT_MARKET', 'SHOPPING_STREET', 'PUBLIC_SPACE', 'CLOSED_SHOP'], '자리 종류를 골라 주세요.'),
+    permitBasis: trimmed(2, 200, '운영 근거'),
+    kitchenReady: checkbox,
+    kitchenNote: optionalText(200, '설비·신고 내용'),
     depositAmount: z.coerce.number().int().min(0).max(10_000_000).optional(),
   })
   .refine((v) => isInSeoulBounds(v.lat, v.lng), { path: ['lat'], message: '서울 안의 위치를 지도에서 찍어 주세요.' });
@@ -113,14 +120,31 @@ export const slotSchema = z
     areaSqm: z.coerce.number('면적을 숫자로 적어 주세요.').min(1, '면적은 1㎡ 이상이어야 해요.').max(2000, '면적을 확인해 주세요.'),
     hasPower: checkbox,
     hasWater: checkbox,
-    feeType: z.enum(['FREE', 'FEE', 'SUBSIDY']),
+    feeType: z.enum(['FREE', 'FEE', 'SUBSIDY', 'REVENUE_SHARE']),
     amount: z.coerce.number('금액을 숫자로 적어 주세요.').int('금액은 원 단위 정수로 적어 주세요.').min(0).max(10_000_000, '금액을 확인해 주세요.').default(0),
+    // 수익 배분일 때 거점이 받는 비율(%)
+    sharePct: z
+      .union([z.literal(''), z.coerce.number('비율을 숫자로 적어 주세요.').int('비율은 정수로 적어 주세요.').min(0, '비율은 0% 이상이어야 해요.').max(MAX_PLACE_SHARE_PCT, `거점 몫은 ${MAX_PLACE_SHARE_PCT}%까지 정할 수 있어요.`)])
+      .optional()
+      .transform((v) => (typeof v === 'number' ? v : null)),
     deadlineDate: dateStr,
     deadlineTime: timeStr,
     note: optionalText(500, '안내 사항'),
     depositAmount: z.coerce.number().int().min(0).max(10_000_000).optional(),
   })
-  .refine((v) => v.feeType === 'FREE' || v.amount > 0, { path: ['amount'], message: '금액을 입력해 주세요.' });
+  .refine((v) => (v.feeType !== 'FEE' && v.feeType !== 'SUBSIDY') || v.amount > 0, { path: ['amount'], message: '금액을 입력해 주세요.' })
+  .refine((v) => v.feeType !== 'REVENUE_SHARE' || v.sharePct != null, { path: ['sharePct'], message: '거점이 받을 비율을 입력해 주세요.' });
+
+/** 매출 신고(수익 배분 슬롯) */
+export const salesSchema = z.object({
+  // 빈 칸을 0원으로 받아들이지 않는다(매출이 없었다면 0을 직접 적어야 한다)
+  salesAmount: z
+    .string('매출을 적어 주세요.')
+    .trim()
+    .min(1, '매출을 적어 주세요.')
+    .transform(Number)
+    .pipe(z.number('매출을 숫자로 적어 주세요.').int('매출은 원 단위 정수로 적어 주세요.').min(0, '매출은 0원 이상이어야 해요.').max(1_000_000_000, '매출을 확인해 주세요.')),
+});
 
 export const applicationSchema = z.object({
   contentType,
@@ -128,6 +152,8 @@ export const applicationSchema = z.object({
   intro: trimmed(10, 500, '소개'),
   plan: trimmed(10, 1000, '운영 계획'),
   portfolioUrl: optionalUrl,
+  // 추천 연령대. 고르지 않으면 전 연령
+  targetAges: z.array(z.enum(['A10', 'A20', 'A30', 'A40', 'A50'])).max(5).optional().transform((v) => v ?? []),
   agreeRules: checkbox.refine((v) => v, '운영 규칙에 동의해야 지원할 수 있어요.'),
 });
 
@@ -145,6 +171,36 @@ export const abuseSchema = z.object({
   detail: optionalText(500, '상세 내용'),
 });
 
+/**
+ * 선택 항목: 비워 두면 null.
+ * 고르지 않은 라디오 버튼은 폼에 키 자체가 없다. 변환(transform) 앞에 optional을 두어야 키가 없는 입력도 통과한다.
+ */
+const optionalEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .union([z.enum(values), z.literal('')])
+    .optional()
+    .transform((v) => (v ? (v as T[number]) : null));
+
+const optionalCount = (max: number, label: string) =>
+  z
+    .union([z.literal(''), z.coerce.number(`${label}은(는) 숫자로 적어 주세요.`).int(`${label}은(는) 정수로 적어 주세요.`).min(0, `${label}은(는) 0 이상이어야 해요.`).max(max, `${label}을(를) 확인해 주세요.`)])
+    .optional()
+    .transform((v) => (typeof v === 'number' ? v : null));
+
+/** 방문 확인: 기기 값과 선택 문항 두 개 */
+export const checkinSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9-]{16,64}$/, '다시 시도해 주세요.'),
+  reason: optionalEnum(['FOR_CONTENT', 'ALREADY_HERE']),
+  nextAction: optionalEnum(['DINING', 'CAFE', 'SHOPPING', 'OTHER_CONTENT', 'HOME']),
+});
+
+/** 현장 기록: 세 값 모두 비울 수 있다 */
+export const outcomeSchema = z.object({
+  headcount: optionalCount(100000, '현장 인원'),
+  merchantReaction: optionalEnum(['HELPED', 'NEUTRAL', 'HURT']),
+  complaintCount: optionalCount(999, '민원 건수'),
+});
+
 export const decisionSchema = z.object({
   note: optionalText(300, '메모'),
   agreeRules: checkbox,
@@ -156,15 +212,15 @@ export interface ActionState {
   ok: boolean;
   message?: string;
   fieldErrors?: Record<string, string>;
-  /** 성공 순간의 종류. 화면에서 축하 파민이를 띄울 때 쓴다. */
-  celebrate?: 'applied' | 'confirmed' | 'reviewed' | 'saved' | 'signedUp';
+  /** 성공 순간의 종류. 화면에서 축하 야치를 띄울 때 쓴다. */
+  celebrate?: 'applied' | 'confirmed' | 'reviewed' | 'saved' | 'signedUp' | 'checkedIn';
   /** 성공 뒤 이동할 경로 */
   goto?: string;
 }
 
 export const initialState: ActionState = { ok: false };
 
-const MULTI_KEYS = new Set(['allowedTypes', 'contentTypes']);
+const MULTI_KEYS = new Set(['allowedTypes', 'contentTypes', 'targetAges']);
 
 /** FormData → 일반 객체. 체크박스 묶음은 배열로 모은다. 파일은 제외한다. */
 export function formToObject(fd: FormData): Record<string, unknown> {

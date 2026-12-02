@@ -2,12 +2,16 @@
 
 import { useState } from 'react';
 import { CONTENT_TYPES } from '@/lib/domain/content-types';
+import { DEFAULT_PLACE_SHARE_PCT, MAX_PLACE_SHARE_PCT, PLATFORM_FEE_PCT } from '@/lib/domain/fees';
 import type { ActionState } from '@/lib/validation';
 import { ActionForm, Field, FieldGroup, SubmitButton } from './ActionForm';
+import { DayPicker, timeOptions } from './DayPicker';
 
 interface Props {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   foodEnabled: boolean;
+  /** 음식 유형을 고를 수 없을 때 붙이는 말: 준비 중(기능이 꺼짐) 또는 조리 설비 필요 */
+  foodBlockedLabel?: string;
   privateSpace: boolean;
   /** 날짜 입력 기본값·최솟값 (KST YYYY-MM-DD) */
   today: string;
@@ -15,23 +19,41 @@ interface Props {
   defaultDeadline: string;
 }
 
-export function SlotForm({ action, foodEnabled, privateSpace, today, defaultDate, defaultDeadline }: Props) {
-  const [feeType, setFeeType] = useState<'FREE' | 'FEE' | 'SUBSIDY'>('FREE');
+export function SlotForm({ action, foodEnabled, foodBlockedLabel = '준비 중', privateSpace, today, defaultDate, defaultDeadline }: Props) {
+  const [feeType, setFeeType] = useState<'FREE' | 'FEE' | 'SUBSIDY' | 'REVENUE_SHARE'>('FREE');
+  const [sharePct, setSharePct] = useState(String(DEFAULT_PLACE_SHARE_PCT));
+  const shareNum = Number(sharePct);
+  const shareOk = sharePct !== '' && Number.isInteger(shareNum) && shareNum >= 0 && shareNum <= MAX_PLACE_SHARE_PCT;
   return (
     <ActionForm action={action} className="grid gap-5" aria-label="슬롯 등록">
       <input type="hidden" name="__has_allowedTypes" value="1" />
       <Field name="title" label="자리 이름" hint="예: 금요일 중앙 광장 자리" required>
         {(p) => <input {...p} type="text" className="input" maxLength={40} />}
       </Field>
+      {/* 날짜와 시각: 브라우저의 달력·시계 창을 띄우지 않고, 날짜 칩과 30분 단위 목록에서 고른다 */}
+      <DayPicker name="date" legend="날짜" from={today} count={28} defaultValue={defaultDate} required />
       <div className="grid grid-cols-2 gap-3">
-        <Field name="date" label="날짜" required className="col-span-2">
-          {(p) => <input {...p} type="date" className="input" min={today} defaultValue={defaultDate} />}
-        </Field>
         <Field name="startTime" label="시작" required>
-          {(p) => <input {...p} type="time" className="input" defaultValue="19:00" step={600} />}
+          {(p) => (
+            <select {...p} className="input" defaultValue="19:00">
+              {timeOptions().map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
         <Field name="endTime" label="종료" hint="시작보다 이르면 다음 날" required>
-          {(p) => <input {...p} type="time" className="input" defaultValue="22:00" step={600} />}
+          {(p) => (
+            <select {...p} className="input" defaultValue="22:00">
+              {timeOptions().map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
       </div>
 
@@ -44,7 +66,7 @@ export function SlotForm({ action, foodEnabled, privateSpace, today, defaultDate
                 <input type="checkbox" name="allowedTypes" value={c.key} disabled={disabled} className="h-4 w-4 accent-accent" />
                 <span className="font-semibold text-ink-900">
                   {c.label}
-                  {disabled ? <span className="ml-1.5 rounded bg-tint/15 px-1.5 py-0.5 text-[11px] font-bold text-ink-800">준비 중</span> : null}
+                  {disabled ? <span className="ml-1.5 rounded bg-tint/15 px-1.5 py-0.5 text-[11px] font-bold text-ink-800">{foodBlockedLabel}</span> : null}
                 </span>
               </label>
             );
@@ -71,10 +93,11 @@ export function SlotForm({ action, foodEnabled, privateSpace, today, defaultDate
       </div>
 
       <FieldGroup name="feeType" legend="비용">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {(
             [
               ['FREE', '무료'],
+              ['REVENUE_SHARE', '수익 배분'],
               ['SUBSIDY', '지원금 지급'],
               ['FEE', '이용료 받음'],
             ] as const
@@ -86,7 +109,23 @@ export function SlotForm({ action, foodEnabled, privateSpace, today, defaultDate
           ))}
         </div>
       </FieldGroup>
-      {feeType !== 'FREE' ? (
+      {feeType === 'REVENUE_SHARE' ? (
+        <>
+          <input type="hidden" name="amount" value="0" />
+          <Field name="sharePct" label="거점이 받는 비율(%)" hint={`0~${MAX_PLACE_SHARE_PCT}%`} required>
+            {(p) => <input {...p} type="number" inputMode="numeric" min={0} max={MAX_PLACE_SHARE_PCT} step={1} className="input" value={sharePct} onChange={(e) => setSharePct(e.target.value)} />}
+          </Field>
+          <p className="well -mt-1 px-3.5 py-3 text-[13px] leading-relaxed text-ink-800" role="status">
+            {shareOk ? (
+              <>
+                운영자는 매출의 <strong>{shareNum + PLATFORM_FEE_PCT}%</strong>를 내요. 10만 원이면 거점 {(1000 * shareNum).toLocaleString('ko-KR')} · 플랫폼 {(1000 * PLATFORM_FEE_PCT).toLocaleString('ko-KR')} · 운영자 {(1000 * (100 - shareNum - PLATFORM_FEE_PCT)).toLocaleString('ko-KR')}원
+              </>
+            ) : (
+              <>비율을 0~{MAX_PLACE_SHARE_PCT} 사이의 정수로 적어 주세요.</>
+            )}
+          </p>
+        </>
+      ) : feeType !== 'FREE' ? (
         <Field name="amount" label={feeType === 'SUBSIDY' ? '운영자에게 주는 지원금(원)' : '운영자가 내는 이용료(원)'} required>
           {(p) => <input {...p} type="number" inputMode="numeric" min={1000} max={10000000} step={1000} className="input" defaultValue={50000} />}
         </Field>
@@ -99,18 +138,22 @@ export function SlotForm({ action, foodEnabled, privateSpace, today, defaultDate
         </Field>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field name="deadlineDate" label="모집 마감일" required>
-          {(p) => <input {...p} type="date" className="input" min={today} defaultValue={defaultDeadline} />}
-        </Field>
-        <Field name="deadlineTime" label="마감 시각" required>
-          {(p) => <input {...p} type="time" className="input" defaultValue="23:59" />}
-        </Field>
-      </div>
+      <DayPicker name="deadlineDate" legend="모집 마감일" from={today} count={28} defaultValue={defaultDeadline} required />
+      <Field name="deadlineTime" label="마감 시각" required>
+        {(p) => (
+          <select {...p} className="input" defaultValue="23:59">
+            {timeOptions('23:59').map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
       <Field name="note" label="안내 사항" hint="설치 시간, 우천 시 계획 등">
         {(p) => <textarea {...p} className="input" rows={3} maxLength={500} />}
       </Field>
-      <SubmitButton>슬롯 올리기</SubmitButton>
+      <SubmitButton sticky>슬롯 올리기</SubmitButton>
     </ActionForm>
   );
 }

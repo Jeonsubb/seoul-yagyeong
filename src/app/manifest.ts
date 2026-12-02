@@ -2,16 +2,16 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: '밤자리 · 오늘 밤 서울의 자리',
-    short_name: '밤자리',
+    name: '서울야경 · 오늘 밤 서울의 자리',
+    short_name: '서울야경',
     description: '서울의 밤에 비어 있는 자리와 청년 운영자를 데이터로 연결하는 야간 콘텐츠 매칭 플랫폼',
     lang: 'ko',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#faf8f3',
-    theme_color: '#faf8f3',
+    background_color: '#ffffff',
+    theme_color: '#ffffff',
     categories: ['lifestyle', 'entertainment'],
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

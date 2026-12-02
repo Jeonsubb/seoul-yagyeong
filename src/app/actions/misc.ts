@@ -9,6 +9,7 @@ import { notify } from '@/lib/services/notify';
 import { writeReview } from '@/lib/services/slots';
 import { abuseSchema, parseForm, reviewSchema, type ActionState } from '@/lib/validation';
 import { needLogin, run } from './_run';
+import { reviewVerification } from '@/lib/services/verifications';
 
 export async function reviewAction(
   slotId: string,
@@ -108,5 +109,17 @@ export async function handleAbuseAction(reportId: string, status: 'RESOLVED' | '
     });
     revalidatePath('/admin');
     return { ok: true, message: status === 'RESOLVED' ? '신고를 처리했어요.' : '신고를 기각했어요.' };
+  });
+}
+
+/** 확인용 서류의 승인·반려(플랫폼 관리자) */
+export async function reviewVerificationAction(id: string, decision: 'APPROVED' | 'REJECTED', _prev: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const user = await getCurrentUser();
+    if (!user) return needLogin;
+    const note = String(fd.get('reviewNote') ?? '').trim().slice(0, 200) || null;
+    await reviewVerification(user, id, decision, note);
+    revalidatePath('/admin');
+    return { ok: true, message: decision === 'APPROVED' ? '확인했어요.' : '반려했어요.' };
   });
 }

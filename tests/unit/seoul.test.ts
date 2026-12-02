@@ -31,7 +31,7 @@ describe('시간 유틸리티(KST)', () => {
   it('날짜 더하기와 표시', () => {
     expect(addDaysKst('2026-12-31', 1)).toBe('2027-01-01');
     expect(kstDateStr(new Date('2026-12-01T15:00:00Z'))).toBe('2026-12-02');
-    expect(formatKstRange(fromKst('2026-12-01', '22:00')!, fromKst('2026-12-02', '01:00')!)).toBe('12월 1일(화) 22:00~익일 01:00');
+    expect(formatKstRange(fromKst('2026-12-01', '22:00')!, fromKst('2026-12-02', '01:00')!)).toBe('12.1(화) 22:00–익일 01:00');
     expect(quarterLabel('20262')).toBe('2026년 2분기');
   });
   it('최근 분기 코드를 최신순으로 만든다', () => {

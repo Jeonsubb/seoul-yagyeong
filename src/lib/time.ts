@@ -1,5 +1,9 @@
 // 한국 표준시(KST, UTC+9, 서머타임 없음) 기준 시간 유틸리티.
 // DB에는 UTC로 저장하고 화면 표시와 "오늘 밤" 판정은 모두 KST로 한다.
+// 표시 함수 일부는 화면 언어(locale)를 받는다. 넘기지 않으면 한국어이고, 한국어 출력은 예전 그대로다.
+// 영어·일본어는 Intl.DateTimeFormat(timeZone: 'Asia/Seoul')으로 만든다. 시각은 어느 언어에서나 24시간제로 쓴다.
+
+import type { Locale } from './i18n/config';
 
 export const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DOW = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -93,10 +97,33 @@ export function dowLabel(d: Date): string {
   return DOW[kstParts(d).dow];
 }
 
-/** "12월 1일(화)" */
-export function formatKstDate(d: Date): string {
+// ── 영어·일본어 표시 (Intl) ──
+
+type IntlLocale = Exclude<Locale, 'ko'>;
+const INTL_TAG: Record<IntlLocale, string> = { en: 'en-US', ja: 'ja-JP' };
+const SEOUL_TZ = 'Asia/Seoul';
+const DATE_OPTS = { month: 'short', day: 'numeric', weekday: 'short' } as const;
+const SHORT_DATE_OPTS = { month: 'short', day: 'numeric' } as const;
+const NUMERIC_DATE_OPTS = { month: 'numeric', day: 'numeric', weekday: 'short' } as const;
+const TIME_OPTS = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+
+const intlCache = new Map<string, Intl.DateTimeFormat>();
+function intlFormat(locale: IntlLocale, opts: Intl.DateTimeFormatOptions, d: Date): string {
+  const key = `${locale}:${JSON.stringify(opts)}`;
+  let f = intlCache.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: SEOUL_TZ, ...opts });
+    intlCache.set(key, f);
+  }
+  return f.format(d);
+}
+
+/** "12월 1일(화)" · en "Tue, Dec 1" · ja "12月1日(火)" */
+export function formatKstDate(d: Date, locale: Locale = 'ko'): string {
+  if (locale !== 'ko') return intlFormat(locale, DATE_OPTS, d);
+  // 짧은 표기: "12.3(목)"
   const p = kstParts(d);
-  return `${p.month}월 ${p.day}일(${DOW[p.dow]})`;
+  return `${p.month}.${p.day}(${DOW[p.dow]})`;
 }
 
 /** "12월 1일(화) 18:00" */
@@ -104,10 +131,20 @@ export function formatKstDateTime(d: Date): string {
   return `${formatKstDate(d)} ${kstTimeStr(d)}`;
 }
 
-/** "12월 1일(화) 18:00~22:00" (자정을 넘기면 종료 쪽에 "익일" 표기) */
-export function formatKstRange(start: Date, end: Date): string {
+/**
+ * "12월 1일(화) 18:00~22:00" (자정을 넘기면 종료 쪽에 "익일" 표기)
+ * en "Tue, Dec 1, 18:00–22:00" · ja "12月1日(火) 18:00～22:00" (자정을 넘기면 종료 쪽에 날짜를 한 번 더 적는다)
+ */
+export function formatKstRange(start: Date, end: Date, locale: Locale = 'ko'): string {
   const sameDay = kstDateStr(start) === kstDateStr(end);
-  return `${formatKstDate(start)} ${kstTimeStr(start)}~${sameDay ? '' : '익일 '}${kstTimeStr(end)}`;
+  if (locale !== 'ko') {
+    const time = (d: Date) => intlFormat(locale, TIME_OPTS, d);
+    const date = (d: Date) => intlFormat(locale, DATE_OPTS, d);
+    if (locale === 'ja') return `${date(start)} ${time(start)}～${sameDay ? '' : `${date(end)} `}${time(end)}`;
+    return sameDay ? `${date(start)}, ${time(start)}–${time(end)}` : `${date(start)}, ${time(start)} – ${date(end)}, ${time(end)}`;
+  }
+  // "12.3(목) 19:00–22:00". 자정을 넘기면 끝 시각 앞에 "익일"을 붙인다
+  return `${formatKstDate(start)} ${kstTimeStr(start)}–${sameDay ? '' : '익일 '}${kstTimeStr(end)}`;
 }
 
 /** "2026.12.01 18:00" 형태의 간결한 기준 시각 */
@@ -146,14 +183,27 @@ export function kstDayDiff(from: Date, to: Date): number {
   return Math.round((b - a) / 86400000);
 }
 
-/** "오늘" / "내일" / "12.3 목" */
-export function relativeDayLabel(now: Date, d: Date): string {
+const relativeCache = new Map<IntlLocale, Intl.RelativeTimeFormat>();
+/** "Today" / "Tomorrow" / "Yesterday" · "今日" / "明日" / "昨日" */
+function intlRelativeDay(locale: IntlLocale, diff: -1 | 0 | 1): string {
+  let f = relativeCache.get(locale);
+  if (!f) {
+    f = new Intl.RelativeTimeFormat(INTL_TAG[locale], { numeric: 'auto' });
+    relativeCache.set(locale, f);
+  }
+  const s = f.format(diff, 'day');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "오늘" / "내일" / "12.3 목" · en "Today" / "Tomorrow" / "Thu, 12/3" · ja "今日" / "明日" / "12/3(木)" */
+export function relativeDayLabel(now: Date, d: Date, locale: Locale = 'ko'): string {
   const diff = kstDayDiff(now, d);
+  if (locale !== 'ko') return diff === 0 || diff === 1 || diff === -1 ? intlRelativeDay(locale, diff) : intlFormat(locale, NUMERIC_DATE_OPTS, d);
   if (diff === 0) return '오늘';
   if (diff === 1) return '내일';
   if (diff === -1) return '어제';
   const p = kstParts(d);
-  return `${p.month}.${p.day} ${DOW[p.dow]}`;
+  return `${p.month}.${p.day}(${DOW[p.dow]})`;
 }
 
 /** 마감까지 남은 날: "마감" / "오늘 마감" / "D-3" */
@@ -163,8 +213,23 @@ export function dDayLabel(now: Date, deadline: Date): string {
   return diff === 0 ? '오늘 마감' : `D-${diff}`;
 }
 
-/** "12.01 19:10" 형태의 짧은 기준 시각 */
-export function formatKstShort(d: Date): string {
+/** "12.01 19:10" 형태의 짧은 기준 시각 · en "Dec 1, 19:10" · ja "12月1日 19:10" */
+export function formatKstShort(d: Date, locale: Locale = 'ko'): string {
+  if (locale !== 'ko') return `${intlFormat(locale, SHORT_DATE_OPTS, d)}${locale === 'en' ? ',' : ''} ${intlFormat(locale, TIME_OPTS, d)}`;
   const p = kstParts(d);
   return `${p2(p.month)}.${p2(p.day)} ${p2(p.hour)}:${p2(p.minute)}`;
+}
+
+/** 요일을 풀어 쓴 표기: "수요일" / "Wednesday" / "水曜日". 첫 화면 맨 위에 쓴다. */
+export function formatWeekday(d: Date, locale: Locale = 'ko'): string {
+  return new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : INTL_TAG[locale], { timeZone: SEOUL_TZ, weekday: 'long' }).format(d);
+}
+
+/** 날짜 고르기용: 시작일부터 n일의 목록 */
+export function dayOptions(fromDay: string, count: number): { value: string; month: number; day: number; dow: string; isWeekend: boolean }[] {
+  return Array.from({ length: count }, (_, i) => {
+    const value = addDaysKst(fromDay, i);
+    const p = kstParts(fromKst(value, '12:00')!);
+    return { value, month: p.month, day: p.day, dow: DOW[p.dow], isWeekend: p.dow === 0 || p.dow === 6 };
+  });
 }

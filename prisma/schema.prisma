@@ -1,4 +1,4 @@
-// 밤자리 데이터 모델
+// 서울야경 데이터 모델
 // - 거점(HUB)과 민간 공간(PRIVATE_SPACE)은 Place 한 테이블에서 kind로 구분한다.
 // - 슬롯·지원·확정·리뷰·정산 흐름은 Place 종류와 무관하게 같은 테이블을 쓴다(2단계 확장 대비).
 // - 서울 열린데이터광장 원천 데이터는 TradeArea*, Hotspot* 테이블에 정규화해 저장한다.
@@ -96,12 +96,24 @@ enum ContentType {
   EXHIBITION // 전시
   GOODS // 물품 판매
   EXPERIENCE // 체험
-  FOOD // 음식 (1단계 비활성: 식품위생법 검토 필요)
+  FOOD // 음식: 공유주방 등록 또는 영업신고가 된 곳에서만
+  TOUR // 투어·모임: 야간 골목 투어, 러닝, 북토크
+}
+
+// 자리의 종류. 실제로 밤에 운영자를 모집하는 곳을 기준으로 나눴다.
+enum PlaceCategory {
+  NIGHT_MARKET // 야시장·야장: 상인회나 자치구가 여는 야간 행사 구역
+  SHOPPING_STREET // 상점가·골목: 골목형상점가, 전통시장의 공용 자리
+  PUBLIC_SPACE // 광장·공원: 사용 승인을 받은 공공 공간
+  CLOSED_SHOP // 문 닫은 가게: 저녁에 닫는 카페·식당·공방의 쉬는 시간(2단계)
 }
 
 model Place {
   id          String      @id @default(cuid())
   kind        PlaceKind   @default(HUB)
+  category    PlaceCategory @default(SHOPPING_STREET)
+  // 이 자리에서 운영자를 받을 수 있는 근거(상인회 운영 구역, 도로점용 허가, 공원 사용 승인, 임대인 동의 등)
+  permitBasis String?
   status      PlaceStatus @default(PUBLISHED)
   ownerId     String
   owner       User        @relation(fields: [ownerId], references: [id])
@@ -128,6 +140,10 @@ model Place {
   landlordConsentAt   DateTime?
   depositAmount       Int? // 보증금(원)
   damageTermsVersion  String? // 파손 책임 약관 버전
+
+  // 음식 유형은 조리 설비가 있고 영업신고(또는 공유주방 등록)가 된 곳에서만 연다. 관리자가 확인해 적는다.
+  kitchenReady Boolean @default(false)
+  kitchenNote  String? // 설비와 신고 내용
 
   isSample  Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -167,6 +183,16 @@ enum FeeType {
   FREE // 무료
   FEE // 운영자가 내는 이용료
   SUBSIDY // 운영자가 받는 지원금
+  REVENUE_SHARE // 수익 배분: 고정 비용 없이, 매출이 생기면 일정 비율을 거점과 플랫폼이 받는다
+}
+
+// 추천 연령대(지원서에 운영자가 고른다). 비어 있으면 전 연령.
+enum AgeBand {
+  A10
+  A20
+  A30
+  A40
+  A50 // 50대 이상
 }
 
 model Slot {
@@ -182,6 +208,7 @@ model Slot {
   hasWater      Boolean       @default(false)
   feeType       FeeType       @default(FREE)
   amount        Int           @default(0) // 이용료 또는 지원금(원)
+  sharePct      Int? // 수익 배분일 때 거점이 받는 비율(%). 플랫폼 수수료는 따로 붙는다
   applyDeadline DateTime
   status        SlotStatus    @default(RECRUITING)
   note          String?
@@ -195,14 +222,69 @@ model Slot {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // 방문 확인 주소(/c/{code})에 쓰는 임의 코드. 슬롯 id와 다르다. 관리자가 확정된 슬롯 화면을 열 때 만든다.
+  checkinCode String? @unique
+
   applications Application[]
   agreements   Agreement[]
   reviews      Review[]
   settlement   Settlement?
+  checkins     Checkin[]
+  outcome      SlotOutcome?
 
   @@index([placeId])
   @@index([status, startAt])
   @@index([startAt])
+}
+
+// ───────────── 야간 성과 루프 (docs/designs/night-outcome-loop.md) ─────────────
+
+enum VisitReason {
+  FOR_CONTENT // 이 콘텐츠 때문에 왔다
+  ALREADY_HERE // 원래 근처에 올 예정이었다
+}
+
+enum NextAction {
+  DINING // 근처에서 식사·술
+  CAFE // 근처 카페
+  SHOPPING // 근처 쇼핑
+  OTHER_CONTENT // 다른 콘텐츠 구경
+  HOME // 바로 귀가
+}
+
+enum MerchantReaction {
+  HELPED // 도움 됨
+  NEUTRAL // 영향 없음
+  HURT // 방해 됨
+}
+
+// 방문 확인: 시민이 현장 QR을 찍고 "다녀왔어요"를 누른 기록 1건. 로그인 없이 남긴다.
+// 예시 여부는 저장하지 않고 슬롯과 거점에서 판정한다.
+model Checkin {
+  id         String       @id @default(cuid())
+  slotId     String
+  slot       Slot         @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  // HMAC(SESSION_SECRET, "checkin:" + slotId + ":" + 브라우저가 슬롯마다 만든 임의 값).
+  // 슬롯마다 값이 달라서 슬롯 사이를 이어 붙일 수 없다.
+  deviceHash String
+  reason     VisitReason?
+  nextAction NextAction? // 현장에서 묻기 때문에 "한 일"이 아니라 "할 예정"이다
+  createdAt  DateTime     @default(now())
+
+  @@unique([slotId, deviceHash])
+  @@index([slotId])
+}
+
+// 현장 기록: 운영이 끝난 뒤 거점 관리자가 적는다. 세 값 모두 비울 수 있다.
+model SlotOutcome {
+  id               String            @id @default(cuid())
+  slotId           String            @unique
+  slot             Slot              @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  headcount        Int? // 현장 인원(가장 붐볐을 때 어림한 수)
+  merchantReaction MerchantReaction?
+  complaintCount   Int? // 소음·청결 민원 건수
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 }
 
 enum ApplicationStatus {
@@ -223,6 +305,7 @@ model Application {
   intro        String // 소개
   plan         String // 운영 계획
   portfolioUrl String?
+  targetAges   AgeBand[]         @default([]) // 추천 연령대. 비어 있으면 전 연령
   status       ApplicationStatus @default(SUBMITTED)
   decidedAt    DateTime?
   decisionNote String?
@@ -328,6 +411,15 @@ model Settlement {
   providerRef String?
   memo        String?
   settledAt   DateTime?
+
+  // 수익 배분: 운영자가 신고한 매출과, 신고 시점의 비율로 계산한 배분액(원)
+  salesAmount       Int?
+  salesReportedAt   DateTime?
+  placeSharePct     Int?
+  platformFeePct    Int?
+  placeShareAmount  Int?
+  platformFeeAmount Int?
+
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 }
@@ -343,6 +435,43 @@ enum AbuseStatus {
   OPEN
   RESOLVED
   DISMISSED
+}
+
+// 서류 확인: 거점의 운영 근거, 음식 가능 여부, 운영자의 사업자등록·영업신고.
+// 서류를 올리면 플랫폼 관리자가 확인한다. 대상(거점 또는 운영자)과 종류마다 한 건이고, 다시 올리면 그 건이 대기로 돌아간다.
+enum VerificationKind {
+  PLACE_PERMIT // 거점: 운영 근거(점용 허가서, 상인회 확인서 등)
+  PLACE_KITCHEN // 거점: 공유주방 운영업 등록증 또는 푸드트럭 영업 허용 근거
+  OPERATOR_BUSINESS // 운영자: 사업자등록증
+  OPERATOR_FOOD // 운영자: 영업신고증과 건강진단결과서
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Verification {
+  id           String             @id @default(cuid())
+  // "{종류}:{거점 id 또는 운영자 id}". 대상과 종류마다 한 건만 둔다
+  subjectKey   String             @unique
+  kind         VerificationKind
+  userId       String // 올린 사람
+  placeId      String? // 거점 서류일 때
+  fileName     String? // 비공개로 저장한 서류 이미지. 예시 데이터에는 없다
+  note         String? // 올린 사람이 적은 설명(허가 번호, 발급처 등)
+  status       VerificationStatus @default(PENDING)
+  reviewNote   String? // 반려 사유
+  reviewedById String?
+  reviewedAt   DateTime?
+  isSample     Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([status])
+  @@index([placeId])
+  @@index([userId])
 }
 
 model AbuseReport {

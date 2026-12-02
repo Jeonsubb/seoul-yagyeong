@@ -12,6 +12,9 @@ export const metadata: Metadata = { title: '자리 상세' };
 
 const ORDER: SlotStatusKey[] = ['REVIEWING', 'RECRUITING', 'CONFIRMED', 'COMPLETED', 'SETTLED', 'CANCELLED'];
 
+/** 먼저 보여 주는 슬롯 수: 진행 중인 상태는 3개, 끝난 상태는 2개, 취소는 접어 둔다 */
+const shown = (st: string) => (st === 'CANCELLED' ? 0 : st === 'COMPLETED' || st === 'SETTLED' ? 2 : 3);
+
 export default async function ManagePlacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { place } = await requireOwnedPlace(id, `/manage/places/${id}`);
@@ -47,7 +50,7 @@ export default async function ManagePlacePage({ params }: { params: Promise<{ id
           공개 화면 보기
         </Link>
         <span className="text-ink-500">
-          연결된 공공데이터: 상권 {place.trdarCd ?? '없음'} · 실시간 장소 {place.hotspotCd ?? '없음(1.2km 안에 없음)'}
+          공공데이터 · 상권 {place.trdarCd ?? '없음'} · 실시간 {place.hotspotCd ?? '없음'}
         </span>
       </div>
       {place.status === 'HIDDEN' ? (
@@ -72,12 +75,24 @@ export default async function ManagePlacePage({ params }: { params: Promise<{ id
               {SLOT_STATUS_LABEL[st]} <span className="text-sm font-semibold text-ink-600">{list.length}</span>
             </h2>
             <ul className="grid gap-3">
-              {list.slice(0, st === 'COMPLETED' || st === 'SETTLED' || st === 'CANCELLED' ? 6 : 30).map((s) => (
+              {list.slice(0, shown(st)).map((s) => (
                 <li key={s.id}>
                   <SlotCard slot={{ ...s, place: { name: place.name, district: place.district, isSample: place.isSample }, applicantCount: s._count.applications }} href={`/manage/slots/${s.id}`} showStatus />
                 </li>
               ))}
             </ul>
+            {list.length > shown(st) ? (
+              <details className="mt-1">
+                <summary className="cursor-pointer rounded-lg px-1 py-3 text-sm font-semibold text-ink-700 hover:text-ink-900">{Math.min(list.length, 30) - shown(st)}개 {shown(st) === 0 ? '보기' : '더 보기'}</summary>
+                <ul className="mt-1 grid gap-3">
+                  {list.slice(shown(st), 30).map((s) => (
+                <li key={s.id}>
+                  <SlotCard slot={{ ...s, place: { name: place.name, district: place.district, isSample: place.isSample }, applicantCount: s._count.applications }} href={`/manage/slots/${s.id}`} showStatus />
+                </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </section>
         ))
       )}

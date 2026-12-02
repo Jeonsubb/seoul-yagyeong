@@ -29,6 +29,8 @@ export class UploadError extends Error {}
 
 export const UPLOAD_SUBDIR = 'places';
 export const MAX_PHOTOS_PER_PLACE = 6;
+/** 확인용 서류를 두는 곳. 공개 주소(/uploads)로는 읽을 수 없고, 올린 사람과 플랫폼 관리자만 인증된 경로로 본다. */
+export const DOCS_SUBDIR = 'docs';
 
 export function checkUpload(size: number, head: Uint8Array, maxBytes: number): ImageKind {
   if (size <= 0) throw new UploadError('빈 파일이에요.');
@@ -39,7 +41,7 @@ export function checkUpload(size: number, head: Uint8Array, maxBytes: number): I
 }
 
 /** 검증 후 WebP로 변환해 저장하고, 서버가 만든 파일 이름을 돌려준다. */
-export async function saveImage(file: File): Promise<string> {
+export async function saveImage(file: File, subdir: string = UPLOAD_SUBDIR): Promise<string> {
   const buf = Buffer.from(await file.arrayBuffer());
   checkUpload(buf.length, buf.subarray(0, 16), env.uploadMaxBytes);
   let out: Buffer;
@@ -53,7 +55,7 @@ export async function saveImage(file: File): Promise<string> {
     throw new UploadError('사진을 읽을 수 없어요. 다른 파일로 시도해 주세요.');
   }
   const name = `${Date.now().toString(36)}-${randomBytes(8).toString('hex')}.webp`;
-  const dir = path.resolve(env.uploadDir, UPLOAD_SUBDIR);
+  const dir = path.resolve(env.uploadDir, subdir);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, name), out);
   return name;
@@ -62,16 +64,16 @@ export async function saveImage(file: File): Promise<string> {
 const SAFE_NAME = /^[a-z0-9]+-[a-f0-9]{16}\.webp$/;
 
 /** 저장된 사진을 읽는다. 서버가 만든 이름 형식이 아니면 거부한다(경로 조작 방지). */
-export async function readImage(name: string): Promise<Buffer | null> {
+export async function readImage(name: string, subdir: string = UPLOAD_SUBDIR): Promise<Buffer | null> {
   if (!SAFE_NAME.test(name)) return null;
   try {
-    return await fs.readFile(path.resolve(env.uploadDir, UPLOAD_SUBDIR, name));
+    return await fs.readFile(path.resolve(env.uploadDir, subdir, name));
   } catch {
     return null;
   }
 }
 
-export async function deleteImage(name: string) {
+export async function deleteImage(name: string, subdir: string = UPLOAD_SUBDIR) {
   if (!SAFE_NAME.test(name)) return;
-  await fs.rm(path.resolve(env.uploadDir, UPLOAD_SUBDIR, name), { force: true });
+  await fs.rm(path.resolve(env.uploadDir, subdir, name), { force: true });
 }

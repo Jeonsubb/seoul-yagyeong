@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { getLocale } from '@/lib/i18n';
 import { clientIp, hit, LIMITS } from '@/lib/rate-limit';
 import { toEventItem } from '@/lib/services/events';
 import { latestSnapshots } from '@/lib/services/queries';
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
   if (ids.length === 0) return NextResponse.json({ events: [] });
 
   const now = new Date();
+  const locale = await getLocale();
   const slots = await prisma.slot.findMany({
     where: { id: { in: ids }, status: { in: ['CONFIRMED', 'COMPLETED', 'SETTLED'] }, place: { status: 'PUBLISHED' } },
     include: {
@@ -32,5 +34,5 @@ export async function GET(req: NextRequest) {
     orderBy: { startAt: 'asc' },
   });
   const live = await latestSnapshots(slots.map((s) => s.place.hotspotCd ?? ''), now);
-  return NextResponse.json({ events: slots.map((s) => toEventItem(s, now, live)) }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ events: slots.map((s) => toEventItem(s, now, live, locale)) }, { headers: { 'Cache-Control': 'no-store' } });
 }

@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 // 자동 접근성 검사(axe-core): 명도 대비, 대체 텍스트, 라벨, 역할, 제목 구조 등.
 // 지도 타일(외부 이미지)은 Leaflet이 그리는 영역이라 검사에서 제외하고, 같은 내용을 목록으로 제공한다.
 // 반투명 유리 배경 위의 글자는 axe가 배경색을 확정하지 못해 대비를 "판단 불가"로 분류한다(위반으로 세지 않음).
-// 이 부분의 대비는 가장 밝은 배경 지점을 기준으로 따로 계산했다(README "화면 디자인").
+// 이 부분의 대비는 따로 계산했다: 유리의 흰 기운이 62% 이상이라, 뒤로 먹색 면이 지나가는 최악의 경우에도
+// 탭 바의 가장 흐린 글자(ink-700)가 4.8:1을 유지한다(src/app/globals.css의 .lg-layer .glass).
 
 async function check(page: Page) {
   // 화면 전환 애니메이션(서서히 나타남)이 끝난 뒤에 검사한다. 도중에는 글자가 반투명이라 대비가 낮게 잡힌다.
@@ -32,6 +33,9 @@ for (const [name, path] of [
   ['로그인', '/login'],
   ['가입', '/signup'],
   ['찜', '/favorites'],
+  ['밤 도장판(도장 없음)', '/stamps'],
+  ['앱 가이드(맞춤 설정 포함)', '/guide'],
+  ['앱 가이드(운영자)', '/guide?role=operator'],
 ] as const) {
   test(`접근성: ${name}`, async ({ page }) => {
     await page.goto(path);
@@ -57,8 +61,8 @@ test('접근성: 콘텐츠 상세와 슬롯 상세', async ({ page }) => {
 
 test('접근성: 거점 관리자 화면(슬롯 등록, 심사, 리포트)', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('이메일').fill('manager2@bamjari.example');
-  await page.getByLabel('비밀번호').fill('bamjari1234');
+  await page.getByLabel('이메일').fill('manager2@yagyeong.example');
+  await page.getByLabel('비밀번호').fill('yagyeong1234');
   await page.getByRole('button', { name: '로그인' }).click();
   await page.waitForURL(/\/manage$/);
   await check(page);
@@ -80,6 +84,26 @@ test('접근성: 거점 관리자 화면(슬롯 등록, 심사, 리포트)', asy
     await page.waitForURL(/\/manage\/slots\//);
     await check(page);
   }
+
+  // 확정 슬롯의 방문 확인 QR과, 시민이 여는 방문 확인 화면
+  await page.goto('/manage');
+  await page.getByRole('region', { name: /^내 거점/ }).getByRole('link', { name: /건대 맛의거리/ }).click();
+  await page.getByRole('region', { name: /^확정/ }).getByRole('link').first().click();
+  await page.waitForURL(/\/manage\/slots\//);
+  await expect(page.getByRole('img', { name: '방문 확인 QR 코드' })).toBeVisible();
+  await check(page);
+  const href = await page.getByTestId('checkin-url').getAttribute('href');
+  await page.goto(new URL(href!).pathname);
+  await expect(page.getByRole('button', { name: '다녀왔어요' })).toBeVisible();
+  await check(page);
+
+  // 방문 확인 뒤의 밤 도장판(도장, 지나온 길, 다음 갈 곳, 동네 순위)
+  await page.getByRole('button', { name: '다녀왔어요' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
+  await page.waitForURL(/\/stamps\?from=/);
+  await expect(page.getByRole('heading', { name: '오늘 밤 지나온 길' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await check(page);
 });
 
 test('키보드만으로 본문 건너뛰기와 로그인이 된다', async ({ page }) => {
@@ -98,14 +122,14 @@ test('키보드만으로 본문 건너뛰기와 로그인이 된다', async ({ p
     if (await page.getByLabel('이메일').evaluate((el) => el === document.activeElement)) break;
   }
   await expect(page.getByLabel('이메일')).toBeFocused();
-  await page.keyboard.type('operator3@bamjari.example');
+  await page.keyboard.type('operator3@yagyeong.example');
   await page.keyboard.press('Tab');
-  await page.keyboard.type('bamjari1234');
+  await page.keyboard.type('yagyeong1234');
   await page.keyboard.press('Enter');
   await page.waitForURL(/\/operator$/);
 });
 
-test('동작 줄이기 설정에서는 파민이 애니메이션이 멈춘다', async ({ browser }) => {
+test('동작 줄이기 설정에서는 야치 애니메이션이 멈춘다', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   await page.goto('/');

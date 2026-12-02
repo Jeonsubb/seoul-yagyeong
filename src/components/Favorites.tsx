@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useT } from '@/lib/i18n/LocaleProvider';
 import { IconHeart, IconShare } from './ui/icons';
 
 // 찜: 로그인 없이 쓰도록 기기(localStorage)에만 저장한다. 서버로 보내지 않는다.
@@ -55,6 +56,7 @@ export function useFavorites() {
 
 export function FavoriteButton({ id, title, compact = false }: { id: string; title: string; compact?: boolean }) {
   const { ids, toggle } = useFavorites();
+  const t = useT();
   const on = ids.includes(id);
   return (
     <button
@@ -65,16 +67,17 @@ export function FavoriteButton({ id, title, compact = false }: { id: string; tit
         toggle(id);
       }}
       aria-pressed={on}
-      aria-label={on ? `${title} 찜 해제` : `${title} 찜하기`}
+      aria-label={on ? t('fav.removeAria', { title }) : t('fav.addAria', { title })}
       className={`btn btn-sm ${compact ? 'btn-ghost !px-2' : 'btn-secondary'} ${on ? '!text-coral-500' : ''}`}
     >
       <IconHeart fill={on ? 'currentColor' : 'none'} />
-      {compact ? null : on ? '찜했어요' : '찜하기'}
+      {compact ? null : on ? t('fav.saved') : t('fav.save')}
     </button>
   );
 }
 
 export function ShareButton({ title, text }: { title: string; text: string }) {
+  const t = useT();
   const [msg, setMsg] = useState('');
   useEffect(() => {
     if (!msg) return;
@@ -89,16 +92,16 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
         return;
       }
       await navigator.clipboard.writeText(url);
-      setMsg('링크를 복사했어요.');
+      setMsg(t('share.copied'));
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setMsg('공유하지 못했어요. 주소창의 링크를 복사해 주세요.');
+      if ((e as Error)?.name !== 'AbortError') setMsg(t('share.failed'));
     }
   };
   return (
     <span className="inline-flex items-center gap-2">
       <button type="button" onClick={share} className="btn btn-secondary btn-sm">
         <IconShare />
-        공유
+        {t('share.button')}
       </button>
       <span role="status" aria-live="polite" className="text-xs text-mint-600">
         {msg}

@@ -30,11 +30,11 @@ describe('요청 제한', () => {
 
 describe('비밀번호 해시', () => {
   it('해시로 저장하고 원문과 대조한다', async () => {
-    const h = await hashPassword('bamjari1234');
-    expect(h).not.toContain('bamjari1234');
+    const h = await hashPassword('yagyeong1234');
+    expect(h).not.toContain('yagyeong1234');
     expect(h.startsWith('scrypt$')).toBe(true);
-    expect(await verifyPassword('bamjari1234', h)).toBe(true);
-    expect(await verifyPassword('bamjari12345', h)).toBe(false);
+    expect(await verifyPassword('yagyeong1234', h)).toBe(true);
+    expect(await verifyPassword('yagyeong12345', h)).toBe(false);
   });
   it('같은 비밀번호도 매번 다른 해시가 나온다(솔트)', async () => {
     expect(await hashPassword('abcd1234')).not.toBe(await hashPassword('abcd1234'));

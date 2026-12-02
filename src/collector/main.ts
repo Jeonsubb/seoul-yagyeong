@@ -15,7 +15,7 @@ async function main() {
   const { env } = await import('../lib/env');
   const { bootstrapFromSamples, collectorLog: log, runQuarterly, runRealtime, runScores } = await import('../lib/collector/run');
   const { syncSlotStatuses } = await import('../lib/services/slots');
-  const { ensureDemoSchedule } = await import('../lib/seed/demo');
+  const { ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSchedule } = await import('../lib/seed/demo');
 
   const args = new Set(process.argv.slice(2));
 
@@ -90,7 +90,11 @@ async function main() {
       }
       if (now - lastHourly >= 60 * MINUTE) {
         lastHourly = now;
-        if (env.demoRollingSchedule) await ensureDemoSchedule(new Date(), log);
+        if (env.demoRollingSchedule) {
+          await ensureDemoSchedule(new Date(), log);
+          await ensureDemoOutcomes(log);
+          await ensureDemoBusiness(log);
+        }
         await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
       }
     } catch (e) {

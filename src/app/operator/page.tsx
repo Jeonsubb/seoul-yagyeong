@@ -1,16 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { reviewAction } from '@/app/actions/misc';
-import { withdrawAction } from '@/app/actions/operator';
+import { reportSalesAction, withdrawAction } from '@/app/actions/operator';
 import { AccountBar } from '@/components/AccountBar';
 import { ActionForm, SubmitButton } from '@/components/forms/ActionForm';
 import { ReviewForm } from '@/components/forms/ReviewForm';
+import { SalesForm } from '@/components/forms/SalesForm';
 import { Onboarding } from '@/components/Onboarding';
+import { CumulativeSummaryView } from '@/components/OutcomeSummaryView';
 import { PaminiEmpty, PaminiSays } from '@/components/pamini/PaminiSays';
-import { feeLabel, PageHeader, SampleBadge, SlotStatusBadge, Stars } from '@/components/ui';
+import { RevenueSplitView } from '@/components/RevenueSplitView';
+import { PageHeader, SampleBadge, SlotStatusBadge, Stars } from '@/components/ui';
 import { requireRole } from '@/lib/auth/guard';
 import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL } from '@/lib/domain/content-types';
+import { feeLabel, shareDetail } from '@/lib/domain/fees';
+import { operatorSummaries } from '@/lib/services/outcomes';
 import { ratingSummary } from '@/lib/services/queries';
 import { syncSlotStatuses } from '@/lib/services/slots';
 import { formatKstDate, formatKstRange } from '@/lib/time';
@@ -27,7 +32,7 @@ const APP_STATUS: Record<string, { label: string; cls: string }> = {
 export default async function OperatorHome() {
   const user = await requireRole(['OPERATOR'], '/operator');
   await syncSlotStatuses().catch(() => undefined);
-  const [profile, apps, rating, received] = await Promise.all([
+  const [profile, apps, rating, received, summaries] = await Promise.all([
     prisma.operatorProfile.findUnique({ where: { userId: user.id } }),
     prisma.application.findMany({
       where: { operatorId: user.id },
@@ -37,7 +42,10 @@ export default async function OperatorHome() {
     }),
     ratingSummary(user.id, 'PLACE_TO_OPERATOR'),
     prisma.review.findMany({ where: { targetId: user.id, direction: 'PLACE_TO_OPERATOR' }, orderBy: { createdAt: 'desc' }, take: 5, include: { slot: { include: { place: { select: { name: true } } } } } }),
+    // 거점 관리자가 심사 화면에서 보는 것과 같은 수치
+    operatorSummaries([user.id], user.isSample),
   ]);
+  const mySummary = summaries.get(user.id)!;
 
   const now = Date.now();
   const upcoming = apps.filter((a) => a.status === 'ACCEPTED' && a.slot.status === 'CONFIRMED' && a.slot.endAt.getTime() > now).sort((a, b) => a.slot.startAt.getTime() - b.slot.startAt.getTime());
@@ -67,6 +75,24 @@ export default async function OperatorHome() {
         </ActionForm>
       ) : null}
     </li>
+  );
+  // 수익 배분 자리: 운영이 끝났고 아직 정산 전이면 매출을 신고한다
+  const toReport = apps.filter((a) => a.status === 'ACCEPTED' && a.slot.status === 'COMPLETED' && a.slot.feeType === 'REVENUE_SHARE');
+  // 목록은 3건만 먼저 보여 주고 나머지는 접는다
+  const upcomingRow = (a: (typeof apps)[number]) => (
+              <li key={a.id} className="card !py-3">
+                <p className="flex flex-wrap items-center gap-2">
+                  <SlotStatusBadge status={a.slot.status} />
+                  {a.isSample ? <SampleBadge /> : null}
+                  <Link href={`/events/${a.slotId}`} className="link text-base font-semibold">
+                    {a.title}
+                  </Link>
+                </p>
+                <p className="mt-1 text-sm text-ink-800">
+                  {a.slot.place.name} · {formatKstRange(a.slot.startAt, a.slot.endAt)}
+                </p>
+                <p className="mt-0.5 text-xs text-ink-600">{feeLabel(a.slot.feeType, a.slot.amount, a.slot.sharePct)} · 운영 규칙 동의 기록됨</p>
+              </li>
   );
   const toReview = apps.filter((a) => a.status === 'ACCEPTED' && (a.slot.status === 'COMPLETED' || a.slot.status === 'SETTLED') && a.slot.reviews.length === 0);
 
@@ -115,13 +141,52 @@ export default async function OperatorHome() {
         </section>
       )}
 
+      {mySummary.runs > 0 ? (
+        <section aria-labelledby="perf-title" className="mb-6">
+          <h2 id="perf-title" className="section-title mb-1 flex flex-wrap items-center gap-2">
+            내 성과 {user.isSample ? <SampleBadge /> : null}
+          </h2>
+          <CumulativeSummaryView summary={mySummary} />
+        </section>
+      ) : null}
+
+      {toReport.length ? (
+        <section aria-labelledby="sales-title" className="mb-6">
+          <h2 id="sales-title" className="section-title mb-1">
+            매출 신고 {toReport.length}건
+          </h2>
+          <ul className="grid gap-3">
+            {toReport.slice(0, 5).map((a) => {
+              const st = a.slot.settlement;
+              return (
+                <li key={a.id} className="card grid gap-3">
+                  <div>
+                    <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink-900">
+                      {a.slot.place.name} · {a.title}
+                      {a.isSample ? <SampleBadge /> : null}
+                    </p>
+                    <p className="text-xs text-ink-600">
+                      {formatKstRange(a.slot.startAt, a.slot.endAt)} · {shareDetail(a.slot.sharePct ?? 0)}
+                    </p>
+                  </div>
+                  {st?.salesAmount != null ? (
+                    <RevenueSplitView salesAmount={st.salesAmount} placeSharePct={st.placeSharePct ?? 0} platformFeePct={st.platformFeePct ?? 0} placeShareAmount={st.placeShareAmount ?? 0} platformFeeAmount={st.platformFeeAmount ?? 0} viewer="operator" />
+                  ) : null}
+                  <SalesForm action={reportSalesAction.bind(null, a.slotId)} defaultAmount={st?.salesAmount ?? null} />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       {toReview.length ? (
         <section aria-labelledby="rv-title" className="mb-6">
           <h2 id="rv-title" className="section-title mb-2">
             리뷰를 기다리는 자리 {toReview.length}곳
           </h2>
           <ul className="grid gap-3">
-            {toReview.slice(0, 3).map((a) => (
+            {toReview.slice(0, 1).map((a) => (
               <li key={a.id} className="card">
                 <p className="text-base font-semibold text-ink-900">
                   {a.slot.place.name} · {a.title}
@@ -139,26 +204,19 @@ export default async function OperatorHome() {
           확정된 일정
         </h2>
         {upcoming.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tint/10 px-4 py-4 text-sm text-ink-600">아직 확정된 일정이 없어요.</p>
+          <p className="empty-note">아직 확정된 일정이 없어요.</p>
         ) : (
           <ul className="grid gap-2">
-            {upcoming.map((a) => (
-              <li key={a.id} className="card !py-3">
-                <p className="flex flex-wrap items-center gap-2">
-                  <SlotStatusBadge status={a.slot.status} />
-                  {a.isSample ? <SampleBadge /> : null}
-                  <Link href={`/events/${a.slotId}`} className="link text-base font-semibold">
-                    {a.title}
-                  </Link>
-                </p>
-                <p className="mt-1 text-sm text-ink-800">
-                  {a.slot.place.name} · {formatKstRange(a.slot.startAt, a.slot.endAt)}
-                </p>
-                <p className="mt-0.5 text-xs text-ink-600">{feeLabel(a.slot.feeType, a.slot.amount)} · 운영 규칙 동의 기록됨</p>
-              </li>
-            ))}
+            {upcoming.slice(0, 3).map(upcomingRow)}
           </ul>
-        )}
+          )}
+          {upcoming.length > 3 ? (
+            <details className="mt-1">
+              <summary className="cursor-pointer rounded-lg px-1 py-3 text-sm font-semibold text-ink-700 hover:text-ink-900">{upcoming.length - 3}건 더 보기</summary>
+              <ul className="mt-1 grid gap-2">{upcoming.slice(3).map(upcomingRow)}</ul>
+            </details>
+          ) : null}
+          
       </section>
 
       <section aria-labelledby="apps-title" className="mb-6">
@@ -175,9 +233,17 @@ export default async function OperatorHome() {
             </p>
           </PaminiEmpty>
         ) : pendingApps.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tint/10 px-4 py-4 text-sm text-ink-600">결과를 기다리는 지원서가 없어요.</p>
+          <p className="empty-note">결과를 기다리는 지원서가 없어요.</p>
         ) : (
-          <ul className="grid gap-2">{pendingApps.map(appRow)}</ul>
+          <>
+            <ul className="grid gap-2">{pendingApps.slice(0, 3).map(appRow)}</ul>
+            {pendingApps.length > 3 ? (
+              <details className="mt-1">
+                <summary className="cursor-pointer rounded-lg px-1 py-3 text-sm font-semibold text-ink-700 hover:text-ink-900">{pendingApps.length - 3}건 더 보기</summary>
+                <ul className="mt-1 grid gap-2">{pendingApps.slice(3).map(appRow)}</ul>
+              </details>
+            ) : null}
+          </>
         )}
         {pastApps.length ? (
           <details className="mt-3">

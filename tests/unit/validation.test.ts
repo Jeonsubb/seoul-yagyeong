@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abuseSchema, applicationSchema, formToObject, parseForm, placeSchema, profileSchema, reviewSchema, signupSchema, slotSchema } from '@/lib/validation';
+import { abuseSchema, applicationSchema, checkinSchema, formToObject, outcomeSchema, parseForm, placeSchema, profileSchema, reviewSchema, signupSchema, slotSchema } from '@/lib/validation';
 
 function form(entries: [string, string][]): FormData {
   const fd = new FormData();
@@ -109,7 +109,7 @@ describe('가입·프로필·거점 검증', () => {
   it('거점 위치는 서울 안이어야 한다', () => {
     const base: [string, string][] = [
       ['name', '테스트 야장'], ['description', '테스트용 거점 소개입니다. 열 글자 이상.'], ['address', '서울 어딘가'], ['district', '동작구'],
-      ['ruleNoise', '조용히'], ['ruleClosing', '22시까지'], ['ruleCleanliness', '깨끗이'],
+      ['ruleNoise', '조용히'], ['ruleClosing', '22시까지'], ['ruleCleanliness', '깨끗이'], ['category', 'SHOPPING_STREET'], ['permitBasis', '상인회 운영 구역'],
     ];
     const ok = parseForm(placeSchema, form([...base, ['lat', '37.4794'], ['lng', '126.9781']]));
     expect(ok.ok).toBe(true);
@@ -117,5 +117,34 @@ describe('가입·프로필·거점 검증', () => {
     const busan = parseForm(placeSchema, form([...base, ['lat', '35.1796'], ['lng', '129.0756']]));
     expect(busan.ok).toBe(false);
     expect(parseForm(placeSchema, form(base)).ok).toBe(false);
+  });
+});
+
+describe('방문 확인과 현장 기록 입력 검증', () => {
+  const token = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+  it('두 문항을 고르지 않아도(폼에 키가 없어도) 방문 확인이 통과한다', () => {
+    const r = parseForm(checkinSchema, form([['token', token]]));
+    expect(r.ok && r.data).toEqual({ token, reason: null, nextAction: null });
+  });
+
+  it('고른 문항은 그대로 들어오고, 없는 값은 거부한다', () => {
+    const r = parseForm(checkinSchema, form([['token', token], ['reason', 'FOR_CONTENT'], ['nextAction', 'CAFE']]));
+    expect(r.ok && r.data).toEqual({ token, reason: 'FOR_CONTENT', nextAction: 'CAFE' });
+    expect(parseForm(checkinSchema, form([['token', token], ['reason', 'HACK']])).ok).toBe(false);
+    expect(parseForm(checkinSchema, form([['token', 'short']])).ok).toBe(false);
+  });
+
+  it('현장 기록은 세 값을 모두 비울 수 있고, 비운 값은 0이 아니라 null이다', () => {
+    const empty = parseForm(outcomeSchema, form([['headcount', ''], ['complaintCount', '']]));
+    expect(empty.ok && empty.data).toEqual({ headcount: null, merchantReaction: null, complaintCount: null });
+    const filled = parseForm(outcomeSchema, form([['headcount', '80'], ['merchantReaction', 'HELPED'], ['complaintCount', '0']]));
+    expect(filled.ok && filled.data).toEqual({ headcount: 80, merchantReaction: 'HELPED', complaintCount: 0 });
+  });
+
+  it('음수와 소수, 범위를 넘는 수는 거부한다', () => {
+    expect(parseForm(outcomeSchema, form([['headcount', '-3']])).ok).toBe(false);
+    expect(parseForm(outcomeSchema, form([['headcount', '1.5']])).ok).toBe(false);
+    expect(parseForm(outcomeSchema, form([['complaintCount', '1000']])).ok).toBe(false);
   });
 });

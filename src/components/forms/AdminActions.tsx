@@ -1,6 +1,6 @@
 'use client';
 
-import { handleAbuseAction, setUserStatusAction } from '@/app/actions/misc';
+import { handleAbuseAction, setUserStatusAction, reviewVerificationAction } from '@/app/actions/misc';
 import { ActionForm, Field, SubmitButton } from './ActionForm';
 
 export function UserStatusButton({ userId, to, label, name }: { userId: string; to: 'ACTIVE' | 'SUSPENDED'; label: string; name: string }) {
@@ -34,6 +34,26 @@ export function AbuseHandleForm({ reportId, canHide }: { reportId: string; canHi
         </Field>
         <SubmitButton className="btn btn-secondary btn-sm">기각</SubmitButton>
       </ActionForm>
+    </div>
+  );
+}
+
+/** 확인용 서류의 승인과 반려. 반려에는 사유가 필요하다. */
+export function VerificationReview({ id, subject }: { id: string; subject: string }) {
+  return (
+    <div className="grid gap-2">
+      <ActionForm action={reviewVerificationAction.bind(null, id, 'APPROVED')} aria-label={`${subject} 승인`}>
+        <SubmitButton className="btn btn-primary btn-sm w-full">확인(승인)</SubmitButton>
+      </ActionForm>
+      <details>
+        <summary className="cursor-pointer py-2 text-sm font-semibold text-danger">반려하기</summary>
+        <ActionForm action={reviewVerificationAction.bind(null, id, 'REJECTED')} className="grid gap-2" aria-label={`${subject} 반려`}>
+          <Field name="reviewNote" label="반려 사유" required>
+            {(p) => <input {...p} type="text" className="input" maxLength={200} />}
+          </Field>
+          <SubmitButton className="btn btn-danger btn-sm">반려</SubmitButton>
+        </ActionForm>
+      </details>
     </div>
   );
 }

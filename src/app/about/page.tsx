@@ -4,6 +4,8 @@ import { Pamini } from '@/components/pamini/Pamini';
 import { PaminiSays } from '@/components/pamini/PaminiSays';
 import { PAMINI_EXPRESSIONS } from '@/components/pamini/svg';
 import { DataStamp, Notice, PageHeader } from '@/components/ui';
+import { DEFAULT_PLACE_SHARE_PCT, MAX_PLACE_SHARE_PCT, PLATFORM_FEE_PCT } from '@/lib/domain/fees';
+import { PLACE_CATEGORIES } from '@/lib/domain/place-categories';
 import { getDataStamp } from '@/lib/services/queries';
 
 export const metadata: Metadata = { title: '서비스 안내와 데이터 출처' };
@@ -22,12 +24,88 @@ export default async function AboutPage() {
     <>
       <PageHeader title="서비스 안내" desc="서울의 밤에 비어 있는 자리와, 그 자리를 채울 청년 운영자를 데이터로 연결해요." />
       <PaminiSays expression="guide" size={84} className="mb-5">
-        나는 파민이야. 서울의 밤을 돌아다니면서 재미있는 자리를 찾아 주는 길잡이지!
+        나는 야치야. 서울의 밤을 돌아다니면서 재미있는 자리를 찾아 주는 길잡이지!
       </PaminiSays>
 
       <Notice className="mb-6">
-        밤자리는 <strong className="text-ink-900">서울시 공식 서비스가 아니에요.</strong> 서울 열린데이터광장의 공공데이터를 활용해 만든 해커톤 시범 서비스예요. 화면에서 “예시 데이터” 표시가 붙은 거점·슬롯·운영자·지원서·리뷰는 시연을 위해 지어낸 내용이에요.
+        서울야경은 <strong className="text-ink-900">서울시 공식 서비스가 아니에요.</strong> 서울 열린데이터광장의 공공데이터를 활용해 만든 해커톤 시범 서비스예요. 화면에서 “예시 데이터” 표시가 붙은 거점·슬롯·운영자·지원서·리뷰는 시연을 위해 지어낸 내용이에요.
       </Notice>
+
+      <p className="mb-8 rounded-xl bg-night-100 px-4 py-3.5 text-[15px] leading-relaxed text-ink-800">
+        <strong className="text-ink-900">서울야경</strong>은 두 가지 뜻이에요. 서울의 밤 풍경인 야경(夜景), 그리고 야간경제(夜間經濟)를 줄인 야경(夜經). 서울의 야경이 야간경제가 되게 하자는 이름이에요.
+      </p>
+
+      <section aria-labelledby="contest-title" className="mb-8">
+        <h2 id="contest-title" className="section-title mb-1">
+          24시간 활력, 세 가지 방법
+        </h2>
+        <p className="mb-3 text-[13px] leading-relaxed text-ink-600">2026 서울 야간경제 활성화 해커톤의 세 분야에 이렇게 답했어요.</p>
+        <ul className="grid gap-2">
+          {(
+            [
+              ['골목 연결', '한 곳만 보고 돌아가지 않게', '방문 확인으로 도장을 찍고, 근처의 다음 갈 곳을 이어 줘요.'],
+              ['공공 상생', '비어 있던 자리가 수익이 되게', '거점이 밤 시간을 슬롯으로 올리고, 매출이 생기면 정한 비율을 나눠요.'],
+              ['청년 라이프', '점포 없이 하룻밤부터', '고정 비용 없이 자리를 빌려 열어 보고, 성과가 다음 심사에 쌓여요.'],
+            ] as const
+          ).map(([area, head, body]) => (
+            <li key={area} className="card flex gap-3.5">
+              <span className="grid h-11 w-[74px] shrink-0 place-items-center rounded-full bg-night-900 text-[13px] font-bold text-surface">{area}</span>
+              <div className="min-w-0">
+                <p className="text-base font-bold text-ink-900">{head}</p>
+                <p className="mt-0.5 text-[15px] leading-relaxed text-ink-700">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="why-title" className="mb-8">
+        <h2 id="why-title" className="section-title mb-3">
+          왜 만들었나요
+        </h2>
+        <div className="card grid gap-3 text-[15px] leading-relaxed text-ink-800">
+          <p>
+            <strong className="text-ink-900">청년이 작게 시작해 볼 자리가 없어요.</strong> 창업 지원은 늘었지만 가게를 열려면 점포와 보증금, 설비, 인허가부터 준비해야 해요.
+          </p>
+          <p>
+            <strong className="text-ink-900">서울의 밤에는 비어 있는 자리가 있어요.</strong> 사람은 지나가는데 열린 곳이 적은 골목과, 밤에는 쓰지 않는 광장이 있어요.
+          </p>
+          <p>서울야경은 이 둘을 이어요. 점포 없이 하룻밤 자리를 빌려 공연, 클래스, 전시, 판매, 체험을 열어 볼 수 있어요.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="real-title" className="mb-8">
+        <h2 id="real-title" className="section-title mb-3">
+          어떤 자리인가요
+        </h2>
+        <ul className="grid gap-2">
+          {PLACE_CATEGORIES.map((c) => (
+            <li key={c.key} className="card !py-3.5">
+              <p className="text-base font-bold text-ink-900">
+                {c.label}
+                {c.key === 'CLOSED_SHOP' ? <span className="ml-1.5 text-xs font-semibold text-ink-600">다음 단계</span> : null}
+              </p>
+              <p className="mt-0.5 text-[15px] text-ink-700">{c.desc}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[13px] leading-relaxed text-ink-600">
+          서울의 야시장과 야장은 지금도 셀러와 푸드트럭을 공모로 뽑아 열어요. 그 모집과 심사, 정산을 한곳에서 하게 하는 것이 첫 단계예요. 사무실처럼 밤에 외부인을 들이기 어려운 공간은 다루지 않아요.
+        </p>
+      </section>
+
+      <section aria-labelledby="money-title" className="mb-8">
+        <h2 id="money-title" className="section-title mb-3">
+          비용은 어떻게 되나요
+        </h2>
+        <div className="card grid gap-2 text-[15px] leading-relaxed text-ink-800">
+          <p>자리마다 무료, 지원금, 이용료, 수익 배분 중 하나예요.</p>
+          <p>
+            <strong className="text-ink-900">수익 배분</strong>은 고정 비용이 없어요. 매출이 생겼을 때만 그 일부를 내요. 예를 들어 매출의 {DEFAULT_PLACE_SHARE_PCT + PLATFORM_FEE_PCT}%라면 거점이 {DEFAULT_PLACE_SHARE_PCT}%, 플랫폼이 {PLATFORM_FEE_PCT}%를 받고 나머지는 운영자 몫이에요. 매출이 없으면 내지 않아요.
+          </p>
+          <p className="text-[13px] text-ink-600">거점 몫은 거점 관리자가 자리마다 정하고(최대 {MAX_PLACE_SHARE_PCT}%), 플랫폼 수수료는 {PLATFORM_FEE_PCT}%로 같아요. 결제 연동 전이라 금액은 기록만 해요.</p>
+        </div>
+      </section>
 
       <section aria-labelledby="how-title" className="mb-8">
         <h2 id="how-title" className="section-title mb-3">
@@ -36,7 +114,7 @@ export default async function AboutPage() {
         <div className="grid gap-3">
           {[
             ['시민', '로그인 없이', ['오늘 밤·이번 주 콘텐츠를 지도와 목록으로 봐요', '혼잡도와 날씨를 함께 확인해요', '찜하고 링크를 공유해요'], '/', '오늘 밤 보기'],
-            ['운영자', '청년 창업자·강사·공연팀·셀러', ['프로필을 만들어요', '유형·날짜·지역·비용으로 자리를 찾아 지원해요', '확정 알림을 받고, 끝나면 리뷰를 남겨요'], '/slots', '자리 찾기'],
+            ['운영자', '셀러·푸드트럭·강사·공연팀', ['프로필을 만들어요', '유형·날짜·지역·비용으로 자리를 찾아 지원해요', '확정 알림을 받고, 끝나면 리뷰를 남겨요'], '/slots', '자리 찾기'],
             ['거점 관리자', '상인회·자치구 담당자', ['거점과 운영 규칙을 등록해요', '밤 시간대를 슬롯으로 올려요', '지원자를 비교해 확정하고 효과를 확인해요'], '/manage', '거점 관리'],
           ].map(([role, who, steps, href, cta]) => (
             <div key={role as string} className="card flex flex-col">
@@ -54,7 +132,7 @@ export default async function AboutPage() {
           ))}
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-600">
-          슬롯은 <strong className="text-ink-800">모집중 → 심사중 → 확정 → 운영완료 → 정산완료</strong> 순서로 진행돼요. 음식 조리·판매는 식품위생법상 영업신고와 시설 기준 검토가 필요해서 1단계에서는 받지 않아요(준비 중).
+          슬롯은 <strong className="text-ink-800">모집중 → 심사중 → 확정 → 운영완료 → 정산완료</strong> 순서로 진행돼요. 음식은 공유주방으로 등록됐거나 영업신고한 푸드트럭이 들어올 수 있는 자리에서만 열 수 있어요. 마켓과 체험은 자리만 있으면 돼요.
         </p>
       </section>
 
@@ -132,13 +210,13 @@ export default async function AboutPage() {
 
       <section aria-labelledby="pamini-title">
         <h2 id="pamini-title" className="section-title mb-3">
-          파민이를 소개해요
+          야치를 소개해요
         </h2>
-        <p className="mb-3 text-sm leading-relaxed text-ink-700">대회 이름 ‘도파민 서울 24’에서 이름을 딴 밤자리의 길잡이예요. 머리 위 작은 불빛은 신날수록 더 밝아져요.</p>
+        <p className="mb-3 text-sm leading-relaxed text-ink-700">대회 이름 ‘도파민 서울 24’에서 이름을 딴 서울야경의 길잡이예요. 머리 위 작은 불빛은 신날수록 더 밝아져요.</p>
         <ul className="grid grid-cols-3 gap-3">
           {PAMINI_EXPRESSIONS.map((e) => (
             <li key={e.key} className="card flex flex-col items-center gap-1 !p-2.5 text-center">
-              <Pamini expression={e.key} size={64} label={`파민이 ${e.label} 표정`} />
+              <Pamini expression={e.key} size={64} label={`야치 ${e.label} 표정`} />
               <span className="text-xs font-semibold text-ink-800">{e.label}</span>
             </li>
           ))}

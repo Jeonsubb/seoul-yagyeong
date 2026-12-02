@@ -39,7 +39,8 @@ export const env = {
     return bool(process.env.FEATURE_PRIVATE_SPACES, false);
   },
   get featureFoodContent() {
-    return bool(process.env.FEATURE_FOOD_CONTENT, false);
+    // 음식 유형. 켜져 있어도 조리 설비와 영업신고가 확인된 거점(Place.kitchenReady)에서만 열 수 있다.
+    return bool(process.env.FEATURE_FOOD_CONTENT, true);
   },
   get seedOnStart() {
     return bool(process.env.SEED_ON_START, true);

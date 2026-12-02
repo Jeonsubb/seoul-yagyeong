@@ -1,4 +1,4 @@
-# 밤자리 앱·수집기 공용 이미지.
+# 서울야경 앱·수집기 공용 이미지.
 # 같은 이미지를 ROLE 환경변수(app | collector)로 나눠 실행한다.
 FROM node:24-bookworm-slim AS base
 RUN apt-get update \

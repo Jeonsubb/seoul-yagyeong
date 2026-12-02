@@ -15,6 +15,8 @@ import {
 import { checkSlotEvent, dueAutoEvent, validateSlotTimes, type SlotEvent } from '../domain/slot-status';
 import { formatKstRange } from '../time';
 import { notify, type NotifyInput } from './notify';
+import { MAX_PLACE_SHARE_PCT, PLATFORM_FEE_PCT, splitRevenue } from '../domain/fees';
+import { subjectKey } from '../domain/verification';
 
 export class ServiceError extends Error {}
 
@@ -47,8 +49,10 @@ export interface SlotInput {
   areaSqm: number;
   hasPower: boolean;
   hasWater: boolean;
-  feeType: 'FREE' | 'FEE' | 'SUBSIDY';
+  feeType: 'FREE' | 'FEE' | 'SUBSIDY' | 'REVENUE_SHARE';
   amount: number;
+  /** 수익 배분일 때 거점이 받는 비율(%) */
+  sharePct?: number | null;
   applyDeadline: Date;
   note: string | null;
   depositAmount?: number | null;
@@ -62,7 +66,13 @@ export async function createSlot(actor: Actor, placeId: string, input: SlotInput
   if (place.status !== 'PUBLISHED') return fail('공개 상태의 자리에만 슬롯을 올릴 수 있어요.');
   const timeErr = validateSlotTimes(input, now);
   if (timeErr) return fail(timeErr);
-  if (!flags.foodContent && input.allowedTypes.includes('FOOD')) return fail('음식 유형은 아직 준비 중이에요.');
+  if (input.allowedTypes.includes('FOOD')) {
+    if (!flags.foodContent) return fail('음식 유형은 아직 준비 중이에요.');
+    // 조리·판매는 설비와 영업신고가 필요하다. "음식 가능" 서류가 플랫폼 관리자에게 확인된 거점에서만 연다.
+    const kitchen = await prisma.verification.findUnique({ where: { subjectKey: subjectKey('PLACE_KITCHEN', place.id) }, select: { status: true } });
+    if (kitchen?.status !== 'APPROVED') return fail('음식 유형은 "음식 가능" 서류가 확인된 거점에서만 열 수 있어요.');
+  }
+  if (input.feeType === 'REVENUE_SHARE' && (input.sharePct == null || input.sharePct < 0 || input.sharePct > MAX_PLACE_SHARE_PCT)) return fail(`거점 몫은 0~${MAX_PLACE_SHARE_PCT}% 사이로 정해 주세요.`);
   return prisma.slot.create({
     data: {
       placeId,
@@ -74,7 +84,8 @@ export async function createSlot(actor: Actor, placeId: string, input: SlotInput
       hasPower: input.hasPower,
       hasWater: input.hasWater,
       feeType: input.feeType,
-      amount: input.feeType === 'FREE' ? 0 : input.amount,
+      amount: input.feeType === 'FEE' || input.feeType === 'SUBSIDY' ? input.amount : 0,
+      sharePct: input.feeType === 'REVENUE_SHARE' ? (input.sharePct ?? 0) : null,
       applyDeadline: input.applyDeadline,
       note: input.note,
       depositAmount: place.kind === 'PRIVATE_SPACE' ? (input.depositAmount ?? place.depositAmount ?? null) : null,
@@ -88,6 +99,8 @@ export interface ApplyInput {
   intro: string;
   plan: string;
   portfolioUrl: string | null;
+  /** 추천 연령대. 비어 있으면 전 연령 */
+  targetAges?: ('A10' | 'A20' | 'A30' | 'A40' | 'A50')[];
 }
 
 /** 지원서 제출. 운영 규칙 사전 동의를 함께 기록하고 관리자에게 알린다. */
@@ -106,6 +119,11 @@ export async function applyToSlot(actor: Actor, slotId: string, input: ApplyInpu
     flags,
   );
   if (!perm.ok) return fail(perm.reason);
+  if (input.contentType === 'FOOD') {
+    // 음식은 영업신고 서류가 확인된 운영자만 지원할 수 있다
+    const food = await prisma.verification.findUnique({ where: { subjectKey: subjectKey('OPERATOR_FOOD', actor.id) }, select: { status: true } });
+    if (food?.status !== 'APPROVED') return fail('음식 유형은 영업신고 서류가 확인된 뒤에 지원할 수 있어요. 프로필에서 서류를 올려 주세요.');
+  }
 
   return prisma.$transaction(async (tx) => {
     const app = await tx.application.create({ data: { slotId, operatorId: actor.id, ...input } });
@@ -338,6 +356,11 @@ export async function settleSlot(actor: Actor, slotId: string, flags: Flags, mem
   const check = checkSlotEvent(slot, 'SETTLE', { now });
   if (!check.ok) return fail(check.reason);
   const accepted = slot.applications.find((a) => a.status === 'ACCEPTED');
+  if (slot.feeType === 'REVENUE_SHARE') {
+    // 수익 배분은 운영자가 매출을 신고해야 배분액이 정해진다.
+    const reported = await prisma.settlement.findUnique({ where: { slotId }, select: { salesAmount: true } });
+    if (reported?.salesAmount == null) return fail('운영자가 매출을 신고한 뒤에 정산할 수 있어요.');
+  }
   await prisma.$transaction(async (tx) => {
     await moveStatus(tx, slotId, 'COMPLETED', { status: 'SETTLED' });
     await tx.settlement.upsert({
@@ -458,4 +481,41 @@ export async function syncSlotStatuses(now = new Date()): Promise<{ closed: numb
     }
   }
   return { closed, completed };
+}
+
+/**
+ * 매출 신고(수익 배분 슬롯). 확정된 운영자 본인이, 운영이 끝나고 정산되기 전에 한다.
+ * 신고 시점의 비율로 배분액을 계산해 정산 기록에 남기고 거점 관리자에게 알린다. 정산 전까지는 다시 신고할 수 있다.
+ */
+export async function reportSales(actor: Actor, slotId: string, salesAmount: number, now = new Date()) {
+  const slot = await prisma.slot.findUnique({
+    where: { id: slotId },
+    include: { place: { select: { name: true, ownerId: true } }, applications: { where: { status: 'ACCEPTED' }, take: 1, select: { operatorId: true, title: true } } },
+  });
+  if (!slot || slot.applications[0]?.operatorId !== actor.id) return fail('매출을 신고할 수 있는 자리가 아니에요.');
+  if (slot.feeType !== 'REVENUE_SHARE') return fail('수익 배분 자리가 아니에요.');
+  if (slot.status === 'SETTLED') return fail('이미 정산이 끝났어요.');
+  if (slot.status !== 'COMPLETED') return fail('운영이 끝난 뒤에 신고할 수 있어요.');
+  const split = splitRevenue(salesAmount, slot.sharePct ?? 0, PLATFORM_FEE_PCT);
+  const data = {
+    feeType: slot.feeType,
+    amount: split.placeShare + split.platformFee,
+    salesAmount: split.sales,
+    salesReportedAt: now,
+    placeSharePct: slot.sharePct ?? 0,
+    platformFeePct: PLATFORM_FEE_PCT,
+    placeShareAmount: split.placeShare,
+    platformFeeAmount: split.platformFee,
+  };
+  await prisma.$transaction(async (tx) => {
+    await tx.settlement.upsert({ where: { slotId }, create: { slotId, status: 'PENDING', ...data }, update: data });
+    await notify(tx, {
+      userId: slot.place.ownerId,
+      type: 'SALES_REPORTED',
+      title: '매출 신고가 들어왔어요',
+      body: `${slot.place.name} · ${slot.applications[0].title} 매출 ${split.sales.toLocaleString('ko-KR')}원. 확인하고 정산을 마쳐 주세요.`,
+      href: `/manage/slots/${slotId}`,
+    });
+  });
+  return split;
 }

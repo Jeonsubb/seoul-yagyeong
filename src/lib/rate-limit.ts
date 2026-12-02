@@ -52,13 +52,20 @@ export const LIMITS = {
   write: { limit: 60, windowMs: 10 * 60000 },
   upload: { limit: 30, windowMs: 60 * 60000 },
   abuse: { limit: 10, windowMs: 60 * 60000 },
+  // 방문 확인: 현장에서는 여러 사람이 같은 IP(공용 와이파이, 통신사 NAT)를 쓰므로 넉넉하게 둔다.
+  // 과도한 요청을 막는 용도이고, 중복은 기기 값과 슬롯당 상한이 막는다.
+  checkin: { limit: 300, windowMs: 10 * 60000 },
   api: { limit: 120, windowMs: 60000 },
 } as const;
 
-/** IP(및 선택적 식별자) 기준 요청 제한. 초과하면 안내 문구를 돌려준다. */
-export async function limitOrMessage(name: keyof typeof LIMITS, extraKey = ''): Promise<string | null> {
+/**
+ * IP(및 선택적 식별자) 기준 요청 제한. 초과하면 안내 문구를 돌려준다.
+ * message를 넘기면 그 함수로 문구를 만든다(시민 화면의 언어에 맞출 때). 넘기지 않으면 한국어다.
+ */
+export async function limitOrMessage(name: keyof typeof LIMITS, extraKey = '', message?: (retryAfterSec: number) => string): Promise<string | null> {
   const ip = await clientIp();
   const { limit, windowMs } = LIMITS[name];
   const r = hit(`${name}:${ip}:${extraKey}`, limit, windowMs);
-  return r.ok ? null : `요청이 너무 많아요. ${r.retryAfterSec}초 뒤에 다시 시도해 주세요.`;
+  if (r.ok) return null;
+  return message ? message(r.retryAfterSec) : `요청이 너무 많아요. ${r.retryAfterSec}초 뒤에 다시 시도해 주세요.`;
 }

@@ -2,49 +2,60 @@
 @import "wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css";
 
 /* ── 디자인 토큰 ──────────────────────────────────────────
-   DESIGN.md와 같은 값이어야 한다.
-   - 바탕은 따뜻한 종이색, 표면은 흰색, 글자는 따뜻한 먹색(차가운 회색을 섞지 않는다).
-   - 강조색은 파민이의 노랑 하나. 주요 버튼의 바탕으로만 쓰고, 글자 강조는 진한 호박색으로 한다.
-   - 색 이름은 역할 기준이다: ink(글자), tint(먹색을 옅게 깐 면·선), accent(글자 강조). */
+   DESIGN.md와 같은 값이어야 한다. iOS의 묶음 목록 화면을 기준으로 한다.
+   - 회색을 쓰지 않는다. 바탕과 카드는 흰색이고, 카드는 옅은 남색 테두리와 부드러운 그림자로 구분한다.
+   - 글자와 옅은 면·선은 모두 밤하늘 남색의 색조다(무채색 회색 대신). 강조색은 등불 노랑 하나이고 주요 버튼의 바탕으로만 쓴다.
+   - 유리는 떠 있는 조작 계층(상단 바, 탭 바, 시트, 지도 위 버튼)에만 쓴다.
+   - 색 이름은 역할 기준이다: ink(글자), tint(옅게 깐 면·선), accent(글자 강조). */
 @theme {
-  --color-paper: #faf8f3;
+  --color-paper: #ffffff;
   --color-surface: #ffffff;
 
-  --color-ink-900: #1c1a17;
-  --color-ink-800: #33302b;
-  --color-ink-700: #4a463f;
-  --color-ink-600: #5f5a51;
-  --color-ink-500: #736e64;
-  --color-ink-300: #b5b0a6;
-  --color-ink-200: #dedad1;
-  --color-tint: #1c1a17;
+  /* 글자: 남색 색조. 가장 흐린 글자(ink-500)도 흰 바탕에서 5.4:1, 옅은 남색 면 위에서 4.7:1이다 */
+  --color-ink-900: #15173b;
+  --color-ink-800: #252857;
+  --color-ink-700: #383c6e;
+  --color-ink-600: #50548a;
+  --color-ink-500: #62669a;
+  --color-ink-300: #b4b7d6;
+  --color-ink-200: #dddff0;
+  /* 옅은 면과 선: 남색을 4~20% 투명도로 깐다 */
+  --color-tint: #343a8c;
 
   --color-lamp-200: #fff3c2;
   --color-lamp-300: #ffe58a;
   --color-lamp-400: #ffd23f;
   --color-lamp-500: #f0b400;
-  --color-lamp-700: #8a5800;
-  --color-accent: #8a5800;
+  --color-lamp-700: #7a4e00;
+  --color-accent: #7a4e00;
+
+  /* 밤하늘 남색: 검정 대신 쓰는 진한 면(진행 중 표시, 선택된 칩). 서울 야경 일러스트의 실루엣과 같은 색이다 */
+  --color-night-900: #1e2157;
+  --color-night-700: #343a8c;
+  --color-night-100: #e6e8fa;
+  /* 2026년 서울색 "모닝옐로우"(sRGB 254, 156, 0). 일러스트의 해와 "지금" 표시에만 쓴다. 글자색으로는 쓰지 않는다 */
+  --color-morning: #fe9c00;
 
   --color-coral-400: #ff9d8a;
   --color-coral-500: #e5533a;
-  --color-danger: #c2371f;
+  --color-danger: #b3261e;
   --color-mint-400: #8fdcb8;
-  --color-mint-600: #1f7a4d;
+  --color-mint-600: #17683f;
   --color-dusk-400: #b9b0ff;
 
-  --font-sans: "Wanted Sans Variable", "Wanted Sans", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  /* Apple 기기에서는 시스템 글꼴(SF, Apple SD 산돌고딕 Neo)을 쓰고, 그 밖의 기기에서는 Wanted Sans를 쓴다 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Wanted Sans Variable", "Wanted Sans", "Noto Sans KR", "Malgun Gothic", sans-serif;
 
-  /* 모서리: 요소 크기에 따라 단계를 둔다(전부 같은 둥글기를 쓰지 않는다) */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-2xl: 22px;
-  --radius-3xl: 28px;
+  /* 모서리: 요소 크기에 따라 단계를 둔다. 바깥 요소일수록 크게 잡아 안쪽 요소와 중심이 맞게 한다 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
+  --radius-3xl: 34px;
 
-  --shadow-card: 0 1px 2px rgb(28 26 23 / 0.04), 0 8px 24px -16px rgb(28 26 23 / 0.16);
-  --shadow-float: 0 2px 6px rgb(28 26 23 / 0.06), 0 16px 40px -18px rgb(28 26 23 / 0.28);
+  --shadow-card: 0 1px 2px rgb(30 33 87 / 0.04), 0 10px 28px -16px rgb(30 33 87 / 0.2);
+  --shadow-float: 0 1px 2px rgb(30 33 87 / 0.05), 0 12px 36px -10px rgb(30 33 87 / 0.22);
   --shadow-lamp: 0 0 0 1px rgb(240 180 0 / 0.35), 0 10px 28px -18px rgb(240 180 0 / 0.55);
 }
 
@@ -52,8 +63,14 @@ html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 6rem;
   background: var(--color-paper);
+}
+
+/* 본문의 어떤 요소도 화면 폭을 밀어내지 못하게 한다(넓은 표는 자기 영역 안에서 가로로 넘긴다) */
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -73,7 +90,7 @@ h3,
 h4 {
   line-height: 1.22;
   text-wrap: balance;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
 }
 
 p {
@@ -84,7 +101,7 @@ p {
 :focus-visible {
   outline: 2.5px solid var(--color-ink-900);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 ::selection {
@@ -99,100 +116,205 @@ p {
   display: none;
 }
 
-/* ── 떠 있는 요소용 반투명 유리 ───────────────────────────
-   스크롤되는 내용 위에 떠 있는 상단 바, 탭 바, 시트, 지도 위 버튼에만 쓴다.
-   본문 카드에는 쓰지 않는다(본문은 흰 면과 가는 선으로 정리한다). */
-.glass-chrome {
-  background: rgb(255 255 255 / 0.78);
-  border: 1px solid rgb(28 26 23 / 0.08);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+/* ── 떠 있는 요소용 유리 ─────────────────────────────────
+   스크롤되는 내용 위에 떠 있는 상단 바, 탭 바, 시트, 지도 위 버튼에만 쓴다. 본문 카드에는 쓰지 않는다.
+   상단 바와 탭 바는 liquid-glass-react가 그린다(.lg-*). 그 밖의 작은 요소와, 라이브러리가 뜨기 전의 첫 화면은 같은 모양의 CSS 유리를 쓴다. */
+.glass-chrome,
+.lg-fallback {
+  background: rgb(255 255 255 / 0.66);
+  border: 0.5px solid rgb(255 255 255 / 0.7);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 0 0 0.5px rgb(30 33 87 / 0.06), 0 8px 28px -10px rgb(30 33 87 / 0.18);
 }
 .glass-sheet {
-  background: rgb(255 255 255 / 0.92);
-  border: 1px solid rgb(28 26 23 / 0.08);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: var(--shadow-float);
+  background: rgb(255 255 255 / 0.86);
+  border: 0.5px solid rgb(255 255 255 / 0.8);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 0 0 0.5px rgb(30 33 87 / 0.06), var(--shadow-float);
 }
+
+/* liquid-glass-react가 만든 요소를 밝은 바탕에 맞춘다.
+   라이브러리의 기본값은 어두운 사진 위를 가정한다(진한 그림자, 글자 그림자, 흰 글자). */
+/* 유리 바는 화면 가운데(left: 50%)에 맞춰 놓인다. 안쪽 요소가 화면 폭 계산에 끼어들면
+   휴대폰 브라우저가 화면 폭을 넓게 잡아 바가 한쪽으로 치우치므로, 층 밖으로 넘치는 부분을 잘라 낸다. */
+.lg-layer {
+  overflow: clip;
+}
+
+/* 흰 기운은 굴절 필터가 걸리는 층(.glass__warp)이 아니라 그 바깥(.glass)에 깐다.
+   필터가 걸리는 층에 색을 넣으면 그 색 면까지 굴절·색 분리되어 회색 사각형으로 보인다. */
+/* 흰 기운 62%: 유리 뒤로 남색 면(#15173B)이 지나가는 최악의 경우에도 바탕이 #A9A9A9보다 밝아서,
+   탭 바의 가장 흐린 글자(ink-700)가 4.8:1을 유지한다. */
+.lg-layer .glass {
+  background: rgb(255 255 255 / 0.62);
+  box-shadow: 0 0 0 0.5px rgb(30 33 87 / 0.07), 0 8px 28px -10px rgb(30 33 87 / 0.2) !important;
+  gap: 0 !important;
+}
+/* 밝은 바탕용 어둡게 깔기 층은 쓰지 않는다 */
+.lg-layer > .bg-black {
+  display: none !important;
+}
+.lg-content {
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-shadow: none;
+}
+
+/* 떠 있는 바 아래로 본문이 지나갈 때 가장자리에서 옅어지게 한다(바와 글자가 부딪혀 보이지 않게) */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 1050;
+  pointer-events: none;
+}
+body::before {
+  top: 0;
+  height: calc(env(safe-area-inset-top) + 76px);
+  background: linear-gradient(to bottom, var(--color-paper) 18%, rgb(255 255 255 / 0));
+}
+body::after {
+  bottom: 0;
+  height: calc(env(safe-area-inset-bottom) + 96px);
+  background: linear-gradient(to top, var(--color-paper) 12%, rgb(255 255 255 / 0));
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-chrome,
-  .glass-sheet {
+  .glass-sheet,
+  .lg-fallback,
+  .lg-layer .glass {
     background: #fff;
+  }
+}
+/* 투명도 줄이기를 켠 사용자에게는 불투명한 면으로 보여 준다 */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-chrome,
+  .glass-sheet,
+  .lg-fallback,
+  .lg-layer .glass {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .lg-layer .glass__warp {
+    display: none;
   }
 }
 
 @layer components {
+  /* 버튼: 큼직한 둥근 사각형. 누르면 살짝 줄어든다. */
   .btn {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-5 py-2.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-45;
-    transition: transform 0.1s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out;
+    @apply inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-5 py-2.5 text-[17px] font-semibold disabled:cursor-not-allowed disabled:opacity-40;
+    border-radius: 16px;
+    transition: transform 0.12s ease-out, background-color 0.15s ease-out, opacity 0.15s ease-out;
   }
   .btn:active:not(:disabled) {
-    transform: scale(0.975);
+    transform: scale(0.97);
+    opacity: 0.85;
   }
-  /* 주요 버튼: 화면마다 하나. 파민이의 노랑을 평평하게 쓴다(그라디언트 없음). */
+  /* 주요 버튼: 화면마다 하나. 등불 노랑을 평평하게 쓴다(그라디언트 없음). */
   .btn-primary {
     @apply bg-lamp-400 text-ink-900;
   }
   .btn-primary:hover:not(:disabled) {
     @apply bg-lamp-300;
   }
+  /* 보조 버튼: 테두리 없이 옅은 회색 면 */
   .btn-secondary {
-    @apply bg-surface text-ink-900;
-    border: 1px solid rgb(28 26 23 / 0.14);
+    @apply text-ink-900;
+    background: rgb(52 58 140 / 0.14);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: rgb(28 26 23 / 0.04);
+    background: rgb(52 58 140 / 0.2);
   }
   .btn-ghost {
     @apply text-ink-700 hover:bg-tint/5 hover:text-ink-900;
   }
   .btn-danger {
-    @apply bg-surface text-danger;
-    border: 1px solid rgb(194 55 31 / 0.35);
+    @apply text-danger;
+    background: rgb(179 38 30 / 0.1);
   }
   .btn-danger:hover:not(:disabled) {
-    background: rgb(194 55 31 / 0.06);
+    background: rgb(179 38 30 / 0.16);
   }
   .btn-sm {
-    @apply min-h-11 rounded-md px-3.5 py-1.5 text-sm;
+    @apply min-h-11 px-3.5 py-1.5 text-[15px];
+    border-radius: 12px;
   }
 
+  /* 화면 아래에 붙는 주요 버튼(작업 화면). 스크롤해도 화면 아래에 머물고, 뒤의 내용은 버튼 위에서 옅어진다.
+     탭 바 대신 이 버튼이 그 자리를 차지한다(BottomNav가 작업 화면에서는 탭 바를 숨긴다). */
+  .cta-sticky {
+    position: sticky;
+    bottom: max(env(safe-area-inset-bottom), 12px);
+    z-index: 1060;
+    --cta-bg: var(--color-paper);
+  }
+  .card .cta-sticky {
+    --cta-bg: var(--color-surface);
+  }
+  .cta-sticky::before {
+    content: "";
+    position: absolute;
+    inset: -18px -6px -12px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--cta-bg) 68%, transparent);
+  }
+
+  /* 카드: 흰 바탕 위의 흰 면. 옅은 남색 테두리와 부드러운 그림자로 구분한다.
+     강조할 때는 border-* 색 유틸리티로 테두리 색을 바꾼다. */
   .card {
-    @apply rounded-xl bg-surface p-4;
-    border: 1px solid rgb(28 26 23 / 0.07);
+    @apply rounded-xl bg-surface p-5;
+    border: 1px solid rgb(52 58 140 / 0.09);
     box-shadow: var(--shadow-card);
   }
   a.card,
   .card-press {
-    transition: transform 0.12s ease-out, border-color 0.15s ease-out;
+    transition: background-color 0.15s ease-out, transform 0.12s ease-out;
   }
   a.card:active,
   .card-press:active {
+    background: #f1f2fb;
     transform: scale(0.99);
-  }
-  a.card:hover,
-  .card-press:hover {
-    border-color: rgb(28 26 23 / 0.2);
   }
   /* 카드 안의 오목한 영역(규칙 원문, 산식 등) */
   .well {
     @apply rounded-md;
-    background: rgb(28 26 23 / 0.04);
+    background: rgb(52 58 140 / 0.09);
+  }
+  /* 비어 있음 안내: 점선 대신 옅은 면 */
+  .empty-note {
+    @apply rounded-xl px-4 py-4 text-sm text-ink-600;
+    background: rgb(52 58 140 / 0.08);
   }
 
+  /* 입력 칸: 테두리 없이 옅은 남색으로 채운 면. 초점을 받으면 흰색으로 바뀌고 남색 테두리가 생긴다. */
   .input {
-    @apply block min-h-12 w-full rounded-lg bg-surface px-3.5 py-2.5 text-base text-ink-900 placeholder:text-ink-500;
-    border: 1px solid rgb(28 26 23 / 0.18);
-    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+    @apply block min-h-[54px] w-full bg-surface px-4 py-3 text-[17px] text-ink-900 placeholder:text-ink-500;
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+  }
+  .card .input,
+  .input {
+    background: rgb(52 58 140 / 0.06);
   }
   .input:focus-visible {
     outline: none;
-    border-color: var(--color-ink-900);
-    box-shadow: 0 0 0 3px rgb(255 210 63 / 0.55);
+    border-color: var(--color-night-700);
+    background: var(--color-surface);
   }
   .label {
-    @apply mb-1.5 block text-sm font-semibold text-ink-800;
+    @apply mb-2 block text-[14px] font-semibold text-ink-700;
   }
   .hint {
     @apply mt-1 text-[13px] text-ink-600;
@@ -202,27 +324,46 @@ p {
   }
   .chip {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-ink-700;
-    background: rgb(28 26 23 / 0.06);
+    background: rgb(52 58 140 / 0.12);
   }
   .section-title {
-    @apply text-xl font-bold text-ink-900;
+    @apply text-[20px] font-bold text-ink-900;
   }
   .link {
     @apply font-medium text-ink-900 underline decoration-lamp-500 decoration-2 underline-offset-4 hover:decoration-ink-900;
   }
 
-  /* 분할 선택 컨트롤(세그먼트): 선택된 항목은 먹색 알약 */
+  /* 분할 선택 컨트롤(세그먼트): 회색 홈 위에서 선택된 항목만 흰 면으로 떠오른다 */
   .segment {
-    @apply inline-flex rounded-full p-1;
-    background: rgb(28 26 23 / 0.06);
+    @apply inline-flex rounded-full p-[3px];
+    background: rgb(52 58 140 / 0.14);
   }
   .segment-item {
-    @apply flex min-h-10 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold text-ink-700;
-    transition: background-color 0.15s ease-out, color 0.15s ease-out;
+    @apply flex min-h-10 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-[15px] font-semibold text-ink-700;
+    transition: background-color 0.18s ease-out, color 0.18s ease-out, box-shadow 0.18s ease-out;
   }
   .segment-item[aria-pressed="true"],
   .segment-item[aria-current="page"] {
-    @apply bg-ink-900 text-surface;
+    @apply bg-surface text-ink-900;
+    box-shadow: 0 1px 3px rgb(30 33 87 / 0.12), 0 0 0 0.5px rgb(30 33 87 / 0.04);
+  }
+
+  /* 유형 고르기: 아이콘과 이름을 세로로 놓은 항목을 가로로 넘긴다. 고른 항목은 남색 글자와 밑줄로 표시한다. */
+  .type-bar {
+    @apply flex gap-1;
+  }
+  .type-item {
+    @apply flex min-h-[60px] min-w-[62px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 px-2 text-[12px] font-semibold text-ink-600;
+    border-bottom: 2.5px solid transparent;
+    transition: color 0.15s ease-out, border-color 0.15s ease-out;
+  }
+  .type-item[aria-pressed="true"],
+  .type-item[aria-current="page"] {
+    @apply text-night-900;
+    border-bottom-color: var(--color-night-900);
+  }
+  .type-item[aria-disabled="true"] {
+    @apply cursor-not-allowed text-ink-300;
   }
 
   .table-plain {
@@ -235,11 +376,21 @@ p {
   .table-plain td {
     @apply border-b border-tint/8 px-2 py-2.5 align-top;
   }
+  /* 가로로 넘겨 보는 영역은 안쪽의 절대 위치 요소(표의 숨김 제목 등)의 기준이 된다.
+     기준이 아니면 그 요소가 영역 밖으로 빠져나가 화면 폭을 넓히고, 가운데 정렬된 유리 바가 한쪽으로 치우친다. */
+  .overflow-x-auto {
+    position: relative;
+  }
   /* 표 안에서는 글자 단위로 줄이 갈라지지 않게 하고, 좁은 화면에서는 표를 가로로 넘겨 본다 */
   .table-plain th,
   .table-plain td {
     overflow-wrap: normal;
   }
+}
+
+/* 첫 화면의 서울 야경 카드: 해 질 무렵의 밝은 하늘. 화면 전체가 아니라 이 카드에만 쓴다 */
+.hero-sky {
+  background: linear-gradient(180deg, #e3e8ff 0%, #efe6f6 52%, #ffe4bd 100%);
 }
 
 /* 말풍선 */
@@ -270,12 +421,12 @@ p {
 /* 점수 링 */
 .score-ring {
   border-radius: 9999px;
-  background: conic-gradient(from 210deg, var(--ring-color, #f0b400) calc(var(--ring) * 3deg), rgb(28 26 23 / 0.08) 0 300deg, transparent 0);
+  background: conic-gradient(from 210deg, var(--ring-color, #f0b400) calc(var(--ring) * 3deg), rgb(52 58 140 / 0.08) 0 300deg, transparent 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
 }
 
-/* ── 파민이 애니메이션 (CSS만 사용) ───────────────────── */
+/* ── 야치 애니메이션 (CSS만 사용) ───────────────────── */
 .pamini svg {
   display: block;
   width: 100%;
@@ -385,8 +536,7 @@ p {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-xl);
-  border: 1px solid rgb(28 26 23 / 0.1);
-  background: #eceae4;
+  background: #e9ebf7;
   isolation: isolate;
 }
 /* 기본 타일의 채도를 조금 낮춰 핀과 점수 색이 먼저 보이게 한다 */
@@ -394,7 +544,7 @@ p {
   filter: saturate(0.72) brightness(1.03);
 }
 .map-frame .leaflet-container {
-  background: #eceae4;
+  background: #e9ebf7;
   font-family: var(--font-sans);
 }
 .map-frame .leaflet-control-attribution {
@@ -406,15 +556,15 @@ p {
   color: var(--color-ink-800);
 }
 .map-frame .leaflet-bar {
-  border: 1px solid rgb(28 26 23 / 0.12);
+  border: 0;
   border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 0 0 0.5px rgb(30 33 87 / 0.08), 0 4px 14px -6px rgb(30 33 87 / 0.2);
 }
 .map-frame .leaflet-bar a {
   background: rgb(255 255 255 / 0.92);
   color: var(--color-ink-900);
-  border-color: rgb(28 26 23 / 0.1);
+  border-color: rgb(52 58 140 / 0.1);
   width: 36px;
   height: 36px;
   line-height: 36px;
@@ -454,7 +604,7 @@ p {
 .pamini-pin {
   background: none;
   border: 0;
-  filter: drop-shadow(0 2px 3px rgb(28 26 23 / 0.35));
+  filter: drop-shadow(0 2px 3px rgb(52 58 140 / 0.35));
 }
 .pamini-pin--me {
   filter: drop-shadow(0 0 6px rgb(110 96 230 / 0.8));
@@ -465,8 +615,8 @@ p {
 :root {
   --chart-a: #b8841c; /* 계열 1: 운영일, 매출 */
   --chart-b: #5b62c8; /* 계열 2: 비운영일, 유동인구 */
-  --chart-grid: #e7e3da;
-  --chart-axis: #5f5a51;
+  --chart-grid: #e6e8f4;
+  --chart-axis: #50548a;
   --chart-surface: #fff;
   /* 점수 단계(순서형, 단일 색상 계열: 진할수록 높은 점수) */
   --score-low: #dfa826;
@@ -482,9 +632,14 @@ p {
     background: #fff !important;
     color: #111 !important;
   }
+  body::before,
+  body::after {
+    display: none !important;
+  }
   .no-print,
   header.site-header,
   nav.bottom-nav,
+  .lg-layer,
   footer.site-footer .footer-links {
     display: none !important;
   }
@@ -515,4 +670,12 @@ p {
   @page {
     margin: 14mm;
   }
+}
+
+/* ── 큰 글씨 (맞춤 설정) ─────────────────────────────────
+   본문 전체를 12% 키운다. 글자 크기를 px로 적은 곳까지 함께 커지도록 zoom을 쓴다.
+   화면 위에 떠 있는 상단 바와 탭 바는 그대로 둔다(화면 폭을 넘지 않게). */
+html.bigtext main,
+html.bigtext footer.site-footer {
+  zoom: 1.12;
 }

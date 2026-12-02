@@ -164,7 +164,7 @@ export function combineScore(demandPct: number, supplyShortagePct: number, gapPc
 
 export type ScoreBand = 'low' | 'mid' | 'high' | 'top';
 
-/** 점수 구간. 파민이 불빛 밝기와 지도 색상이 이 구간을 따른다. */
+/** 점수 구간. 야치 불빛 밝기와 지도 색상이 이 구간을 따른다. */
 export function scoreBand(score: number): ScoreBand {
   if (score >= 80) return 'top';
   if (score >= 60) return 'high';

@@ -3,7 +3,8 @@ import { ServiceError } from '@/lib/services/slots';
 import { UploadError } from '@/lib/upload';
 import type { ActionState } from '@/lib/validation';
 
-export async function run(fn: () => Promise<ActionState>): Promise<ActionState> {
+/** fallbackMessage: 예상하지 못한 오류일 때 보여 줄 말. 시민 화면의 언어에 맞출 때만 넘긴다(기본은 한국어). */
+export async function run(fn: () => Promise<ActionState>, fallbackMessage = '처리 중 문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.'): Promise<ActionState> {
   try {
     return await fn();
   } catch (e) {
@@ -13,7 +14,7 @@ export async function run(fn: () => Promise<ActionState>): Promise<ActionState> 
       throw e;
     }
     console.error('[action]', e);
-    return { ok: false, message: '처리 중 문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.' };
+    return { ok: false, message: fallbackMessage };
   }
 }
 

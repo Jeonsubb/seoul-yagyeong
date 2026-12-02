@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // 확정 이후의 흐름: 사진 업로드, 운영 후 리뷰·정산, 효과 리포트, 플랫폼 관리.
 // 시드 데이터를 조금씩 소비하므로, 대상이 남아 있지 않으면 해당 단계는 건너뛴다.
-const PASSWORD = 'bamjari1234';
+const PASSWORD = 'yagyeong1234';
 
 // 1×1 PNG
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -21,7 +21,7 @@ async function login(page: Page, email: string) {
 }
 
 test('거점 사진: 이미지만 올라가고, 올린 사진을 지울 수 있다', async ({ page }) => {
-  await login(page, 'manager2@bamjari.example');
+  await login(page, 'manager2@yagyeong.example');
   await page.getByRole('region', { name: /^내 거점/ }).getByRole('link', { name: /창동역 상점가/ }).click();
   await page.getByRole('link', { name: '정보·사진 수정' }).click();
   const alt = `E2E 사진 ${Date.now().toString(36)}`;
@@ -62,7 +62,7 @@ test('로그인하지 않으면 사진을 올릴 수 없다', async ({ request, 
 });
 
 test('운영이 끝난 슬롯에 관리자가 리뷰를 남기고 정산완료로 바꾼다', async ({ page }) => {
-  await login(page, 'manager2@bamjari.example');
+  await login(page, 'manager2@yagyeong.example');
   const todo = page.getByRole('region', { name: '지금 할 일' }).getByRole('link', { name: /리뷰·정산/ }).first();
   test.skip((await todo.count()) === 0, '리뷰할 운영완료 슬롯이 남아 있지 않음');
   await todo.click();
@@ -81,7 +81,7 @@ test('운영이 끝난 슬롯에 관리자가 리뷰를 남기고 정산완료�
 });
 
 test('운영자가 거점 리뷰를 남긴다', async ({ page }) => {
-  await login(page, 'operator4@bamjari.example');
+  await login(page, 'operator4@yagyeong.example');
   const section = page.getByRole('region', { name: /리뷰를 기다리는 자리/ });
   test.skip((await section.count()) === 0, '리뷰할 자리가 남아 있지 않음');
   const form = section.getByRole('form').first();
@@ -95,7 +95,7 @@ test('운영자가 거점 리뷰를 남긴다', async ({ page }) => {
 });
 
 test('효과 리포트: 수집 기간이 짧으면 알리고, 예시 시계열은 실제 값이 아님을 표시한다', async ({ page }) => {
-  await login(page, 'manager@bamjari.example');
+  await login(page, 'manager@yagyeong.example');
   await page.getByRole('region', { name: /^내 거점/ }).getByRole('link', { name: /사당오락 달빛야장/ }).click();
   await page.getByRole('link', { name: '효과 리포트' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '효과 리포트' })).toBeVisible();
@@ -112,7 +112,7 @@ test('효과 리포트: 수집 기간이 짧으면 알리고, 예시 시계열�
 });
 
 test('효과 리포트는 다른 관리자의 거점에 대해 열 수 없다', async ({ page }) => {
-  await login(page, 'manager@bamjari.example');
+  await login(page, 'manager@yagyeong.example');
   await page.getByRole('region', { name: /^내 거점/ }).getByRole('link', { name: /사당오락 달빛야장/ }).click();
   const mine = page.url();
   // 다른 관리자(manager2)의 거점 id를 공개 화면에서 얻는다
@@ -132,7 +132,7 @@ test('효과 리포트는 다른 관리자의 거점에 대해 열 수 없다', 
 });
 
 test('플랫폼 관리자: 계정 승인, 신고 처리, 수집 상태 확인', async ({ page }) => {
-  await login(page, 'admin@bamjari.example');
+  await login(page, 'admin@yagyeong.example');
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('heading', { name: '데이터 수집 상태' })).toBeVisible();
   await expect(page.getByText('동작 모드')).toBeVisible();
@@ -157,7 +157,7 @@ test('플랫폼 관리자: 계정 승인, 신고 처리, 수집 상태 확인', 
 });
 
 test('승인된 거점 관리자는 거점을 등록할 수 있다', async ({ page }) => {
-  await login(page, 'pending@bamjari.example');
+  await login(page, 'pending@yagyeong.example');
   await expect(page).toHaveURL(/\/manage$/);
   // 앞 테스트에서 승인됐으므로 승인 대기 안내가 없고 등록 버튼이 보인다
   await expect(page.getByText('계정 승인을 기다리는 중이에요.')).toHaveCount(0);
@@ -172,6 +172,7 @@ test('승인된 거점 관리자는 거점을 등록할 수 있다', async ({ pa
   await page.getByLabel('소음').fill('21시 이후 조용히');
   await page.getByLabel('마감 시간').fill('22시까지 운영');
   await page.getByLabel('청결·원상복구').fill('쓰레기 되가져가기');
+  await page.getByLabel('운영 근거').fill('상인회 운영 구역(테스트)');
   await page.getByRole('button', { name: '등록하기' }).click();
   await expect(page.getByText('서울 안의 위치를 지도에서 찍어 주세요.')).toBeVisible();
   await page.getByLabel('위도').fill('37.5563');
@@ -182,5 +183,5 @@ test('승인된 거점 관리자는 거점을 등록할 수 있다', async ({ pa
   await dialog.getByRole('button', { name: '확인' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'E2E 새 거점' })).toBeVisible();
   // 좌표로 가장 가까운 상권과 실시간 장소가 자동으로 연결된다
-  await expect(page.getByText(/연결된 공공데이터: 상권 \d+/)).toBeVisible();
+  await expect(page.getByText(/공공데이터 · 상권 \d+/)).toBeVisible();
 });

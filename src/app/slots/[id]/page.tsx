@@ -5,15 +5,18 @@ import { applyAction } from '@/app/actions/operator';
 import { AbuseReport } from '@/components/AbuseReport';
 import { ApplyForm } from '@/components/forms/ApplyForm';
 import { PaminiSays } from '@/components/pamini/PaminiSays';
-import { feeLabel, Notice, PageHeader, SampleBadge, SlotStatusBadge } from '@/components/ui';
+import { Notice, PageHeader, SampleBadge, SlotStatusBadge } from '@/components/ui';
 import { IconBolt, IconClock, IconDrop, IconPin } from '@/components/ui/icons';
 import { getCurrentUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL, isContentTypeEnabled } from '@/lib/domain/content-types';
+import { feeLabel, shareDetail } from '@/lib/domain/fees';
 import { canApplyToSlot } from '@/lib/domain/permissions';
 import { getFlags } from '@/lib/flags';
 import { DAMAGE_TERMS_TEXT, DAMAGE_TERMS_VERSION, rulesText, syncSlotStatuses } from '@/lib/services/slots';
 import { formatKstDateTime, formatKstRange } from '@/lib/time';
+import { PLACE_CATEGORY_LABEL } from '@/lib/domain/place-categories';
+import { isVerified } from '@/lib/services/verifications';
 
 type Params = Promise<{ id: string }>;
 
@@ -48,12 +51,14 @@ export default async function SlotDetailPage({ params }: { params: Params }) {
   );
   const isSample = slot.isSample || slot.place.isSample;
 
+  // 거점의 운영 근거 서류가 플랫폼 관리자에게 확인됐는지
+  const permitOk = await isVerified('PLACE_PERMIT', slot.placeId);
   return (
     <>
       <PageHeader title={`${slot.place.name} · ${slot.title}`} back={{ href: '/slots', label: '자리 찾기' }} />
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <SlotStatusBadge status={slot.status} />
-        <span className="chip">{feeLabel(slot.feeType, slot.amount)}</span>
+        <span className="chip">{feeLabel(slot.feeType, slot.amount, slot.sharePct)}</span>
         {isSample ? <SampleBadge /> : null}
       </div>
       {isSample ? (
@@ -77,13 +82,28 @@ export default async function SlotDetailPage({ params }: { params: Params }) {
           </span>
         </p>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-tint/10 pt-3 text-sm">
+          <div className="col-span-2">
+            <dt className="text-ink-600">자리</dt>
+            <dd className="font-semibold text-ink-900">
+              {PLACE_CATEGORY_LABEL[slot.place.category]}
+              {slot.place.permitBasis ? (
+                <span className="block text-[13px] font-normal text-ink-600">
+                  운영 근거: {slot.place.permitBasis}{' '}
+                  <span className={`ml-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${permitOk ? 'bg-mint-400 text-ink-900' : 'bg-tint/8 text-ink-700'}`}>{permitOk ? '서류 확인됨' : '서류 확인 전'}</span>
+                </span>
+              ) : null}
+            </dd>
+          </div>
           <div>
             <dt className="text-ink-600">면적</dt>
             <dd className="font-semibold text-ink-900">{slot.areaSqm}㎡</dd>
           </div>
           <div>
             <dt className="text-ink-600">비용</dt>
-            <dd className="font-semibold text-ink-900">{feeLabel(slot.feeType, slot.amount)}</dd>
+            <dd className="font-semibold text-ink-900">
+              {feeLabel(slot.feeType, slot.amount, slot.sharePct)}
+              {slot.feeType === 'REVENUE_SHARE' ? <span className="block text-[13px] font-normal text-ink-600">{shareDetail(slot.sharePct ?? 0)}. 매출이 없으면 내지 않아요.</span> : null}
+            </dd>
           </div>
           <div>
             <dt className="text-ink-600">전기</dt>
