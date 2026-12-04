@@ -42,7 +42,7 @@ export function RunSummaryView({ summary: s }: { summary: RunSummary }) {
   );
 }
 
-/** 여러 운영의 누적(운영자, 콘텐츠 유형). compact는 지원자 카드 안에 넣는 짧은 형태다. */
+/** 여러 운영의 누적(셀러, 콘텐츠 유형). compact는 지원자 카드 안에 넣는 짧은 형태다. */
 export function CumulativeSummaryView({ summary: s, compact = false }: { summary: CumulativeSummary; compact?: boolean }) {
   if (s.runs === 0) return <p className="text-sm text-ink-600">신규 · 아직 운영 기록이 없어요</p>;
   const reactionTotal = s.reactions.HELPED + s.reactions.NEUTRAL + s.reactions.HURT;

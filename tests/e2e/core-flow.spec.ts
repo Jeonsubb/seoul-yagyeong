@@ -65,7 +65,7 @@ test.afterAll(async () => {
   await operator?.context().close();
 });
 
-test('거점 관리자가 슬롯을 등록한다', async () => {
+test('호스트가 슬롯을 등록한다', async () => {
   await expect(manager).toHaveURL(/\/manage$/);
   await openPlace(manager);
   await manager.getByRole('link', { name: '슬롯 올리기' }).click();
@@ -80,7 +80,7 @@ test('거점 관리자가 슬롯을 등록한다', async () => {
   await expect(manager.getByRole('checkbox', { name: /음식/ })).toBeDisabled();
   await manager.getByRole('checkbox', { name: '전기' }).check();
   await manager.getByRole('radio', { name: '지원금 지급' }).check();
-  await manager.getByLabel('운영자에게 주는 지원금(원)').fill('60000');
+  await manager.getByLabel('셀러에게 주는 지원금(원)').fill('60000');
   await manager.getByRole('button', { name: '슬롯 올리기' }).click();
 
   await closeCelebrate(manager, '저장했어!');
@@ -101,7 +101,7 @@ test('입력값이 잘못되면 서버가 거부하고 입력은 남는다', asy
   await expect(manager.getByLabel('자리 이름')).toHaveValue('검증 실패 테스트');
 });
 
-test('운영자가 슬롯을 찾아 지원한다', async () => {
+test('셀러가 슬롯을 찾아 지원한다', async () => {
   const slotId = slotUrl.split('/').pop()!;
   await operator.goto('/slots?type=PERFORMANCE&gu=' + encodeURIComponent('동작구'));
   await operator.getByRole('link', { name: new RegExp(SLOT_TITLE) }).click();
@@ -133,7 +133,7 @@ test('확정 전에는 시민 화면에 나오지 않는다', async ({ browser }
   await ctx.close();
 });
 
-test('거점 관리자가 지원자를 심사해 확정한다', async () => {
+test('호스트가 지원자를 심사해 확정한다', async () => {
   await manager.goto(slotUrl);
   await expect(manager.getByText(CONTENT_TITLE)).toBeVisible();
   // 모집중에는 확정할 수 없고, 마감 후에 가능하다
@@ -150,11 +150,11 @@ test('거점 관리자가 지원자를 심사해 확정한다', async () => {
   await closeCelebrate(manager, '확정했어!');
 
   await expect(manager.getByRole('list', { name: '진행 단계' }).locator('[aria-current="step"]')).toHaveText('확정');
-  await expect(manager.getByRole('heading', { name: '확정된 운영자' })).toBeVisible();
+  await expect(manager.getByRole('heading', { name: '확정된 셀러' })).toBeVisible();
   // 양쪽의 운영 규칙 동의가 기록된다
   await expect(manager.getByText('운영 규칙 동의 기록')).toBeVisible();
-  await expect(manager.getByText(/\(운영자\)/)).toBeVisible();
-  await expect(manager.getByText(/\(관리자\)/)).toBeVisible();
+  await expect(manager.getByText(/\(셀러\)/)).toBeVisible();
+  await expect(manager.getByText(/\(호스트\)/)).toBeVisible();
 });
 
 test('양쪽에 확정 알림이 간다', async () => {
@@ -187,4 +187,13 @@ test('확정된 콘텐츠가 로그인 없이 시민 화면에 보인다', async
   // 모든 페이지 하단 고지
   await expect(page.getByText('서울시 공식 서비스가 아니며')).toBeVisible();
   await ctx.close();
+});
+
+test('정리: 테스트가 만든 일정을 취소한다', async () => {
+  // 남겨 두면 며칠 뒤 시민 화면의 "오늘 밤"에 시험 일정이 나온다
+  await manager.goto(slotUrl);
+  await manager.getByText('이 슬롯 취소하기').first().click();
+  await manager.getByLabel('취소 사유').fill('E2E 테스트 정리');
+  await manager.getByRole('button', { name: '이 슬롯 취소하기' }).click();
+  await expect(manager.getByText(/취소된 슬롯이에요/)).toBeVisible();
 });

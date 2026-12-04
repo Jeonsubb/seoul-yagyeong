@@ -10,9 +10,9 @@ import { homePathFor } from '@/lib/domain/permissions';
 export const metadata: Metadata = { title: '로그인' };
 
 const DEMO = [
-  ['운영자', 'operator@yagyeong.example'],
-  ['거점 관리자', 'manager@yagyeong.example'],
-  ['플랫폼 관리자', 'admin@yagyeong.example'],
+  ['셀러', 'operator@yagyeong.example'],
+  ['호스트', 'manager@yagyeong.example'],
+  ['운영자', 'admin@yagyeong.example'],
 ] as const;
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {

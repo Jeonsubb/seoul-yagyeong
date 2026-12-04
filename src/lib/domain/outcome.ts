@@ -114,7 +114,7 @@ export interface RunRecord {
 }
 
 export interface RunSummary {
-  /** 관리자가 적은 현장 인원. 없으면 null */
+  /** 호스트가 적은 현장 인원. 없으면 null */
   headcount: number | null;
   /** 방문 확인 건수 */
   checkins: number;
@@ -126,7 +126,7 @@ export interface RunSummary {
   forContentSpend: Share;
   merchantReaction: MerchantReactionKey | null;
   complaintCount: number | null;
-  /** 방문 확인이 현장 인원보다 많다. 관리자의 기록과 맞지 않으므로 누적에서 뺀다 */
+  /** 방문 확인이 현장 인원보다 많다. 호스트의 기록과 맞지 않으므로 누적에서 뺀다 */
   needsCheck: boolean;
 }
 
@@ -164,7 +164,7 @@ export function summarizeRun(run: RunRecord): RunSummary {
   };
 }
 
-// ── 누적 (운영자, 콘텐츠 유형) ──
+// ── 누적 (셀러, 콘텐츠 유형) ──
 
 export interface CumulativeSummary {
   /** 운영 횟수 */
@@ -195,7 +195,7 @@ function median(values: number[]): number | null {
 /**
  * 여러 운영을 합친다.
  * 시민 응답은 "현장 인원이 적혀 있고 방문 확인이 현장 인원을 넘지 않는 운영"의 것만 모은다.
- * 관리자의 기록과 대조할 수 없는 응답을 심사에 쓰지 않기 위해서다.
+ * 호스트의 기록과 대조할 수 없는 응답을 심사에 쓰지 않기 위해서다.
  */
 export function summarizeRuns(runs: RunRecord[]): CumulativeSummary {
   const headcounts: number[] = [];

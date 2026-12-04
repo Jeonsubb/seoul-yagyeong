@@ -50,6 +50,8 @@ export interface EventItem {
   live: LiveView | null;
   recommended: boolean;
   recommendReason: string | null;
+  /** 추천 이유의 사전 키. JSON API는 문구 대신 이 키를 돌려준다 */
+  recommendKey?: 'event.recommend.quiet' | 'event.recommend.notCrowded' | null;
   /** 추천 연령대. 비어 있으면 전 연령 */
   ages: AgeBandKey[];
 }
@@ -123,7 +125,8 @@ export function markRecommended(items: EventItem[], locale: Locale = 'ko'): Even
     if (seenPlace.has(e.placeId)) continue;
     seenPlace.add(e.placeId);
     e.recommended = true;
-    e.recommendReason = t(locale, e.live!.level === '여유' ? 'event.recommend.quiet' : 'event.recommend.notCrowded');
+    e.recommendKey = e.live!.level === '여유' ? 'event.recommend.quiet' : 'event.recommend.notCrowded';
+    e.recommendReason = t(locale, e.recommendKey);
     n += 1;
   }
   return items;

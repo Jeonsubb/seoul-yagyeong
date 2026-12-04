@@ -1,12 +1,12 @@
 // 시민 화면 문구의 기준 사전(한국어). en.ts·ja.ts는 이 파일과 같은 키를 모두 가져야 한다(없으면 타입 오류).
 // 문구를 바꾸면 그대로 화면에 나가므로, 한국어 문구는 화면에 쓰던 글자 그대로 둔다.
-// 자리표시: {name}. 운영자·거점 관리자·관리자 화면의 문구는 여기에 넣지 않는다(한국어 전용).
+// 자리표시: {name}. 셀러·호스트·운영자 화면의 문구는 여기에 넣지 않는다(한국어 전용).
 
 export const ko = {
   // ── 공통 ──
   brand: '서울야경',
   'meta.title': '서울야경 · 오늘 밤 서울의 자리',
-  'meta.description': '서울의 밤에 비어 있는 자리와, 그 자리를 채울 청년 운영자를 데이터로 연결하는 야간 콘텐츠 매칭 플랫폼',
+  'meta.description': '서울의 밤에 비어 있는 자리와, 그 자리를 채울 청년 셀러를 데이터로 연결하는 야간 콘텐츠 매칭 플랫폼',
   'meta.ogAlt': '서울야경과 길잡이 캐릭터 야치',
   'common.ok': '확인',
   'common.cancel': '취소',
@@ -118,9 +118,9 @@ export const ko = {
   'home.pamini.soon': '오늘 밤 {n}곳이 곧 시작해!',
   'home.pamini.quiet': '오늘 밤은 아직 조용해.',
   'home.join.title': '함께하기',
-  'home.join.operator.title': '운영자',
+  'home.join.operator.title': '셀러',
   'home.join.operator.desc': '자리 찾아 지원하기',
-  'home.join.manager.title': '거점 관리자',
+  'home.join.manager.title': '호스트',
   'home.join.manager.desc': '슬롯 올리고 확정하기',
   'home.join.score.title': '입지 점수',
   'home.join.score.desc': '밤에 비어 있는 상권 찾기',
@@ -149,7 +149,7 @@ export const ko = {
   'event.paminiPick': '야치 추천 · {reason}',
   'event.recommend.quiet': '지금 한산해!',
   'event.recommend.notCrowded': '붐비지 않아!',
-  'event.operatorFallback': '운영자',
+  'event.operatorFallback': '셀러',
   'event.notFoundTitle': '콘텐츠를 찾을 수 없어요',
   'event.ended': '종료',
   'event.sampleNotice': '예시 콘텐츠예요. 실제 행사가 아니에요.',
@@ -157,7 +157,7 @@ export const ko = {
   'event.whenWhereAria': '일시와 장소',
   'event.nearbyNow': '지금 이 근처',
   'event.intro': '소개',
-  'event.portfolio': '운영자 포트폴리오',
+  'event.portfolio': '셀러 포트폴리오',
   'event.location': '위치',
   'event.mapAria': '{place} 위치 지도',
   'event.sampleLocation': '예시 거점이라 위치는 근사값이에요.',
@@ -297,8 +297,8 @@ export const ko = {
   'guide.desc': '처음이라면 여기부터 보세요.',
   'guide.roleAria': '역할',
   'guide.tab.citizen': '시민',
-  'guide.tab.operator': '운영자',
-  'guide.tab.manager': '거점 관리자',
+  'guide.tab.operator': '셀러',
+  'guide.tab.manager': '호스트',
   'guide.citizen.say': '로그인 없이 바로 쓸 수 있어!',
   'guide.citizen.s1.title': '오늘 밤 열리는 곳 찾기',
   'guide.citizen.s1.body': '첫 화면의 지도와 목록에서 진행 중·곧 시작·이번 주 콘텐츠를 봐요.',

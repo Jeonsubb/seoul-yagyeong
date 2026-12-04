@@ -11,16 +11,14 @@ import { PrintButton } from '@/components/PrintButton';
 import { RevenueSplitView } from '@/components/RevenueSplitView';
 import { Notice, PageHeader, SampleBadge, SlotStatusBadge, Stars } from '@/components/ui';
 import { requireManager } from '@/lib/auth/manage';
-import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL } from '@/lib/domain/content-types';
 import { feeLabel, shareDetail } from '@/lib/domain/fees';
-import { canManagePlace } from '@/lib/domain/permissions';
+import { ROLE_LABEL } from '@/lib/domain/permissions';
 import { SLOT_FLOW, SLOT_STATUS_LABEL } from '@/lib/domain/slot-status';
-import { checkinUrl, qrSvg } from '@/lib/qr';
-import { ensureCheckinCode, operatorSummaries, overlappingSlotCount, slotRunSummary } from '@/lib/services/outcomes';
+import { qrSvg } from '@/lib/qr';
+import { loadManageSlot } from '@/lib/services/manage';
 import { rulesText, syncSlotStatuses } from '@/lib/services/slots';
 import { formatKstDate, formatKstDateTime, formatKstRange } from '@/lib/time';
-import { verifiedIds } from '@/lib/services/verifications';
 
 export const metadata: Metadata = { title: '슬롯 심사' };
 
@@ -30,47 +28,13 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const { user, flags } = await requireManager(`/manage/slots/${id}`);
   await syncSlotStatuses().catch(() => undefined);
-  const slot = await prisma.slot.findUnique({
-    where: { id },
-    include: {
-      place: true,
-      settlement: true,
-      outcome: true,
-      reviews: { include: { author: { select: { name: true } } } },
-      agreements: { where: { stage: 'CONFIRM' }, include: { user: { select: { name: true, role: true } } }, orderBy: { agreedAt: 'asc' } },
-      applications: { include: { operator: { select: { id: true, name: true, operatorProfile: true } } }, orderBy: { createdAt: 'asc' } },
-    },
-  });
-  if (!slot) redirect('/manage');
-  if (!canManagePlace(user, slot.place, flags).ok) redirect('/forbidden');
+  const view = await loadManageSlot(user, id, flags);
+  if (view.status === 'NOT_FOUND') redirect('/manage');
+  if (view.status === 'FORBIDDEN') redirect('/forbidden');
+  const { slot, isSample, accepted, ran, comparing, ratingBy, history, overlap, checkinLink, runSummary, bizOk, foodOk, candidates, others, myReview, theirReview } = view;
 
   const now = new Date();
-  const isSample = slot.isSample || slot.place.isSample;
-  const accepted = slot.applications.find((a) => a.status === 'ACCEPTED');
-  const ran = slot.status === 'COMPLETED' || slot.status === 'SETTLED';
-  const hasCheckin = !!accepted && (slot.status === 'CONFIRMED' || ran);
-  const comparing = slot.status === 'RECRUITING' || slot.status === 'REVIEWING';
-
-  // 지원자 비교에 쓸 이력: 받은 리뷰 평균과 지난 운영의 성과.
-  // 성과는 이 슬롯과 같은 종류(예시/실제)의 운영만 센다. 예시 계정의 수치가 실제 심사에 섞이지 않게 하려는 것이다.
-  const operatorIds = slot.applications.map((a) => a.operatorId);
-  const [ratings, history, overlap, checkinCode, runSummary] = await Promise.all([
-    prisma.review.groupBy({ by: ['targetId'], where: { targetId: { in: operatorIds }, direction: 'PLACE_TO_OPERATOR' }, _avg: { rating: true }, _count: true }),
-    comparing ? operatorSummaries(operatorIds, isSample) : null,
-    slot.status === 'CANCELLED' ? 0 : overlappingSlotCount(slot.placeId, slot.startAt, slot.endAt, slot.id),
-    hasCheckin ? ensureCheckinCode(slot.id) : null,
-    hasCheckin ? slotRunSummary(slot.id) : null,
-  ]);
-  // 서류가 확인된 지원자
-  const [bizOk, foodOk] = await Promise.all([verifiedIds('OPERATOR_BUSINESS', operatorIds), verifiedIds('OPERATOR_FOOD', operatorIds)]);
-  const ratingBy = new Map(ratings.map((r) => [r.targetId, { avg: r._avg.rating ? Math.round(r._avg.rating * 10) / 10 : null, count: r._count }]));
-  const checkinLink = checkinCode ? checkinUrl(checkinCode) : null;
   const qr = checkinLink ? await qrSvg(checkinLink) : null;
-
-  const candidates = slot.applications.filter((a) => a.status === 'SUBMITTED');
-  const others = slot.applications.filter((a) => a.status !== 'SUBMITTED' && a.status !== 'ACCEPTED');
-  const myReview = slot.reviews.find((r) => r.direction === 'PLACE_TO_OPERATOR');
-  const theirReview = slot.reviews.find((r) => r.direction === 'OPERATOR_TO_PLACE');
   const step = SLOT_FLOW.indexOf(slot.status as (typeof SLOT_FLOW)[number]);
 
   return (
@@ -134,7 +98,7 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
       {accepted ? (
         <section aria-labelledby="acc-title" className="mb-6">
           <h2 id="acc-title" className="section-title mb-2">
-            확정된 운영자
+            확정된 셀러
           </h2>
           <div className="card border-mint-400/40">
             <p className="flex flex-wrap items-center gap-2 text-[17px] font-bold text-ink-900">
@@ -159,7 +123,7 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
               <ul className="mt-1.5 grid gap-1 text-sm text-ink-800">
                 {slot.agreements.map((ag) => (
                   <li key={ag.id}>
-                    {ag.user.name} ({ag.user.role === 'OPERATOR' ? '운영자' : '관리자'}) · {formatKstDateTime(ag.agreedAt)}
+                    {ag.user.name} ({ROLE_LABEL[ag.user.role]}) · {formatKstDateTime(ag.agreedAt)}
                   </li>
                 ))}
               </ul>
@@ -264,7 +228,7 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
                       </div>
                       {a.operator.operatorProfile?.bio ? (
                         <div>
-                          <dt className="text-xs font-semibold text-ink-600">운영자 소개</dt>
+                          <dt className="text-xs font-semibold text-ink-600">셀러 소개</dt>
                           <dd className="leading-relaxed text-ink-800">{a.operator.operatorProfile.bio}</dd>
                         </div>
                       ) : null}
@@ -296,7 +260,7 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
           </h2>
           {theirReview ? (
             <div className="card">
-              <p className="text-sm font-semibold text-ink-900">운영자가 남긴 리뷰</p>
+              <p className="text-sm font-semibold text-ink-900">셀러가 남긴 리뷰</p>
               <p className="mt-1 flex items-center gap-2 text-sm">
                 <Stars value={theirReview.rating} /> {theirReview.isSample ? <SampleBadge /> : null}
               </p>
@@ -332,7 +296,7 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
                   viewer="manager"
                 />
               ) : (
-                <p className="empty-note">운영자의 매출 신고를 기다리고 있어요.</p>
+                <p className="empty-note">셀러의 매출 신고를 기다리고 있어요.</p>
               )}
               {slot.status === 'COMPLETED' && slot.settlement?.salesAmount != null ? <SettleForm slotId={id} free={false} /> : null}
             </div>

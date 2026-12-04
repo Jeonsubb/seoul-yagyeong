@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: '서울야경 · 오늘 밤 서울의 자리',
     short_name: '서울야경',
-    description: '서울의 밤에 비어 있는 자리와 청년 운영자를 데이터로 연결하는 야간 콘텐츠 매칭 플랫폼',
+    description: '서울의 밤에 비어 있는 자리와 청년 셀러를 데이터로 연결하는 야간 콘텐츠 매칭 플랫폼',
     lang: 'ko',
     start_url: '/',
     scope: '/',

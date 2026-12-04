@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// 확정 이후의 흐름: 사진 업로드, 운영 후 리뷰·정산, 효과 리포트, 플랫폼 관리.
+// 확정 이후의 흐름: 사진 업로드, 운영 후 리뷰·정산, 효과 리포트, 플랫폼 운영.
 // 시드 데이터를 조금씩 소비하므로, 대상이 남아 있지 않으면 해당 단계는 건너뛴다.
 const PASSWORD = 'yagyeong1234';
 
@@ -61,7 +61,7 @@ test('로그인하지 않으면 사진을 올릴 수 없다', async ({ request, 
   expect(cross.status()).toBe(403);
 });
 
-test('운영이 끝난 슬롯에 관리자가 리뷰를 남기고 정산완료로 바꾼다', async ({ page }) => {
+test('운영이 끝난 슬롯에 호스트가 리뷰를 남기고 정산완료로 바꾼다', async ({ page }) => {
   await login(page, 'manager2@yagyeong.example');
   const todo = page.getByRole('region', { name: '지금 할 일' }).getByRole('link', { name: /리뷰·정산/ }).first();
   test.skip((await todo.count()) === 0, '리뷰할 운영완료 슬롯이 남아 있지 않음');
@@ -80,7 +80,7 @@ test('운영이 끝난 슬롯에 관리자가 리뷰를 남기고 정산완료�
   await expect(page.getByRole('list', { name: '진행 단계' }).locator('[aria-current="step"]')).toHaveText('정산완료');
 });
 
-test('운영자가 거점 리뷰를 남긴다', async ({ page }) => {
+test('셀러가 거점 리뷰를 남긴다', async ({ page }) => {
   await login(page, 'operator4@yagyeong.example');
   const section = page.getByRole('region', { name: /리뷰를 기다리는 자리/ });
   test.skip((await section.count()) === 0, '리뷰할 자리가 남아 있지 않음');
@@ -111,11 +111,11 @@ test('효과 리포트: 수집 기간이 짧으면 알리고, 예시 시계열�
   }
 });
 
-test('효과 리포트는 다른 관리자의 거점에 대해 열 수 없다', async ({ page }) => {
+test('효과 리포트는 다른 호스트의 거점에 대해 열 수 없다', async ({ page }) => {
   await login(page, 'manager@yagyeong.example');
   await page.getByRole('region', { name: /^내 거점/ }).getByRole('link', { name: /사당오락 달빛야장/ }).click();
   const mine = page.url();
-  // 다른 관리자(manager2)의 거점 id를 공개 화면에서 얻는다
+  // 다른 호스트(manager2)의 거점 id를 공개 화면에서 얻는다
   await page.goto('/slots?gu=' + encodeURIComponent('광진구'));
   await expect(page.getByRole('heading', { level: 1, name: '자리 찾기' })).toBeVisible();
   const card = page.getByRole('article').first();
@@ -131,7 +131,7 @@ test('효과 리포트는 다른 관리자의 거점에 대해 열 수 없다', 
   await expect(page).toHaveURL(/\/forbidden$/);
 });
 
-test('플랫폼 관리자: 계정 승인, 신고 처리, 수집 상태 확인', async ({ page }) => {
+test('운영자: 계정 승인, 신고 처리, 수집 상태 확인', async ({ page }) => {
   await login(page, 'admin@yagyeong.example');
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('heading', { name: '데이터 수집 상태' })).toBeVisible();
@@ -156,7 +156,7 @@ test('플랫폼 관리자: 계정 승인, 신고 처리, 수집 상태 확인', 
   }
 });
 
-test('승인된 거점 관리자는 거점을 등록할 수 있다', async ({ page }) => {
+test('승인된 호스트는 거점을 등록할 수 있다', async ({ page }) => {
   await login(page, 'pending@yagyeong.example');
   await expect(page).toHaveURL(/\/manage$/);
   // 앞 테스트에서 승인됐으므로 승인 대기 안내가 없고 등록 버튼이 보인다

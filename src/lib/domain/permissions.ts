@@ -25,22 +25,22 @@ const ok: Decision = { ok: true };
 const deny = (reason: string): Decision => ({ ok: false, reason });
 
 export const ROLE_LABEL: Record<RoleKey, string> = {
-  OPERATOR: '운영자',
-  VENUE_MANAGER: '거점 관리자',
+  OPERATOR: '셀러',
+  VENUE_MANAGER: '호스트',
   SPACE_PROVIDER: '공간 제공자',
-  ADMIN: '플랫폼 관리자',
+  ADMIN: '운영자',
 };
 
 export const isActive = (a: Actor | null | undefined): a is Actor => !!a && a.status === 'ACTIVE';
 
-/** 가입 시 선택할 수 있는 역할인지. 관리자는 가입으로 만들 수 없다. */
+/** 가입 시 선택할 수 있는 역할인지. 운영자는 가입으로 만들 수 없다. */
 export function canSignUpAs(role: RoleKey, flags: Flags): boolean {
   if (role === 'ADMIN') return false;
   if (role === 'SPACE_PROVIDER') return flags.privateSpaces;
   return true;
 }
 
-/** 가입 직후 상태. 자리를 여는 쪽(거점 관리자·공간 제공자)은 플랫폼 관리자 승인이 필요하다. */
+/** 가입 직후 상태. 자리를 여는 쪽(호스트·공간 제공자)은 운영자 승인이 필요하다. */
 export function initialStatusFor(role: RoleKey): UserStatusKey {
   return role === 'OPERATOR' ? 'ACTIVE' : 'PENDING';
 }
@@ -84,9 +84,9 @@ export function canApplyToSlot(
 ): Decision {
   if (!a) return deny('로그인이 필요해요.');
   if (a.status !== 'ACTIVE') return deny('이용할 수 없는 계정이에요.');
-  if (a.role !== 'OPERATOR') return deny('운영자 계정으로만 지원할 수 있어요.');
+  if (a.role !== 'OPERATOR') return deny('셀러 계정으로만 지원할 수 있어요.');
   if (a.id === slot.placeOwnerId) return deny('내가 관리하는 자리에는 지원할 수 없어요.');
-  if (!input.hasProfile) return deny('먼저 운영자 프로필을 만들어 주세요.');
+  if (!input.hasProfile) return deny('먼저 셀러 프로필을 만들어 주세요.');
   if (slot.status !== 'RECRUITING') return deny('모집이 끝난 자리예요.');
   if (slot.applyDeadline.getTime() <= now.getTime()) return deny('모집 마감이 지났어요.');
   if (input.alreadyApplied) return deny('이미 지원한 자리예요.');
@@ -120,12 +120,12 @@ export function canWriteReview(
 ): Decision {
   if (!isActive(a)) return deny('로그인이 필요해요.');
   if (ctx.slotStatus !== 'COMPLETED' && ctx.slotStatus !== 'SETTLED') return deny('운영이 끝난 뒤에 리뷰를 남길 수 있어요.');
-  if (!ctx.acceptedOperatorId) return deny('확정된 운영자가 없어요.');
+  if (!ctx.acceptedOperatorId) return deny('확정된 셀러가 없어요.');
   if (ctx.alreadyReviewed) return deny('이미 리뷰를 남겼어요.');
   if (direction === 'OPERATOR_TO_PLACE') {
-    return a.id === ctx.acceptedOperatorId ? ok : deny('이 자리에서 운영한 운영자만 리뷰를 남길 수 있어요.');
+    return a.id === ctx.acceptedOperatorId ? ok : deny('이 자리에서 운영한 셀러만 리뷰를 남길 수 있어요.');
   }
-  return a.id === ctx.placeOwnerId ? ok : deny('이 자리의 관리자만 리뷰를 남길 수 있어요.');
+  return a.id === ctx.placeOwnerId ? ok : deny('이 자리의 호스트만 리뷰를 남길 수 있어요.');
 }
 
 /** 로그인 후 역할별 첫 화면 */

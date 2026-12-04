@@ -8,14 +8,14 @@ import { LanguagePicker } from './prefs/LanguagePicker';
 
 export type OnboardingRole = 'citizen' | 'operator' | 'manager';
 
-// 시민 안내는 화면 언어를 따른다(문구는 src/lib/i18n의 onboarding.*). 운영자·거점 관리자 안내는 한국어 전용이다.
+// 시민 안내는 화면 언어를 따른다(문구는 src/lib/i18n의 onboarding.*). 셀러·호스트 안내는 한국어 전용이다.
 const STEPS: Record<Exclude<OnboardingRole, 'citizen'>, { title: string; steps: string[] }> = {
   operator: {
-    title: '운영자구나, 반가워!',
+    title: '셀러구나, 반가워!',
     steps: ['프로필을 먼저 만들어 줘.', '유형·날짜·지역으로 자리를 찾아서 지원해.', '확정되면 바로 알려 줄게. 끝나면 리뷰도 남겨 줘.'],
   },
   manager: {
-    title: '거점 관리자구나, 반가워!',
+    title: '호스트구나, 반가워!',
     steps: ['거점을 등록하고 운영 규칙을 적어 줘.', '날짜와 시간대를 골라 슬롯을 올려.', '지원자를 비교해서 한 팀을 확정하면 끝이야.'],
   },
 };

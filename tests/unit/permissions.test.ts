@@ -25,14 +25,14 @@ const suspended: Actor = { id: 'op9', role: 'OPERATOR', status: 'SUSPENDED' };
 const now = new Date('2026-12-01T09:00:00Z');
 
 describe('가입과 계정 상태', () => {
-  it('관리자 역할로는 가입할 수 없다', () => {
+  it('운영자 역할로는 가입할 수 없다', () => {
     expect(canSignUpAs('ADMIN', flagsOn)).toBe(false);
   });
   it('공간 제공자는 2단계 플래그가 켜져야 가입할 수 있다', () => {
     expect(canSignUpAs('SPACE_PROVIDER', flags)).toBe(false);
     expect(canSignUpAs('SPACE_PROVIDER', flagsOn)).toBe(true);
   });
-  it('운영자는 바로 활성, 거점 관리자·공간 제공자는 승인 대기', () => {
+  it('셀러는 바로 활성, 호스트·공간 제공자는 승인 대기', () => {
     expect(initialStatusFor('OPERATOR')).toBe('ACTIVE');
     expect(initialStatusFor('VENUE_MANAGER')).toBe('PENDING');
     expect(initialStatusFor('SPACE_PROVIDER')).toBe('PENDING');
@@ -44,7 +44,7 @@ describe('가입과 계정 상태', () => {
   });
 });
 
-describe('관리자 화면 접근', () => {
+describe('운영 웹 접근', () => {
   it('활성 ADMIN만 접근한다', () => {
     expect(canAccessAdmin(admin)).toBe(true);
     expect(canAccessAdmin(manager)).toBe(false);
@@ -55,7 +55,7 @@ describe('관리자 화면 접근', () => {
 });
 
 describe('자리 등록·관리', () => {
-  it('거점 관리자는 거점만 등록한다', () => {
+  it('호스트는 거점만 등록한다', () => {
     expect(canCreatePlace(manager, 'HUB', flags).ok).toBe(true);
     expect(canCreatePlace(manager, 'PRIVATE_SPACE', flagsOn).ok).toBe(false);
   });
@@ -63,7 +63,7 @@ describe('자리 등록·관리', () => {
     expect(canCreatePlace(pendingManager, 'HUB', flags).ok).toBe(false);
     expect(canCreatePlace({ ...manager, status: 'SUSPENDED' }, 'HUB', flags).ok).toBe(false);
   });
-  it('운영자와 비로그인은 등록할 수 없다', () => {
+  it('셀러와 비로그인은 등록할 수 없다', () => {
     expect(canCreatePlace(operator, 'HUB', flags).ok).toBe(false);
     expect(canCreatePlace(null, 'HUB', flags).ok).toBe(false);
   });
@@ -72,7 +72,7 @@ describe('자리 등록·관리', () => {
     expect(canCreatePlace(admin, 'PRIVATE_SPACE', flags).ok).toBe(false);
     expect(canCreatePlace(provider, 'PRIVATE_SPACE', flagsOn).ok).toBe(true);
   });
-  it('내 자리만 관리할 수 있고 관리자는 모두 관리한다', () => {
+  it('내 자리만 관리할 수 있고 운영자는 모두 관리한다', () => {
     const place = { ownerId: 'mg1', kind: 'HUB' as const };
     expect(canManagePlace(manager, place, flags).ok).toBe(true);
     expect(canManagePlace(otherManager, place, flags).ok).toBe(false);
@@ -97,10 +97,10 @@ describe('슬롯 지원', () => {
   };
   const input = { contentType: 'PERFORMANCE' as const, alreadyApplied: false, hasProfile: true };
 
-  it('활성 운영자는 지원할 수 있다', () => {
+  it('활성 셀러는 지원할 수 있다', () => {
     expect(canApplyToSlot(operator, slot, input, now, flags).ok).toBe(true);
   });
-  it('운영자가 아니면 지원할 수 없다', () => {
+  it('셀러가 아니면 지원할 수 없다', () => {
     expect(canApplyToSlot(manager, slot, input, now, flags).ok).toBe(false);
     expect(canApplyToSlot(admin, slot, input, now, flags).ok).toBe(false);
     expect(canApplyToSlot(null, slot, input, now, flags).ok).toBe(false);

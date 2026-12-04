@@ -10,7 +10,7 @@ import { VerificationCard } from '@/components/forms/VerificationCard';
 import { env } from '@/lib/env';
 import { verificationsOf } from '@/lib/services/verifications';
 
-export const metadata: Metadata = { title: '운영자 프로필' };
+export const metadata: Metadata = { title: '셀러 프로필' };
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const user = await requireRole(['OPERATOR'], '/operator/profile');

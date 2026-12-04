@@ -118,7 +118,7 @@ export function SlotForm({ action, foodEnabled, foodBlockedLabel = '준비 중',
           <p className="well -mt-1 px-3.5 py-3 text-[13px] leading-relaxed text-ink-800" role="status">
             {shareOk ? (
               <>
-                운영자는 매출의 <strong>{shareNum + PLATFORM_FEE_PCT}%</strong>를 내요. 10만 원이면 거점 {(1000 * shareNum).toLocaleString('ko-KR')} · 플랫폼 {(1000 * PLATFORM_FEE_PCT).toLocaleString('ko-KR')} · 운영자 {(1000 * (100 - shareNum - PLATFORM_FEE_PCT)).toLocaleString('ko-KR')}원
+                셀러는 매출의 <strong>{shareNum + PLATFORM_FEE_PCT}%</strong>를 내요. 10만 원이면 거점 {(1000 * shareNum).toLocaleString('ko-KR')} · 플랫폼 {(1000 * PLATFORM_FEE_PCT).toLocaleString('ko-KR')} · 셀러 {(1000 * (100 - shareNum - PLATFORM_FEE_PCT)).toLocaleString('ko-KR')}원
               </>
             ) : (
               <>비율을 0~{MAX_PLACE_SHARE_PCT} 사이의 정수로 적어 주세요.</>
@@ -126,7 +126,7 @@ export function SlotForm({ action, foodEnabled, foodBlockedLabel = '준비 중',
           </p>
         </>
       ) : feeType !== 'FREE' ? (
-        <Field name="amount" label={feeType === 'SUBSIDY' ? '운영자에게 주는 지원금(원)' : '운영자가 내는 이용료(원)'} required>
+        <Field name="amount" label={feeType === 'SUBSIDY' ? '셀러에게 주는 지원금(원)' : '셀러가 내는 이용료(원)'} required>
           {(p) => <input {...p} type="number" inputMode="numeric" min={1000} max={10000000} step={1000} className="input" defaultValue={50000} />}
         </Field>
       ) : (

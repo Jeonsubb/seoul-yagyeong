@@ -7,8 +7,7 @@ import { getFlags } from '@/lib/flags';
 import { limitOrMessage } from '@/lib/rate-limit';
 import { createPlace, removePlacePhoto, updatePlace } from '@/lib/services/places';
 import { saveOutcome } from '@/lib/services/outcomes';
-import { confirmApplication, createSlot, rejectApplication, settleSlot, transitionSlot } from '@/lib/services/slots';
-import { fromKst, addDaysKst } from '@/lib/time';
+import { confirmApplication, createSlot, rejectApplication, settleSlot, toSlotInput, transitionSlot } from '@/lib/services/slots';
 import { decisionSchema, outcomeSchema, parseForm, placeSchema, slotSchema, type ActionState } from '@/lib/validation';
 import { needLogin, run } from './_run';
 
@@ -54,35 +53,10 @@ export async function createSlotAction(placeId: string, _prev: ActionState, fd: 
     if (!user) return error;
     const parsed = parseForm(slotSchema, fd);
     if (!parsed.ok) return parsed.state;
-    const d = parsed.data;
-    const startAt = fromKst(d.date, d.startTime);
-    // 종료 시각이 시작보다 이르거나 같으면 자정을 넘긴 것으로 본다.
-    const endDate = d.endTime <= d.startTime ? addDaysKst(d.date, 1) : d.date;
-    const endAt = fromKst(endDate, d.endTime);
-    const applyDeadline = fromKst(d.deadlineDate, d.deadlineTime);
-    if (!startAt || !endAt) return { ok: false, message: '날짜를 다시 확인해 주세요.', fieldErrors: { date: '올바른 날짜가 아니에요.' } };
-    if (!applyDeadline) return { ok: false, message: '모집 마감일을 다시 확인해 주세요.', fieldErrors: { deadlineDate: '올바른 날짜가 아니에요.' } };
-    const slot = await createSlot(
-      user,
-      placeId,
-      {
-        title: d.title,
-        startAt,
-        endAt,
-        allowedTypes: d.allowedTypes,
-        areaSqm: d.areaSqm,
-        hasPower: d.hasPower,
-        hasWater: d.hasWater,
-        feeType: d.feeType,
-        amount: d.amount,
-        sharePct: d.sharePct,
-        applyDeadline,
-        note: d.note,
-        // 칸을 비워 두면 공간에 설정한 보증금을 쓴다(빈 문자열이 0으로 바뀌지 않게 원래 입력을 본다).
-        depositAmount: String(fd.get('depositAmount') ?? '').trim() === '' ? null : (d.depositAmount ?? null),
-      },
-      getFlags(),
-    );
+    // 칸을 비워 두면 공간에 설정한 보증금을 쓴다(빈 문자열이 0으로 바뀌지 않게 원래 입력을 본다).
+    const conv = toSlotInput(parsed.data, String(fd.get('depositAmount') ?? '').trim() === '');
+    if (!conv.ok) return { ok: false, message: conv.message, fieldErrors: conv.fieldErrors };
+    const slot = await createSlot(user, placeId, conv.input, getFlags());
     revalidatePath(`/manage/places/${placeId}`);
     return { ok: true, celebrate: 'saved', goto: `/manage/slots/${slot.id}` };
   });

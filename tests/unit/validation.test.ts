@@ -95,7 +95,7 @@ describe('가입·프로필·거점 검증', () => {
     expect(parseForm(signupSchema, form([...base, ['password', 'onlyletters']])).ok).toBe(false);
     expect(parseForm(signupSchema, form([['email', 'a@b.co'], ['name', '관리'], ['role', 'ADMIN'], ['password', 'abcd1234']])).ok).toBe(false);
   });
-  it('거점 관리자는 소속이 필요하다', () => {
+  it('호스트는 소속이 필요하다', () => {
     const base: [string, string][] = [['email', 'm@example.com'], ['name', '김상인'], ['role', 'VENUE_MANAGER'], ['password', 'abcd1234']];
     expect(parseForm(signupSchema, form(base)).ok).toBe(false);
     expect(parseForm(signupSchema, form([...base, ['organization', '○○ 상인회']])).ok).toBe(true);

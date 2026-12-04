@@ -64,10 +64,10 @@ test('앱 가이드: 역할별 안내를 보고, 처음 안내를 다시 볼 수
   await page.getByRole('contentinfo').getByRole('link', { name: '앱 가이드' }).click();
   await expect(page.getByText('현장 QR 찍기')).toBeVisible();
 
-  await page.getByRole('navigation', { name: '역할' }).getByRole('link', { name: '운영자' }).click();
+  await page.getByRole('navigation', { name: '역할' }).getByRole('link', { name: '셀러' }).click();
   await expect(page.getByText('매출 신고와 리뷰')).toBeVisible();
   await expect(page.getByText(/매출이 없으면 내지 않아요/)).toBeVisible();
-  await page.getByRole('navigation', { name: '역할' }).getByRole('link', { name: '거점 관리자' }).click();
+  await page.getByRole('navigation', { name: '역할' }).getByRole('link', { name: '호스트' }).click();
   await expect(page.getByText('QR 붙이기')).toBeVisible();
 
   await page.getByRole('navigation', { name: '역할' }).getByRole('link', { name: '시민' }).click();

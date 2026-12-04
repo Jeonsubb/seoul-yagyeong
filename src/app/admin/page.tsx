@@ -14,7 +14,7 @@ import { getDataStamp } from '@/lib/services/queries';
 import { formatKstDateTime, formatKstStamp, quarterLabel } from '@/lib/time';
 import { VERIFICATION_KINDS } from '@/lib/domain/verification';
 
-export const metadata: Metadata = { title: '플랫폼 관리' };
+export const metadata: Metadata = { title: '플랫폼 운영' };
 
 const JOB_LABEL: Record<string, string> = { QUARTERLY: '분기 데이터', REALTIME: '실시간 도시데이터', SCORE: '점수 계산', SAMPLE_LOAD: '샘플 적재' };
 const RUN_LABEL: Record<string, string> = { RUNNING: '실행 중', OK: '성공', PARTIAL: '일부 실패', FAILED: '실패' };
@@ -71,7 +71,7 @@ export default async function AdminPage() {
   return (
     <>
       <AccountBar user={user} />
-      <PageHeader title="플랫폼 관리" />
+      <PageHeader title="플랫폼 운영" />
 
       <section aria-labelledby="doc-title" className="mb-8">
         <h2 id="doc-title" className="section-title mb-2">
@@ -82,7 +82,7 @@ export default async function AdminPage() {
         ) : (
           <ul className="grid gap-3">
             {docQueue.map((v) => {
-              const subject = v.placeId ? (docPlaces.find((x) => x.id === v.placeId)?.name ?? '거점') : (docUsers.find((x) => x.id === v.userId)?.name ?? '운영자');
+              const subject = v.placeId ? (docPlaces.find((x) => x.id === v.placeId)?.name ?? '거점') : (docUsers.find((x) => x.id === v.userId)?.name ?? '셀러');
               return (
                 <li key={v.id} className="card grid gap-2.5">
                   <div>

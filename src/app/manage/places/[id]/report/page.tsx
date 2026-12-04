@@ -6,12 +6,10 @@ import { CumulativeSummaryView } from '@/components/OutcomeSummaryView';
 import { PrintButton } from '@/components/PrintButton';
 import { DataStamp, Notice, PageHeader, SampleBadge, won } from '@/components/ui';
 import { requireOwnedPlace } from '@/lib/auth/manage';
-import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL } from '@/lib/domain/content-types';
-import { compareOperation, nightlyStats, MIN_DAYS_FOR_CLAIM } from '@/lib/domain/report';
-import { placeRuns, summarizeByType } from '@/lib/services/outcomes';
-import { getDataStamp } from '@/lib/services/queries';
-import { formatKstDate, formatKstStamp, kstDateStr, quarterLabel } from '@/lib/time';
+import { MIN_DAYS_FOR_CLAIM } from '@/lib/domain/report';
+import { loadPlaceReport, reportDays } from '@/lib/services/manage';
+import { formatKstDate, formatKstStamp, quarterLabel } from '@/lib/time';
 
 export const metadata: Metadata = { title: '효과 리포트' };
 
@@ -23,49 +21,10 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const { id } = await params;
   const sp = await searchParams;
   const { place } = await requireOwnedPlace(id, `/manage/places/${id}/report`);
-  const days = sp.days === '14' ? 14 : sp.days === '56' ? 56 : 28;
+  const days = reportDays(sp.days);
   const demo = sp.demo === '1';
   const now = new Date();
-  const since = new Date(now.getTime() - days * 86400000);
-
-  const [hotspot, slots, stamp, liveCount, demoCount, runs] = await Promise.all([
-    place.hotspotCd ? prisma.hotspot.findUnique({ where: { areaCd: place.hotspotCd } }) : null,
-    prisma.slot.findMany({
-      where: { placeId: id, status: { in: ['CONFIRMED', 'COMPLETED', 'SETTLED'] }, startAt: { gte: since, lte: now } },
-      include: { applications: { where: { status: 'ACCEPTED' }, take: 1, include: { operator: { select: { name: true, operatorProfile: { select: { displayName: true } } } } } } },
-      orderBy: { startAt: 'desc' },
-    }),
-    getDataStamp(),
-    place.hotspotCd ? prisma.hotspotSnapshot.count({ where: { areaCd: place.hotspotCd, source: 'LIVE', observedAt: { gte: since } } }) : 0,
-    place.hotspotCd ? prisma.hotspotSnapshot.count({ where: { areaCd: place.hotspotCd, source: 'DEMO', observedAt: { gte: since } } }) : 0,
-    // 운영별 성과: 현장 기록과 방문 확인
-    placeRuns(id, since),
-  ]);
-  const runBy = new Map(runs.map((r) => [r.slotId, r.summary]));
-  const byType = summarizeByType(runs);
-
-  const points = place.hotspotCd
-    ? await prisma.hotspotSnapshot.findMany({
-        where: { areaCd: place.hotspotCd, source: demo ? 'DEMO' : 'LIVE', observedAt: { gte: since, lte: now } },
-        select: { observedAt: true, popMin: true, popMax: true, payCnt: true, payAmtMin: true, payAmtMax: true },
-        orderBy: { observedAt: 'asc' },
-      })
-    : [];
-  const nightly = nightlyStats(points);
-  const opDates = new Set(slots.map((s) => kstDateStr(s.startAt)));
-  const cmp = compareOperation(nightly, opDates);
-  const enough = cmp.op.days >= MIN_DAYS_FOR_CLAIM && cmp.nonOp.days >= MIN_DAYS_FOR_CLAIM;
-
-  // 분기 참고 지표 (운영일/비운영일을 구분할 수 없는 값)
-  const quarter = stamp.quarterly?.quarter;
-  const [area, flpop, sales] = place.trdarCd && quarter
-    ? await Promise.all([
-        prisma.tradeArea.findUnique({ where: { trdarCd: place.trdarCd } }),
-        prisma.tradeAreaFlpop.findFirst({ where: { trdarCd: place.trdarCd, quarter } }),
-        prisma.tradeAreaSales.aggregate({ where: { trdarCd: place.trdarCd, quarter }, _sum: { amount: true, amt1721: true, amt2124: true } }),
-      ])
-    : [null, null, null];
-  const nightSales = (sales?._sum.amt1721 ?? 0) + (sales?._sum.amt2124 ?? 0);
+  const { since, hotspot, slots, stamp, liveCount, demoCount, runBy, byType, nightly, opDates, cmp, enough, quarter, area, flpop, sales, nightSales } = await loadPlaceReport(place, days, demo, now);
 
   const cats = nightly.map((d) => `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8, 10))}(${DOW[d.dow]})`);
   const split = (pick: (d: (typeof nightly)[number]) => number | null) => [
@@ -254,7 +213,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
             콘텐츠 유형별 성과 {place.isSample ? <SampleBadge label="예시" /> : null}
           </h2>
           <p className="print-muted mb-3 text-[13px] leading-relaxed text-ink-600">
-            현장 인원은 관리자가 적은 값, 응답은 QR을 찍은 시민이 고른 값이에요. 현장 기록이 없거나 방문 확인이 현장 인원보다 많은 운영의 응답은 넣지 않았어요.
+            현장 인원은 호스트가 적은 값, 응답은 QR을 찍은 시민이 고른 값이에요. 현장 기록이 없거나 방문 확인이 현장 인원보다 많은 운영의 응답은 넣지 않았어요.
           </p>
           <ul className="grid gap-3">
             {byType.map((t) => (

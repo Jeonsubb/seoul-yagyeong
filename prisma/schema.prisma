@@ -15,14 +15,14 @@ datasource db {
 // ───────────── 계정 ─────────────
 
 enum Role {
-  OPERATOR // 운영자 (청년 창업자, 강사, 공연팀, 셀러)
-  VENUE_MANAGER // 거점 관리자 (상인회, 자치구 담당자)
+  OPERATOR // 셀러: 자리를 빌려 하룻밤 마켓·클래스·공연을 여는 사람
+  VENUE_MANAGER // 호스트: 장소를 내주는 사람(상인회, 자치구 담당자)
   SPACE_PROVIDER // 공간 제공자 (2단계)
-  ADMIN // 플랫폼 관리자
+  ADMIN // 운영자: 플랫폼 운영팀(운영 웹 /admin)
 }
 
 enum UserStatus {
-  PENDING // 승인 대기 (거점 관리자·공간 제공자는 관리자 승인 필요)
+  PENDING // 승인 대기 (호스트·공간 제공자는 운영자 승인 필요)
   ACTIVE
   SUSPENDED
 }
@@ -34,7 +34,7 @@ model User {
   name         String
   role         Role
   status       UserStatus @default(ACTIVE)
-  organization String? // 상인회·기관명 (거점 관리자)
+  organization String? // 상인회·기관명 (호스트)
   isSample     Boolean    @default(false) // 예시 데이터 여부
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -100,7 +100,7 @@ enum ContentType {
   TOUR // 투어·모임: 야간 골목 투어, 러닝, 북토크
 }
 
-// 자리의 종류. 실제로 밤에 운영자를 모집하는 곳을 기준으로 나눴다.
+// 자리의 종류. 실제로 밤에 셀러를 모집하는 곳을 기준으로 나눴다.
 enum PlaceCategory {
   NIGHT_MARKET // 야시장·야장: 상인회나 자치구가 여는 야간 행사 구역
   SHOPPING_STREET // 상점가·골목: 골목형상점가, 전통시장의 공용 자리
@@ -112,7 +112,7 @@ model Place {
   id          String      @id @default(cuid())
   kind        PlaceKind   @default(HUB)
   category    PlaceCategory @default(SHOPPING_STREET)
-  // 이 자리에서 운영자를 받을 수 있는 근거(상인회 운영 구역, 도로점용 허가, 공원 사용 승인, 임대인 동의 등)
+  // 이 자리에서 셀러를 받을 수 있는 근거(상인회 운영 구역, 도로점용 허가, 공원 사용 승인, 임대인 동의 등)
   permitBasis String?
   status      PlaceStatus @default(PUBLISHED)
   ownerId     String
@@ -181,12 +181,12 @@ enum SlotStatus {
 
 enum FeeType {
   FREE // 무료
-  FEE // 운영자가 내는 이용료
-  SUBSIDY // 운영자가 받는 지원금
+  FEE // 셀러가 내는 이용료
+  SUBSIDY // 셀러가 받는 지원금
   REVENUE_SHARE // 수익 배분: 고정 비용 없이, 매출이 생기면 일정 비율을 거점과 플랫폼이 받는다
 }
 
-// 추천 연령대(지원서에 운영자가 고른다). 비어 있으면 전 연령.
+// 추천 연령대(지원서에 셀러가 고른다). 비어 있으면 전 연령.
 enum AgeBand {
   A10
   A20
@@ -275,7 +275,7 @@ model Checkin {
   @@index([slotId])
 }
 
-// 현장 기록: 운영이 끝난 뒤 거점 관리자가 적는다. 세 값 모두 비울 수 있다.
+// 현장 기록: 운영이 끝난 뒤 호스트가 적는다. 세 값 모두 비울 수 있다.
 model SlotOutcome {
   id               String            @id @default(cuid())
   slotId           String            @unique
@@ -367,8 +367,8 @@ model Notification {
 }
 
 enum ReviewDirection {
-  OPERATOR_TO_PLACE // 운영자 → 거점
-  PLACE_TO_OPERATOR // 거점 관리자 → 운영자
+  OPERATOR_TO_PLACE // 셀러 → 거점
+  PLACE_TO_OPERATOR // 호스트 → 셀러
 }
 
 model Review {
@@ -378,7 +378,7 @@ model Review {
   direction ReviewDirection
   authorId  String
   author    User            @relation("ReviewAuthor", fields: [authorId], references: [id])
-  targetId  String // 리뷰 대상 사용자 (거점 소유자 또는 운영자)
+  targetId  String // 리뷰 대상 사용자 (거점 소유자 또는 셀러)
   target    User            @relation("ReviewTarget", fields: [targetId], references: [id])
   rating    Int // 1~5
   comment   String
@@ -412,7 +412,7 @@ model Settlement {
   memo        String?
   settledAt   DateTime?
 
-  // 수익 배분: 운영자가 신고한 매출과, 신고 시점의 비율로 계산한 배분액(원)
+  // 수익 배분: 셀러가 신고한 매출과, 신고 시점의 비율로 계산한 배분액(원)
   salesAmount       Int?
   salesReportedAt   DateTime?
   placeSharePct     Int?
@@ -437,13 +437,13 @@ enum AbuseStatus {
   DISMISSED
 }
 
-// 서류 확인: 거점의 운영 근거, 음식 가능 여부, 운영자의 사업자등록·영업신고.
-// 서류를 올리면 플랫폼 관리자가 확인한다. 대상(거점 또는 운영자)과 종류마다 한 건이고, 다시 올리면 그 건이 대기로 돌아간다.
+// 서류 확인: 거점의 운영 근거, 음식 가능 여부, 셀러의 사업자등록·영업신고.
+// 서류를 올리면 운영자가 확인한다. 대상(거점 또는 셀러)과 종류마다 한 건이고, 다시 올리면 그 건이 대기로 돌아간다.
 enum VerificationKind {
   PLACE_PERMIT // 거점: 운영 근거(점용 허가서, 상인회 확인서 등)
   PLACE_KITCHEN // 거점: 공유주방 운영업 등록증 또는 푸드트럭 영업 허용 근거
-  OPERATOR_BUSINESS // 운영자: 사업자등록증
-  OPERATOR_FOOD // 운영자: 영업신고증과 건강진단결과서
+  OPERATOR_BUSINESS // 셀러: 사업자등록증
+  OPERATOR_FOOD // 셀러: 영업신고증과 건강진단결과서
 }
 
 enum VerificationStatus {
@@ -454,7 +454,7 @@ enum VerificationStatus {
 
 model Verification {
   id           String             @id @default(cuid())
-  // "{종류}:{거점 id 또는 운영자 id}". 대상과 종류마다 한 건만 둔다
+  // "{종류}:{거점 id 또는 셀러 id}". 대상과 종류마다 한 건만 둔다
   subjectKey   String             @unique
   kind         VerificationKind
   userId       String // 올린 사람

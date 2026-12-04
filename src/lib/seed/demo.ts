@@ -1,5 +1,5 @@
 // 예시(시드) 데이터. 여기서 만드는 모든 행은 isSample = true 이고 화면에 "예시 데이터"로 표시된다.
-// 거점 이름은 현재 선정된 달빛야장 6곳의 이름을 쓰지만, 소개·규칙·일정·운영자는 모두 지어낸 예시다.
+// 거점 이름은 현재 선정된 달빛야장 6곳의 이름을 쓰지만, 소개·규칙·일정·셀러는 모두 지어낸 예시다.
 
 import type { ContentType, FeeType, Prisma, SlotStatus } from '@prisma/client';
 import { hashPassword } from '../auth/password';
@@ -11,7 +11,7 @@ import { addDaysKst, fromKst, kstDateStr, kstParts } from '../time';
 export const DEMO_PASSWORD = 'yagyeong1234';
 
 export const DEMO_ACCOUNTS = [
-  { email: 'admin@yagyeong.example', name: '플랫폼 관리자', role: 'ADMIN', status: 'ACTIVE', organization: null },
+  { email: 'admin@yagyeong.example', name: '운영팀', role: 'ADMIN', status: 'ACTIVE', organization: null },
   { email: 'manager@yagyeong.example', name: '김상인', role: 'VENUE_MANAGER', status: 'ACTIVE', organization: '사당 상인회(예시)' },
   { email: 'manager2@yagyeong.example', name: '이거점', role: 'VENUE_MANAGER', status: 'ACTIVE', organization: '달빛야장 운영 협의체(예시)' },
   { email: 'pending@yagyeong.example', name: '박대기', role: 'VENUE_MANAGER', status: 'PENDING', organization: '승인 대기 상인회(예시)' },
@@ -129,7 +129,7 @@ const PLACES: PlaceSeed[] = [
     key: 'sangbong', owner: 'manager2@yagyeong.example', name: '상봉 먹자골목', district: '중랑구',
     address: '서울 중랑구 상봉2동 상봉역 상권 (상권 중심, 근사 위치)', lat: 37.596373, lng: 127.087757,
     trdarCd: '3120069', hotspotCd: null,
-    description: '상봉역 주변 먹자골목이에요. 주말 저녁에 볼거리를 더할 운영자를 찾고 있어요.',
+    description: '상봉역 주변 먹자골목이에요. 주말 저녁에 볼거리를 더할 셀러를 찾고 있어요.',
   },
 ];
 
@@ -453,7 +453,7 @@ export async function ensureDemoSchedule(now = new Date(), log: (m: string) => v
   return created;
 }
 
-/** 지원자 비교 화면을 바로 볼 수 있게, 심사중 슬롯을 관리자별로 1건씩 만든다(최초 시드 때만). */
+/** 지원자 비교 화면을 바로 볼 수 있게, 심사중 슬롯을 호스트별로 1건씩 만든다(최초 시드 때만). */
 export async function seedReviewingSlots(now = new Date()) {
   const ids = await userIdByEmail();
   const places = await samplePlaces();

@@ -14,7 +14,7 @@ interface Defaults {
 
 const REACTIONS: [string, string][] = [...Object.entries(MERCHANT_REACTION_LABEL), ['', '모름']];
 
-/** 현장 기록: 관리자가 운영이 끝난 뒤 적는다. 세 값 모두 비울 수 있다. */
+/** 현장 기록: 호스트가 운영이 끝난 뒤 적는다. 세 값 모두 비울 수 있다. */
 export function OutcomeForm({ action, defaults }: { action: Action; defaults: Defaults | null }) {
   return (
     <ActionForm action={action} className="grid gap-4" aria-label="현장 기록">

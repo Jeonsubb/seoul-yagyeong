@@ -87,7 +87,7 @@ export function ApplyForm({ action, allowedTypes, rules, extraTerms, defaults }:
       <Field name="intro" label="소개" hint="시민에게 보여요. 10자 이상" required>
         {(p) => <textarea {...p} className="input" rows={3} maxLength={500} />}
       </Field>
-      <Field name="plan" label="운영 계획" hint="회차·설비·설치 방법. 관리자만 봐요." required>
+      <Field name="plan" label="운영 계획" hint="회차·설비·설치 방법. 호스트만 봐요." required>
         {(p) => <textarea {...p} className="input" rows={4} maxLength={1000} />}
       </Field>
       <fieldset>

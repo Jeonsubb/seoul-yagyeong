@@ -35,7 +35,7 @@ for (const [name, path] of [
   ['찜', '/favorites'],
   ['밤 도장판(도장 없음)', '/stamps'],
   ['앱 가이드(맞춤 설정 포함)', '/guide'],
-  ['앱 가이드(운영자)', '/guide?role=operator'],
+  ['앱 가이드(셀러)', '/guide?role=operator'],
 ] as const) {
   test(`접근성: ${name}`, async ({ page }) => {
     await page.goto(path);
@@ -59,7 +59,7 @@ test('접근성: 콘텐츠 상세와 슬롯 상세', async ({ page }) => {
   await check(page);
 });
 
-test('접근성: 거점 관리자 화면(슬롯 등록, 심사, 리포트)', async ({ page }) => {
+test('접근성: 호스트 화면(슬롯 등록, 심사, 리포트)', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('이메일').fill('manager2@yagyeong.example');
   await page.getByLabel('비밀번호').fill('yagyeong1234');

@@ -160,7 +160,7 @@ export function PlaceForm({ action, defaults, privateSpace, isNew }: Props) {
           {isNew ? (
             <label className="flex items-start gap-2.5 text-sm font-medium text-ink-900">
               <input type="checkbox" name="landlordConsent" className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
-              이 공간을 밤 시간에 다른 운영자가 쓰는 것에 대해 임대인의 동의를 받았습니다. (확인 기록이 남아요)
+              이 공간을 밤 시간에 다른 셀러가 쓰는 것에 대해 임대인의 동의를 받았습니다. (확인 기록이 남아요)
             </label>
           ) : null}
         </fieldset>

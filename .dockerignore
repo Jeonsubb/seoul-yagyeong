@@ -10,3 +10,5 @@ coverage
 *.tsbuildinfo
 docs/assets/*.psd
 .DS_Store
+# 네이티브 앱(별도 빌드). 웹 이미지에 넣지 않는다
+mobile

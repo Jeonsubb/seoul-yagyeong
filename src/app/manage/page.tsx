@@ -5,7 +5,7 @@ import { Onboarding } from '@/components/Onboarding';
 import { PaminiEmpty } from '@/components/pamini/PaminiSays';
 import { Notice, PageHeader, SampleBadge, SlotStatusBadge } from '@/components/ui';
 import { requireManager } from '@/lib/auth/manage';
-import { prisma } from '@/lib/db';
+import { loadManageHome } from '@/lib/services/manage';
 import { syncSlotStatuses } from '@/lib/services/slots';
 import { formatKstRange } from '@/lib/time';
 
@@ -14,24 +14,7 @@ export const metadata: Metadata = { title: '거점 관리' };
 export default async function ManageHome() {
   const { user, kind } = await requireManager('/manage');
   await syncSlotStatuses().catch(() => undefined);
-  const isAdmin = user.role === 'ADMIN';
-  const places = await prisma.place.findMany({
-    where: isAdmin ? {} : { ownerId: user.id, kind },
-    include: { _count: { select: { slots: true } }, slots: { select: { status: true } } },
-    orderBy: { createdAt: 'asc' },
-  });
-  // 지금 할 일: 심사할 슬롯을 먼저(가까운 일정순), 그다음 리뷰·정산이 남은 슬롯(최근 종료순)
-  const todoInclude = {
-    place: { select: { name: true } },
-    _count: { select: { applications: { where: { status: 'SUBMITTED' as const } } } },
-    reviews: { where: { direction: 'PLACE_TO_OPERATOR' as const } },
-  };
-  const placeWhere = isAdmin ? {} : { ownerId: user.id, kind };
-  const [reviewing, completed] = await Promise.all([
-    prisma.slot.findMany({ where: { place: placeWhere, status: 'REVIEWING' }, include: todoInclude, orderBy: { startAt: 'asc' }, take: 12 }),
-    prisma.slot.findMany({ where: { place: placeWhere, status: 'COMPLETED' }, include: todoInclude, orderBy: { startAt: 'desc' }, take: 8 }),
-  ]);
-  const todo = [...reviewing, ...completed].slice(0, 12);
+  const { places, todo } = await loadManageHome(user, kind);
   const label = kind === 'PRIVATE_SPACE' ? '공간' : '거점';
 
   return (
@@ -40,7 +23,7 @@ export default async function ManageHome() {
       {user.status === 'PENDING' ? (
         <Notice tone="warn" className="mb-4">
           <p className="font-semibold">계정 승인을 기다리는 중이에요.</p>
-          <p className="mt-1">플랫폼 관리자가 소속을 확인한 뒤 승인하면 {label}을 등록할 수 있어요. 승인되면 알림으로 알려 드려요.</p>
+          <p className="mt-1">운영자가 소속을 확인한 뒤 승인하면 {label}을 등록할 수 있어요. 승인되면 알림으로 알려 드려요.</p>
         </Notice>
       ) : (
         <Onboarding role="manager" />

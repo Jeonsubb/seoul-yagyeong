@@ -2,10 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { getCurrentUser } from '@/lib/auth/session';
-import { prisma } from '@/lib/db';
-import { isContentTypeEnabled } from '@/lib/domain/content-types';
 import { getFlags } from '@/lib/flags';
 import { limitOrMessage } from '@/lib/rate-limit';
+import { saveOperatorProfile } from '@/lib/services/accounts';
 import { applyToSlot, reportSales, withdrawApplication } from '@/lib/services/slots';
 import { applicationSchema, salesSchema, parseForm, profileSchema, type ActionState } from '@/lib/validation';
 import { needLogin, run } from './_run';
@@ -14,20 +13,13 @@ export async function saveProfileAction(_prev: ActionState, fd: FormData): Promi
   return run(async () => {
     const user = await getCurrentUser();
     if (!user) return needLogin;
-    if (user.role !== 'OPERATOR' || user.status !== 'ACTIVE') return { ok: false, message: '운영자 계정만 프로필을 만들 수 있어요.' };
+    if (user.role !== 'OPERATOR' || user.status !== 'ACTIVE') return { ok: false, message: '셀러 계정만 프로필을 만들 수 있어요.' };
     const limited = await limitOrMessage('write', user.id);
     if (limited) return { ok: false, message: limited };
     const parsed = parseForm(profileSchema, fd);
     if (!parsed.ok) return parsed.state;
-    const flags = getFlags();
-    if (parsed.data.contentTypes.some((t) => !isContentTypeEnabled(t, flags))) {
-      return { ok: false, message: '음식 유형은 아직 준비 중이에요.', fieldErrors: { contentTypes: '음식 유형은 아직 고를 수 없어요.' } };
-    }
-    await prisma.operatorProfile.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, ...parsed.data },
-      update: parsed.data,
-    });
+    // 음식 유형 확인과 저장은 서비스가 한다(안 되면 run()이 문구와 항목 오류를 돌려준다).
+    await saveOperatorProfile(user, parsed.data, getFlags());
     revalidatePath('/operator');
     return { ok: true, message: '프로필을 저장했어요.', celebrate: 'saved', goto: fd.get('goto') === 'slots' ? '/slots' : '/operator' };
   });
@@ -68,6 +60,6 @@ export async function reportSalesAction(slotId: string, _prev: ActionState, fd: 
     if (!parsed.ok) return parsed.state;
     await reportSales(user, slotId, parsed.data.salesAmount);
     revalidatePath('/operator');
-    return { ok: true, message: '매출을 신고했어요. 거점 관리자가 확인하면 정산이 끝나요.' };
+    return { ok: true, message: '매출을 신고했어요. 호스트가 확인하면 정산이 끝나요.' };
   });
 }

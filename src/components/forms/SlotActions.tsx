@@ -26,7 +26,7 @@ export function DecisionForms({ slotId, applicationId, canAccept, applicantName 
           <summary className="cursor-pointer py-3 text-sm font-bold text-accent">이 팀으로 확정하기</summary>
           <ActionForm action={decideAction.bind(null, slotId, applicationId, 'accept')} className="mt-3 grid gap-3" aria-label={`${applicantName} 수락`}>
             <AgreeCheck />
-            <Field name="note" label="운영자에게 남길 메모" >
+            <Field name="note" label="셀러에게 남길 메모" >
               {(p) => <input {...p} type="text" className="input" maxLength={300} placeholder="예: 18시 30분부터 설치할 수 있어요." />}
             </Field>
             <SubmitButton pendingText="확정하는 중…">수락하고 확정</SubmitButton>
@@ -36,7 +36,7 @@ export function DecisionForms({ slotId, applicationId, canAccept, applicantName 
       <details className="rounded-xl border border-tint/12 p-3">
         <summary className="cursor-pointer py-3 text-sm font-semibold text-ink-700">거절하기</summary>
         <ActionForm action={decideAction.bind(null, slotId, applicationId, 'reject')} className="mt-3 grid gap-3" aria-label={`${applicantName} 거절`}>
-          <Field name="note" label="거절 사유" hint="운영자에게 전달돼요.">
+          <Field name="note" label="거절 사유" hint="셀러에게 전달돼요.">
             {(p) => <input {...p} type="text" className="input" maxLength={300} />}
           </Field>
           <SubmitButton className="btn btn-danger">거절</SubmitButton>

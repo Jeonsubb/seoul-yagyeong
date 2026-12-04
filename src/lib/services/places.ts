@@ -47,8 +47,8 @@ export interface PlaceInput {
 
 export async function createPlace(actor: Actor, kind: PlaceKindKey, input: PlaceInput, flags: Flags) {
   const perm = canCreatePlace(actor, kind, flags);
-  if (!perm.ok) throw new ServiceError(perm.reason);
-  if (!categoriesFor(kind).includes(input.category)) throw new ServiceError('이 계정으로는 등록할 수 없는 자리 종류예요.');
+  if (!perm.ok) throw new ServiceError(perm.reason, 403);
+  if (!categoriesFor(kind).includes(input.category)) throw new ServiceError('이 계정으로는 등록할 수 없는 자리 종류예요.', 403);
   if (kind === 'PRIVATE_SPACE' && !input.landlordConsent) {
     throw new ServiceError('임대인 동의를 확인해야 공간을 등록할 수 있어요.');
   }
@@ -102,9 +102,9 @@ export async function createPlace(actor: Actor, kind: PlaceKindKey, input: Place
 
 export async function updatePlace(actor: Actor, placeId: string, input: PlaceInput, flags: Flags) {
   const place = await prisma.place.findUnique({ where: { id: placeId } });
-  if (!place) throw new ServiceError('자리를 찾을 수 없어요.');
+  if (!place) throw new ServiceError('자리를 찾을 수 없어요.', 404);
   const perm = canManagePlace(actor, place, flags);
-  if (!perm.ok) throw new ServiceError(perm.reason);
+  if (!perm.ok) throw new ServiceError(perm.reason, 403);
   const moved = place.lat !== input.lat || place.lng !== input.lng;
   const links = moved ? await linkPublicData(input.lat, input.lng) : {};
   return prisma.place.update({
@@ -134,18 +134,18 @@ export async function updatePlace(actor: Actor, placeId: string, input: PlaceInp
 
 export async function addPlacePhoto(actor: Actor, placeId: string, fileName: string, alt: string, flags: Flags) {
   const place = await prisma.place.findUnique({ where: { id: placeId }, include: { _count: { select: { photos: true } } } });
-  if (!place) throw new ServiceError('자리를 찾을 수 없어요.');
+  if (!place) throw new ServiceError('자리를 찾을 수 없어요.', 404);
   const perm = canManagePlace(actor, place, flags);
-  if (!perm.ok) throw new ServiceError(perm.reason);
-  if (place._count.photos >= MAX_PHOTOS_PER_PLACE) throw new ServiceError(`사진은 ${MAX_PHOTOS_PER_PLACE}장까지 올릴 수 있어요.`);
+  if (!perm.ok) throw new ServiceError(perm.reason, 403);
+  if (place._count.photos >= MAX_PHOTOS_PER_PLACE) throw new ServiceError(`사진은 ${MAX_PHOTOS_PER_PLACE}장까지 올릴 수 있어요.`, 409);
   return prisma.placePhoto.create({ data: { placeId, fileName, alt, sortOrder: place._count.photos } });
 }
 
 export async function removePlacePhoto(actor: Actor, photoId: string, flags: Flags) {
   const photo = await prisma.placePhoto.findUnique({ where: { id: photoId }, include: { place: true } });
-  if (!photo) throw new ServiceError('사진을 찾을 수 없어요.');
+  if (!photo) throw new ServiceError('사진을 찾을 수 없어요.', 404);
   const perm = canManagePlace(actor, photo.place, flags);
-  if (!perm.ok) throw new ServiceError(perm.reason);
+  if (!perm.ok) throw new ServiceError(perm.reason, 403);
   await prisma.placePhoto.delete({ where: { id: photoId } });
   await deleteImage(photo.fileName);
   return photo.placeId;

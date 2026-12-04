@@ -1,10 +1,10 @@
-// 서류 확인: 제출, 조회, 플랫폼 관리자의 승인·반려.
-// 서류 이미지는 비공개 폴더에 두고 /api/verifications/{id}/file에서 올린 사람과 플랫폼 관리자에게만 보여 준다.
+// 서류 확인: 제출, 조회, 운영자의 승인·반려.
+// 서류 이미지는 비공개 폴더에 두고 /api/verifications/{id}/file에서 올린 사람과 운영자에게만 보여 준다.
 
 import { prisma } from '../db';
 import { canManagePlace, type Actor, type Flags } from '../domain/permissions';
 import { subjectKey, VERIFICATION_KINDS, type VerificationKindKey } from '../domain/verification';
-import { deleteImage, DOCS_SUBDIR } from '../upload';
+import { deleteImage, DOCS_SUBDIR, readImage } from '../upload';
 import { notify } from './notify';
 import { ServiceError } from './slots';
 
@@ -13,14 +13,14 @@ export async function submitVerification(actor: Actor, input: { kind: Verificati
   const meta = VERIFICATION_KINDS[input.kind];
   let subjectId = actor.id;
   if (meta.for === 'place') {
-    if (!input.placeId) throw new ServiceError('거점을 찾을 수 없어요.');
+    if (!input.placeId) throw new ServiceError('거점을 찾을 수 없어요.', 404);
     const place = await prisma.place.findUnique({ where: { id: input.placeId } });
-    if (!place) throw new ServiceError('거점을 찾을 수 없어요.');
+    if (!place) throw new ServiceError('거점을 찾을 수 없어요.', 404);
     const perm = canManagePlace(actor, place, flags);
-    if (!perm.ok) throw new ServiceError(perm.reason);
+    if (!perm.ok) throw new ServiceError(perm.reason, 403);
     subjectId = place.id;
   } else if (actor.role !== 'OPERATOR') {
-    throw new ServiceError('운영자 계정으로만 낼 수 있는 서류예요.');
+    throw new ServiceError('셀러 계정으로만 낼 수 있는 서류예요.', 403);
   }
   const key = subjectKey(input.kind, subjectId);
   const prev = await prisma.verification.findUnique({ where: { subjectKey: key }, select: { fileName: true } });
@@ -30,9 +30,16 @@ export async function submitVerification(actor: Actor, input: { kind: Verificati
   return row;
 }
 
-/** 플랫폼 관리자의 승인·반려. 올린 사람에게 알린다. */
+/** 서류 이미지를 읽는다. 올린 사람과 운영자만 볼 수 있다. 권한이 없으면 있는지 없는지도 알려 주지 않고 null을 돌려준다. */
+export async function readVerificationFile(actor: Actor, id: string): Promise<Buffer | null> {
+  const v = await prisma.verification.findUnique({ where: { id }, select: { userId: true, fileName: true } });
+  if (!v || !v.fileName || (actor.role !== 'ADMIN' && v.userId !== actor.id)) return null;
+  return readImage(v.fileName, DOCS_SUBDIR);
+}
+
+/** 운영자의 승인·반려. 올린 사람에게 알린다. */
 export async function reviewVerification(actor: Actor, id: string, decision: 'APPROVED' | 'REJECTED', reviewNote: string | null, now = new Date()) {
-  if (actor.role !== 'ADMIN') throw new ServiceError('플랫폼 관리자만 할 수 있어요.');
+  if (actor.role !== 'ADMIN') throw new ServiceError('운영자만 할 수 있어요.');
   const v = await prisma.verification.findUnique({ where: { id } });
   if (!v) throw new ServiceError('서류를 찾을 수 없어요.');
   if (decision === 'REJECTED' && !reviewNote) throw new ServiceError('반려 사유를 적어 주세요.');
@@ -56,7 +63,7 @@ async function mapOf(keys: string[]): Promise<Map<string, NonNullable<Verificati
   return new Map(rows.map((r) => [r.subjectKey, { id: r.id, status: r.status, reviewNote: r.reviewNote, note: r.note, hasFile: !!r.fileName, isSample: r.isSample }]));
 }
 
-/** 한 대상(거점 또는 운영자)의 서류 상태 */
+/** 한 대상(거점 또는 셀러)의 서류 상태 */
 export async function verificationsOf(subjectId: string, kinds: VerificationKindKey[]): Promise<VerificationMap> {
   const m = await mapOf(kinds.map((k) => subjectKey(k, subjectId)));
   const out: VerificationMap = {};

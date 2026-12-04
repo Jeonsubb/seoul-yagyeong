@@ -25,7 +25,7 @@ import { ServiceError } from './slots';
 /** 방문 확인 코드를 돌려준다. 없으면 만든다. 동시에 호출돼도 먼저 쓴 값을 덮어쓰지 않는다. */
 export async function ensureCheckinCode(slotId: string): Promise<string> {
   const cur = await prisma.slot.findUnique({ where: { id: slotId }, select: { checkinCode: true } });
-  if (!cur) throw new ServiceError('슬롯을 찾을 수 없어요.');
+  if (!cur) throw new ServiceError('슬롯을 찾을 수 없어요.', 404);
   if (cur.checkinCode) return cur.checkinCode;
   await prisma.slot.updateMany({ where: { id: slotId, checkinCode: null }, data: { checkinCode: randomBytes(8).toString('base64url') } });
   const again = await prisma.slot.findUnique({ where: { id: slotId }, select: { checkinCode: true } });
@@ -65,16 +65,16 @@ export interface CheckinAnswers {
  */
 export async function recordCheckin(code: string, token: string, answers: CheckinAnswers, now = new Date(), locale: Locale = 'ko'): Promise<{ slotId: string; already: boolean }> {
   const target = await findCheckinTarget(code);
-  if (!target) throw new ServiceError(t(locale, 'checkin.error.notFound'));
+  if (!target) throw new ServiceError(t(locale, 'checkin.error.notFound'), 404);
   const { slot } = target;
   const win = checkinWindow({ status: slot.status, startAt: slot.startAt, endAt: slot.endAt, sample: target.sample }, now);
-  if (!win.ok) throw new ServiceError(t(locale, `checkin.window.${win.code}`));
+  if (!win.ok) throw new ServiceError(t(locale, `checkin.window.${win.code}`), 409);
 
   const deviceHash = deviceHashFor(slot.id, token);
   const existing = await prisma.checkin.findUnique({ where: { slotId_deviceHash: { slotId: slot.id, deviceHash } }, select: { id: true } });
   if (existing) return { slotId: slot.id, already: true };
 
-  if ((await prisma.checkin.count({ where: { slotId: slot.id } })) >= MAX_CHECKINS_PER_SLOT) throw new ServiceError(t(locale, 'checkin.error.full'));
+  if ((await prisma.checkin.count({ where: { slotId: slot.id } })) >= MAX_CHECKINS_PER_SLOT) throw new ServiceError(t(locale, 'checkin.error.full'), 409);
   try {
     await prisma.checkin.create({ data: { slotId: slot.id, deviceHash, reason: answers.reason, nextAction: answers.nextAction } });
   } catch (e) {
@@ -94,10 +94,10 @@ export interface OutcomeInput {
 /** 현장 기록 저장. 거점을 관리할 수 있는 사람만, 운영이 끝난 슬롯에만. */
 export async function saveOutcome(actor: Actor, slotId: string, input: OutcomeInput, flags: Flags) {
   const slot = await prisma.slot.findUnique({ where: { id: slotId }, include: { place: true } });
-  if (!slot) throw new ServiceError('슬롯을 찾을 수 없어요.');
+  if (!slot) throw new ServiceError('슬롯을 찾을 수 없어요.', 404);
   const perm = canManagePlace(actor, slot.place, flags);
-  if (!perm.ok) throw new ServiceError(perm.reason);
-  if (slot.status !== 'COMPLETED' && slot.status !== 'SETTLED') throw new ServiceError('운영이 끝난 뒤에 기록할 수 있어요.');
+  if (!perm.ok) throw new ServiceError(perm.reason, 403);
+  if (slot.status !== 'COMPLETED' && slot.status !== 'SETTLED') throw new ServiceError('운영이 끝난 뒤에 기록할 수 있어요.', 409);
   await prisma.slotOutcome.upsert({ where: { slotId }, create: { slotId, ...input }, update: input });
 }
 
@@ -124,7 +124,7 @@ export interface Run {
 
 /**
  * 운영 목록. 운영 = 상태가 운영완료·정산완료이고 수락된 지원서가 있는 슬롯.
- * 운영자와 콘텐츠 유형은 그 지원서에서 가져온다.
+ * 셀러와 콘텐츠 유형은 그 지원서에서 가져온다.
  */
 export async function loadRuns(where: Prisma.SlotWhereInput): Promise<Run[]> {
   const slots = await prisma.slot.findMany({
@@ -155,7 +155,7 @@ export async function slotRunSummary(slotId: string): Promise<RunSummary> {
   return summarizeRun({ checkins, outcome });
 }
 
-/** 운영자별 누적. 예시 여부가 `sample`과 같은 운영만 포함한다. 운영이 없는 운영자도 0회로 들어 있다. */
+/** 셀러별 누적. 예시 여부가 `sample`과 같은 운영만 포함한다. 운영이 없는 셀러도 0회로 들어 있다. */
 export async function operatorSummaries(operatorIds: string[], sample: boolean): Promise<Map<string, CumulativeSummary>> {
   const ids = [...new Set(operatorIds)];
   const out = new Map<string, CumulativeSummary>(ids.map((id) => [id, summarizeRuns([])]));

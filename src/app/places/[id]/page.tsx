@@ -58,12 +58,12 @@ export default async function PlacePage({ params }: { params: Params }) {
 
   return (
     <>
-      <PageHeader title={place.name} desc={`${place.district} · ${place.owner.organization ?? '거점 관리자'}`} back={{ href: '/slots', label: '자리 찾기' }} />
+      <PageHeader title={place.name} desc={`${place.district} · ${place.owner.organization ?? '호스트'}`} back={{ href: '/slots', label: '자리 찾기' }} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {place.isSample ? <SampleBadge /> : null}
         {placeRating != null ? (
           <span className="inline-flex items-center gap-1 text-sm text-ink-700">
-            <Stars value={placeRating} /> {placeRating} <span className="text-ink-500">(최근 리뷰 {reviews.length}개 · 관리자 전체 평균 {rating.avg ?? '-'})</span>
+            <Stars value={placeRating} /> {placeRating} <span className="text-ink-500">(최근 리뷰 {reviews.length}개 · 호스트 전체 평균 {rating.avg ?? '-'})</span>
           </span>
         ) : null}
       </div>
@@ -158,7 +158,7 @@ export default async function PlacePage({ params }: { params: Params }) {
       {reviews.length ? (
         <section aria-labelledby="rv-title" className="mt-6">
           <h2 id="rv-title" className="section-title mb-2">
-            운영자들의 리뷰
+            셀러들의 리뷰
           </h2>
           <ul className="grid gap-2">
             {reviews.map((r) => (

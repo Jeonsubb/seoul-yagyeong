@@ -55,7 +55,7 @@ export default async function ManagePlacePage({ params }: { params: Promise<{ id
       </div>
       {place.status === 'HIDDEN' ? (
         <Notice tone="warn" className="mb-4">
-          신고 처리로 숨김 상태예요. 시민·운영자 화면에 나오지 않아요.
+          신고 처리로 숨김 상태예요. 시민·셀러 화면에 나오지 않아요.
         </Notice>
       ) : null}
 
@@ -65,7 +65,7 @@ export default async function ManagePlacePage({ params }: { params: Promise<{ id
             <Link href={`/manage/places/${id}/slots/new`} className="link">
               첫 슬롯을 올려
             </Link>{' '}
-            운영자를 모집해 보세요.
+            셀러를 모집해 보세요.
           </p>
         </PaminiEmpty>
       ) : (

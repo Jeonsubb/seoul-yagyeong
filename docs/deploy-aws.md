@@ -188,7 +188,7 @@ collector는 `ROLE=collector`, CPU 256 / 메모리 512, 포트·볼륨·상태 �
 
 1. `https://도메인/api/health`가 `{"ok":true}`를 돌려주는지 본다.
 2. CloudWatch Logs `/ecs/bamjari`의 collector 스트림에서 "실시간 수집: 성공 121"을 확인한다.
-3. 플랫폼 관리자 계정으로 `/admin`의 "데이터 수집 상태"를 본다.
+3. 운영자 계정으로 `/admin`의 "데이터 수집 상태"를 본다.
 4. 휴대폰에서 접속해 "내 위치"와 홈 화면 설치가 되는지 본다.
 
 ## 여러 대로 늘릴 때
@@ -203,12 +203,12 @@ collector는 `ROLE=collector`, CPU 256 / 메모리 512, 포트·볼륨·상태 �
 | 세션 | DB 저장 | 그대로 쓸 수 있다 |
 | 수집기 | 1개 전제 | 1개를 유지한다 |
 
-## 첫 관리자 계정
+## 첫 운영자 계정
 
-`SEED_ON_START=false`로 운영하면 예시 계정이 없다. 가입 화면에서는 관리자 역할을 고를 수 없으므로, 일반 계정으로 가입한 뒤 DB에서 한 번 승격한다.
+`SEED_ON_START=false`로 운영하면 예시 계정이 없다. 가입 화면에서는 운영자 역할을 고를 수 없으므로, 일반 계정으로 가입한 뒤 DB에서 한 번 승격한다.
 
 ```sql
-UPDATE "User" SET role = 'ADMIN', status = 'ACTIVE' WHERE email = '관리자 이메일';
+UPDATE "User" SET role = 'ADMIN', status = 'ACTIVE' WHERE email = '운영자 이메일';
 ```
 
 ## 비용 감각 (서울 리전, 대략)

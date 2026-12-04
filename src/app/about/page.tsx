@@ -22,13 +22,13 @@ export default async function AboutPage() {
   const stamp = await getDataStamp();
   return (
     <>
-      <PageHeader title="서비스 안내" desc="서울의 밤에 비어 있는 자리와, 그 자리를 채울 청년 운영자를 데이터로 연결해요." />
+      <PageHeader title="서비스 안내" desc="서울의 밤에 비어 있는 자리와, 그 자리를 채울 청년 셀러를 데이터로 연결해요." />
       <PaminiSays expression="guide" size={84} className="mb-5">
         나는 야치야. 서울의 밤을 돌아다니면서 재미있는 자리를 찾아 주는 길잡이지!
       </PaminiSays>
 
       <Notice className="mb-6">
-        서울야경은 <strong className="text-ink-900">서울시 공식 서비스가 아니에요.</strong> 서울 열린데이터광장의 공공데이터를 활용해 만든 해커톤 시범 서비스예요. 화면에서 “예시 데이터” 표시가 붙은 거점·슬롯·운영자·지원서·리뷰는 시연을 위해 지어낸 내용이에요.
+        서울야경은 <strong className="text-ink-900">서울시 공식 서비스가 아니에요.</strong> 서울 열린데이터광장의 공공데이터를 활용해 만든 해커톤 시범 서비스예요. 화면에서 “예시 데이터” 표시가 붙은 거점·슬롯·셀러·지원서·리뷰는 시연을 위해 지어낸 내용이에요.
       </Notice>
 
       <p className="mb-8 rounded-xl bg-night-100 px-4 py-3.5 text-[15px] leading-relaxed text-ink-800">
@@ -101,9 +101,9 @@ export default async function AboutPage() {
         <div className="card grid gap-2 text-[15px] leading-relaxed text-ink-800">
           <p>자리마다 무료, 지원금, 이용료, 수익 배분 중 하나예요.</p>
           <p>
-            <strong className="text-ink-900">수익 배분</strong>은 고정 비용이 없어요. 매출이 생겼을 때만 그 일부를 내요. 예를 들어 매출의 {DEFAULT_PLACE_SHARE_PCT + PLATFORM_FEE_PCT}%라면 거점이 {DEFAULT_PLACE_SHARE_PCT}%, 플랫폼이 {PLATFORM_FEE_PCT}%를 받고 나머지는 운영자 몫이에요. 매출이 없으면 내지 않아요.
+            <strong className="text-ink-900">수익 배분</strong>은 고정 비용이 없어요. 매출이 생겼을 때만 그 일부를 내요. 예를 들어 매출의 {DEFAULT_PLACE_SHARE_PCT + PLATFORM_FEE_PCT}%라면 거점이 {DEFAULT_PLACE_SHARE_PCT}%, 플랫폼이 {PLATFORM_FEE_PCT}%를 받고 나머지는 셀러 몫이에요. 매출이 없으면 내지 않아요.
           </p>
-          <p className="text-[13px] text-ink-600">거점 몫은 거점 관리자가 자리마다 정하고(최대 {MAX_PLACE_SHARE_PCT}%), 플랫폼 수수료는 {PLATFORM_FEE_PCT}%로 같아요. 결제 연동 전이라 금액은 기록만 해요.</p>
+          <p className="text-[13px] text-ink-600">거점 몫은 호스트가 자리마다 정하고(최대 {MAX_PLACE_SHARE_PCT}%), 플랫폼 수수료는 {PLATFORM_FEE_PCT}%로 같아요. 결제 연동 전이라 금액은 기록만 해요.</p>
         </div>
       </section>
 
@@ -114,8 +114,8 @@ export default async function AboutPage() {
         <div className="grid gap-3">
           {[
             ['시민', '로그인 없이', ['오늘 밤·이번 주 콘텐츠를 지도와 목록으로 봐요', '혼잡도와 날씨를 함께 확인해요', '찜하고 링크를 공유해요'], '/', '오늘 밤 보기'],
-            ['운영자', '셀러·푸드트럭·강사·공연팀', ['프로필을 만들어요', '유형·날짜·지역·비용으로 자리를 찾아 지원해요', '확정 알림을 받고, 끝나면 리뷰를 남겨요'], '/slots', '자리 찾기'],
-            ['거점 관리자', '상인회·자치구 담당자', ['거점과 운영 규칙을 등록해요', '밤 시간대를 슬롯으로 올려요', '지원자를 비교해 확정하고 효과를 확인해요'], '/manage', '거점 관리'],
+            ['셀러', '마켓·팝업·푸드트럭·강사·공연팀', ['프로필을 만들어요', '유형·날짜·지역·비용으로 자리를 찾아 지원해요', '확정 알림을 받고, 끝나면 리뷰를 남겨요'], '/slots', '자리 찾기'],
+            ['호스트', '상인회·자치구 담당자', ['거점과 운영 규칙을 등록해요', '밤 시간대를 슬롯으로 올려요', '지원자를 비교해 확정하고 효과를 확인해요'], '/manage', '거점 관리'],
           ].map(([role, who, steps, href, cta]) => (
             <div key={role as string} className="card flex flex-col">
               <p className="text-lg font-bold text-accent">{role as string}</p>

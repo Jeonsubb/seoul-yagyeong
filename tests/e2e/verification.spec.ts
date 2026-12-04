@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// 서류 확인: 거점 관리자가 운영 근거 서류를 올리고, 플랫폼 관리자가 반려·승인한다.
-// 서류는 비공개라 올린 사람과 플랫폼 관리자만 볼 수 있다.
+// 서류 확인: 호스트가 운영 근거 서류를 올리고, 운영자가 반려·승인한다.
+// 서류는 비공개라 올린 사람과 운영자만 볼 수 있다.
 const PASSWORD = 'yagyeong1234';
 // 1×1 PNG
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -53,7 +53,7 @@ test('운영 근거 서류: 올리기, 반려, 다시 올리기, 승인', async 
   expect((await otherPage.request.get(fileHref!)).status()).toBe(404);
   await other.close();
 
-  // 플랫폼 관리자가 반려한다(사유 필수)
+  // 운영자가 반려한다(사유 필수)
   await login(page, 'admin@yagyeong.example');
   const item = page.getByRole('region', { name: /서류 확인 대기/ }).getByRole('listitem').filter({ hasText: note });
   await expect(item).toContainText('사당1동 먹자골목 · 운영 근거');
@@ -65,7 +65,7 @@ test('운영 근거 서류: 올리기, 반려, 다시 올리기, 승인', async 
   await item.getByRole('button', { name: '반려', exact: true }).click();
   await expect(page.getByRole('region', { name: /서류 확인 대기/ }).getByRole('listitem').filter({ hasText: note })).toHaveCount(0);
 
-  // 거점 관리자에게 반려 사유가 보이고, 다시 올릴 수 있다
+  // 호스트에게 반려 사유가 보이고, 다시 올릴 수 있다
   await login(page, 'manager@yagyeong.example');
   await page.goto(editUrl);
   await expect(card.getByText('반려', { exact: true })).toBeVisible();
@@ -85,7 +85,7 @@ test('운영 근거 서류: 올리기, 반려, 다시 올리기, 승인', async 
   await expect(page.getByText('운영 근거 서류가 확인됐어요').first()).toBeVisible();
 });
 
-test('음식 유형은 영업신고 서류가 확인된 운영자만 지원할 수 있다', async ({ page }) => {
+test('음식 유형은 영업신고 서류가 확인된 셀러만 지원할 수 있다', async ({ page }) => {
   await login(page, 'operator@yagyeong.example');
   await page.goto('/operator/profile');
   // 프로필 화면에서 사업자등록과 영업신고 서류를 낼 수 있다

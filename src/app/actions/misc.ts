@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { canAccessAdmin } from '@/lib/domain/permissions';
 import { limitOrMessage } from '@/lib/rate-limit';
+import { fileAbuseReport, markAllNotificationsRead } from '@/lib/services/accounts';
 import { notify } from '@/lib/services/notify';
 import { writeReview } from '@/lib/services/slots';
 import { abuseSchema, parseForm, reviewSchema, type ActionState } from '@/lib/validation';
@@ -38,18 +39,9 @@ export async function abuseAction(_prev: ActionState, fd: FormData): Promise<Act
     const parsed = parseForm(abuseSchema, fd);
     if (!parsed.ok) return parsed.state;
     const user = await getCurrentUser();
-    const { targetType, targetId } = parsed.data;
-    const exists =
-      targetType === 'SLOT'
-        ? await prisma.slot.count({ where: { id: targetId } })
-        : targetType === 'PLACE'
-          ? await prisma.place.count({ where: { id: targetId } })
-          : targetType === 'USER'
-            ? await prisma.user.count({ where: { id: targetId } })
-            : await prisma.review.count({ where: { id: targetId } });
-    if (!exists) return { ok: false, message: '신고 대상을 찾을 수 없어요.' };
-    await prisma.abuseReport.create({ data: { ...parsed.data, reporterId: user?.id ?? null } });
-    return { ok: true, message: '신고를 접수했어요. 관리자가 확인할게요.' };
+    // 대상이 없으면 서비스가 같은 문구로 알려 준다(run()이 메시지로 바꾼다).
+    await fileAbuseReport(parsed.data, user?.id ?? null);
+    return { ok: true, message: '신고를 접수했어요. 운영자가 확인할게요.' };
   });
 }
 
@@ -57,13 +49,13 @@ export async function markAllReadAction(_prev: ActionState, _fd: FormData): Prom
   return run(async () => {
     const user = await getCurrentUser();
     if (!user) return needLogin;
-    await prisma.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
+    await markAllNotificationsRead(user.id);
     revalidatePath('/notifications');
     return { ok: true };
   });
 }
 
-// ── 플랫폼 관리자 ──
+// ── 운영자 ──
 
 export async function setUserStatusAction(userId: string, status: 'ACTIVE' | 'SUSPENDED', _prev: ActionState, _fd: FormData): Promise<ActionState> {
   return run(async () => {
@@ -72,7 +64,7 @@ export async function setUserStatusAction(userId: string, status: 'ACTIVE' | 'SU
     if (userId === admin!.id) return { ok: false, message: '내 계정의 상태는 바꿀 수 없어요.' };
     const target = await prisma.user.findUnique({ where: { id: userId } });
     if (!target) return { ok: false, message: '계정을 찾을 수 없어요.' };
-    if (target.role === 'ADMIN') return { ok: false, message: '관리자 계정은 여기서 바꿀 수 없어요.' };
+    if (target.role === 'ADMIN') return { ok: false, message: '운영자 계정은 여기서 바꿀 수 없어요.' };
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: userId }, data: { status } });
       if (status === 'SUSPENDED') await tx.session.deleteMany({ where: { userId } });
@@ -80,7 +72,7 @@ export async function setUserStatusAction(userId: string, status: 'ACTIVE' | 'SU
         userId,
         type: status === 'ACTIVE' ? 'ACCOUNT_APPROVED' : 'ACCOUNT_SUSPENDED',
         title: status === 'ACTIVE' ? '계정이 승인됐어요' : '계정 이용이 정지됐어요',
-        body: status === 'ACTIVE' ? '이제 자리를 등록하고 슬롯을 올릴 수 있어요.' : '자세한 내용은 관리자에게 문의해 주세요.',
+        body: status === 'ACTIVE' ? '이제 자리를 등록하고 슬롯을 올릴 수 있어요.' : '자세한 내용은 운영자에게 문의해 주세요.',
         href: '/me',
       });
     });
@@ -112,7 +104,7 @@ export async function handleAbuseAction(reportId: string, status: 'RESOLVED' | '
   });
 }
 
-/** 확인용 서류의 승인·반려(플랫폼 관리자) */
+/** 확인용 서류의 승인·반려(운영자) */
 export async function reviewVerificationAction(id: string, decision: 'APPROVED' | 'REJECTED', _prev: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
     const user = await getCurrentUser();

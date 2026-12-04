@@ -13,7 +13,7 @@ interface Props {
 
 export function ProfileForm({ foodEnabled, gotoSlots, defaults }: Props) {
   return (
-    <ActionForm action={saveProfileAction} className="grid gap-4" aria-label="운영자 프로필">
+    <ActionForm action={saveProfileAction} className="grid gap-4" aria-label="셀러 프로필">
       {gotoSlots ? <input type="hidden" name="goto" value="slots" /> : null}
       <input type="hidden" name="__has_contentTypes" value="1" />
       <Field name="displayName" label="활동명" hint="시민 화면에 보여요." required>

@@ -9,7 +9,7 @@ function form(entries: [string, string][]): FormData {
 }
 
 describe('수익 배분', () => {
-  it('매출을 거점·플랫폼·운영자 몫으로 나눈다', () => {
+  it('매출을 거점·플랫폼·셀러 몫으로 나눈다', () => {
     expect(splitRevenue(100000, 7, 3)).toEqual({ sales: 100000, placeShare: 7000, platformFee: 3000, operatorNet: 90000 });
   });
 
@@ -17,7 +17,7 @@ describe('수익 배분', () => {
     expect(splitRevenue(0, 7, 3)).toEqual({ sales: 0, placeShare: 0, platformFee: 0, operatorNet: 0 });
   });
 
-  it('원 미만은 버리고, 버린 금액은 운영자 몫에 남는다', () => {
+  it('원 미만은 버리고, 버린 금액은 셀러 몫에 남는다', () => {
     const s = splitRevenue(12345, 7, 3);
     expect(s.placeShare).toBe(864); // 864.15
     expect(s.platformFee).toBe(370); // 370.35

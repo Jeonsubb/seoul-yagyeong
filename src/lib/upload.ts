@@ -29,7 +29,7 @@ export class UploadError extends Error {}
 
 export const UPLOAD_SUBDIR = 'places';
 export const MAX_PHOTOS_PER_PLACE = 6;
-/** 확인용 서류를 두는 곳. 공개 주소(/uploads)로는 읽을 수 없고, 올린 사람과 플랫폼 관리자만 인증된 경로로 본다. */
+/** 확인용 서류를 두는 곳. 공개 주소(/uploads)로는 읽을 수 없고, 올린 사람과 운영자만 인증된 경로로 본다. */
 export const DOCS_SUBDIR = 'docs';
 
 export function checkUpload(size: number, head: Uint8Array, maxBytes: number): ImageKind {

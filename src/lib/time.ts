@@ -183,16 +183,14 @@ export function kstDayDiff(from: Date, to: Date): number {
   return Math.round((b - a) / 86400000);
 }
 
-const relativeCache = new Map<IntlLocale, Intl.RelativeTimeFormat>();
 /** "Today" / "Tomorrow" / "Yesterday" · "今日" / "明日" / "昨日" */
+// 어제·오늘·내일의 표기. Intl.RelativeTimeFormat은 React Native(Hermes)에 없어서 표로 둔다(앱이 이 파일을 함께 쓴다).
+const RELATIVE_DAY: Record<IntlLocale, Record<-1 | 0 | 1, string>> = {
+  en: { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' },
+  ja: { [-1]: '昨日', 0: '今日', 1: '明日' },
+};
 function intlRelativeDay(locale: IntlLocale, diff: -1 | 0 | 1): string {
-  let f = relativeCache.get(locale);
-  if (!f) {
-    f = new Intl.RelativeTimeFormat(INTL_TAG[locale], { numeric: 'auto' });
-    relativeCache.set(locale, f);
-  }
-  const s = f.format(diff, 'day');
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return RELATIVE_DAY[locale][diff];
 }
 
 /** "오늘" / "내일" / "12.3 목" · en "Today" / "Tomorrow" / "Thu, 12/3" · ja "今日" / "明日" / "12/3(木)" */

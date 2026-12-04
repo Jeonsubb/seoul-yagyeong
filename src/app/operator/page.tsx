@@ -12,15 +12,13 @@ import { PaminiEmpty, PaminiSays } from '@/components/pamini/PaminiSays';
 import { RevenueSplitView } from '@/components/RevenueSplitView';
 import { PageHeader, SampleBadge, SlotStatusBadge, Stars } from '@/components/ui';
 import { requireRole } from '@/lib/auth/guard';
-import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL } from '@/lib/domain/content-types';
 import { feeLabel, shareDetail } from '@/lib/domain/fees';
-import { operatorSummaries } from '@/lib/services/outcomes';
-import { ratingSummary } from '@/lib/services/queries';
+import { loadOperatorHome } from '@/lib/services/operator';
 import { syncSlotStatuses } from '@/lib/services/slots';
 import { formatKstDate, formatKstRange } from '@/lib/time';
 
-export const metadata: Metadata = { title: '내 활동 (운영자)' };
+export const metadata: Metadata = { title: '내 활동 (셀러)' };
 
 const APP_STATUS: Record<string, { label: string; cls: string }> = {
   SUBMITTED: { label: '접수', cls: 'bg-lamp-300/60 text-lamp-700' },
@@ -32,25 +30,7 @@ const APP_STATUS: Record<string, { label: string; cls: string }> = {
 export default async function OperatorHome() {
   const user = await requireRole(['OPERATOR'], '/operator');
   await syncSlotStatuses().catch(() => undefined);
-  const [profile, apps, rating, received, summaries] = await Promise.all([
-    prisma.operatorProfile.findUnique({ where: { userId: user.id } }),
-    prisma.application.findMany({
-      where: { operatorId: user.id },
-      include: { slot: { include: { place: { select: { id: true, name: true, district: true } }, reviews: { where: { direction: 'OPERATOR_TO_PLACE' } }, settlement: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 60,
-    }),
-    ratingSummary(user.id, 'PLACE_TO_OPERATOR'),
-    prisma.review.findMany({ where: { targetId: user.id, direction: 'PLACE_TO_OPERATOR' }, orderBy: { createdAt: 'desc' }, take: 5, include: { slot: { include: { place: { select: { name: true } } } } } }),
-    // 거점 관리자가 심사 화면에서 보는 것과 같은 수치
-    operatorSummaries([user.id], user.isSample),
-  ]);
-  const mySummary = summaries.get(user.id)!;
-
-  const now = Date.now();
-  const upcoming = apps.filter((a) => a.status === 'ACCEPTED' && a.slot.status === 'CONFIRMED' && a.slot.endAt.getTime() > now).sort((a, b) => a.slot.startAt.getTime() - b.slot.startAt.getTime());
-  const pendingApps = apps.filter((a) => a.status === 'SUBMITTED' && (a.slot.status === 'RECRUITING' || a.slot.status === 'REVIEWING'));
-  const pastApps = apps.filter((a) => !pendingApps.includes(a));
+  const { profile, apps, rating, received, mySummary, upcoming, pendingApps, pastApps, toReport, toReview } = await loadOperatorHome(user);
   const appRow = (a: (typeof apps)[number]) => (
     <li key={a.id} className="card !py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -76,8 +56,6 @@ export default async function OperatorHome() {
       ) : null}
     </li>
   );
-  // 수익 배분 자리: 운영이 끝났고 아직 정산 전이면 매출을 신고한다
-  const toReport = apps.filter((a) => a.status === 'ACCEPTED' && a.slot.status === 'COMPLETED' && a.slot.feeType === 'REVENUE_SHARE');
   // 목록은 3건만 먼저 보여 주고 나머지는 접는다
   const upcomingRow = (a: (typeof apps)[number]) => (
               <li key={a.id} className="card !py-3">
@@ -94,7 +72,6 @@ export default async function OperatorHome() {
                 <p className="mt-0.5 text-xs text-ink-600">{feeLabel(a.slot.feeType, a.slot.amount, a.slot.sharePct)} · 운영 규칙 동의 기록됨</p>
               </li>
   );
-  const toReview = apps.filter((a) => a.status === 'ACCEPTED' && (a.slot.status === 'COMPLETED' || a.slot.status === 'SETTLED') && a.slot.reviews.length === 0);
 
   return (
     <>

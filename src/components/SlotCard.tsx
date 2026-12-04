@@ -26,7 +26,7 @@ export interface SlotCardData {
   applicantCount?: number;
 }
 
-/** 슬롯 요약 카드. href를 바꿔 운영자용(지원)과 관리자용(심사) 화면에서 함께 쓴다. */
+/** 슬롯 요약 카드. href를 바꿔 셀러용(지원)과 호스트용(심사) 화면에서 함께 쓴다. */
 export function SlotCard({ slot, href, showStatus = false }: { slot: SlotCardData; href: string; showStatus?: boolean }) {
   const recruiting = slot.status === 'RECRUITING';
   return (

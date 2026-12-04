@@ -1,6 +1,6 @@
 // 서버·클라이언트 어디서나 쓰는 표시용 컴포넌트.
 // 문구가 있는 컴포넌트는 t(화면 언어의 번역 함수)를 받을 수 있다. 시민 화면만 넘기고,
-// 넘기지 않으면 예전 그대로 한국어다(운영자·거점 관리자·관리자 화면).
+// 넘기지 않으면 예전 그대로 한국어다(셀러·호스트·운영자 화면).
 //   서버: translator(await getLocale())  ·  클라이언트: useT()
 import type { ReactNode } from 'react';
 import type { DataStampInfo } from '@/lib/services/queries';

@@ -11,12 +11,11 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { CONTENT_TYPE_LABEL, isContentTypeEnabled } from '@/lib/domain/content-types';
 import { feeLabel, shareDetail } from '@/lib/domain/fees';
-import { canApplyToSlot } from '@/lib/domain/permissions';
 import { getFlags } from '@/lib/flags';
 import { DAMAGE_TERMS_TEXT, DAMAGE_TERMS_VERSION, rulesText, syncSlotStatuses } from '@/lib/services/slots';
 import { formatKstDateTime, formatKstRange } from '@/lib/time';
 import { PLACE_CATEGORY_LABEL } from '@/lib/domain/place-categories';
-import { isVerified } from '@/lib/services/verifications';
+import { loadSlotForApply } from '@/lib/services/operator';
 
 type Params = Promise<{ id: string }>;
 
@@ -31,28 +30,11 @@ export default async function SlotDetailPage({ params }: { params: Params }) {
   const now = new Date();
   await syncSlotStatuses(now).catch(() => undefined);
   const flags = getFlags();
-  const slot = await prisma.slot.findUnique({ where: { id }, include: { place: true, _count: { select: { applications: true } } } });
-  if (!slot || slot.place.status !== 'PUBLISHED' || (slot.place.kind === 'PRIVATE_SPACE' && !flags.privateSpaces)) notFound();
-
   const user = await getCurrentUser();
-  const [mine, profile] = user
-    ? await Promise.all([
-        prisma.application.findUnique({ where: { slotId_operatorId: { slotId: id, operatorId: user.id } } }),
-        prisma.operatorProfile.findUnique({ where: { userId: user.id } }),
-      ])
-    : [null, null];
-  const allowed = slot.allowedTypes.filter((t) => isContentTypeEnabled(t, flags));
-  const perm = canApplyToSlot(
-    user,
-    { status: slot.status, applyDeadline: slot.applyDeadline, allowedTypes: slot.allowedTypes, placeOwnerId: slot.place.ownerId },
-    { contentType: allowed[0] ?? 'PERFORMANCE', alreadyApplied: !!mine, hasProfile: !!profile },
-    now,
-    flags,
-  );
-  const isSample = slot.isSample || slot.place.isSample;
+  const loaded = await loadSlotForApply(id, user, flags, now);
+  if (!loaded) notFound();
+  const { slot, mine, profile, allowed, perm, isSample, permitOk } = loaded;
 
-  // 거점의 운영 근거 서류가 플랫폼 관리자에게 확인됐는지
-  const permitOk = await isVerified('PLACE_PERMIT', slot.placeId);
   return (
     <>
       <PageHeader title={`${slot.place.name} · ${slot.title}`} back={{ href: '/slots', label: '자리 찾기' }} />
@@ -163,7 +145,7 @@ export default async function SlotDetailPage({ params }: { params: Params }) {
                 로그인
               </Link>
               <Link href="/signup" className="btn btn-secondary flex-1">
-                운영자로 가입
+                셀러로 가입
               </Link>
             </div>
           </div>

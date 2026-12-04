@@ -101,7 +101,7 @@ export const placeSchema = z
     daytimeBusiness: optionalText(200, '낮 영업 안내'),
     landlordConsent: checkbox,
     // 음식 유형을 열 수 있는 곳인지(조리 설비와 영업신고)
-    // 자리의 종류와, 이 자리에서 운영자를 받을 수 있는 근거
+    // 자리의 종류와, 이 자리에서 셀러를 받을 수 있는 근거
     category: z.enum(['NIGHT_MARKET', 'SHOPPING_STREET', 'PUBLIC_SPACE', 'CLOSED_SHOP'], '자리 종류를 골라 주세요.'),
     permitBasis: trimmed(2, 200, '운영 근거'),
     kitchenReady: checkbox,
@@ -235,16 +235,51 @@ export function formToObject(fd: FormData): Record<string, unknown> {
   return out;
 }
 
-export function parseForm<T extends z.ZodType>(
-  schema: T,
-  fd: FormData,
-): { ok: true; data: z.output<T> } | { ok: false; state: ActionState } {
-  const r = schema.safeParse(formToObject(fd));
+type Parsed<T extends z.ZodType> = { ok: true; data: z.output<T> } | { ok: false; state: ActionState };
+
+function parseObject<T extends z.ZodType>(schema: T, obj: Record<string, unknown>, messageOf: (message: string) => string = (m) => m): Parsed<T> {
+  const r = schema.safeParse(obj);
   if (r.success) return { ok: true, data: r.data };
   const fieldErrors: Record<string, string> = {};
   for (const issue of r.error.issues) {
     const key = String(issue.path[0] ?? '_');
-    if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+    if (!fieldErrors[key]) fieldErrors[key] = messageOf(issue.message);
   }
   return { ok: false, state: { ok: false, message: '입력한 내용을 다시 확인해 주세요.', fieldErrors } };
+}
+
+export function parseForm<T extends z.ZodType>(schema: T, fd: FormData): Parsed<T> {
+  return parseObject(schema, formToObject(fd));
+}
+
+/**
+ * JSON 본문 → 폼과 같은 모양의 객체. 스키마는 폼 값(문자열)을 기준으로 쓰여 있으므로 같은 규칙으로 맞춘다.
+ *  - 숫자와 불리언은 문자열로 바꾼다(폼에서 "7", "true"로 오는 것과 같다. false는 체크하지 않은 것과 같다)
+ *  - null은 키가 없는 것으로 본다(폼에서 비워 둔 것과 같다)
+ *  - 묶음 항목(allowedTypes 등)은 문자열 배열만 받는다
+ */
+export function jsonToObject(body: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return out;
+  for (const [key, v] of Object.entries(body as Record<string, unknown>)) {
+    if (key.startsWith('$') || v === null || v === undefined) continue;
+    if (MULTI_KEYS.has(key)) out[key] = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : v;
+    else if (typeof v === 'number' || typeof v === 'boolean') out[key] = String(v);
+    else out[key] = v;
+  }
+  return out;
+}
+
+/**
+ * 스키마에 한국어 문구를 따로 적지 않은 항목은 zod의 기본 영어 문구가 나온다.
+ * 폼은 항상 모든 칸을 보내서 드러나지 않지만 JSON에서는 키를 빠뜨릴 수 있으므로, 그런 문구는 일반적인 한국어 안내로 바꾼다.
+ */
+function koreanIssue(message: string): string {
+  if (/[가-힣]/.test(message)) return message;
+  return /received undefined$/.test(message) ? '필수 항목이에요.' : '값을 확인해 주세요.';
+}
+
+/** JSON API용: 폼과 같은 스키마로 JSON 본문을 검증한다. */
+export function parseJson<T extends z.ZodType>(schema: T, body: unknown): Parsed<T> {
+  return parseObject(schema, jsonToObject(body), koreanIssue);
 }

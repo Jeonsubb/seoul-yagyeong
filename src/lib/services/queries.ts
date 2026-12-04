@@ -86,6 +86,32 @@ export async function getPublicEvents(now = new Date()) {
 
 export type PublicEvent = Awaited<ReturnType<typeof getPublicEvents>>[number];
 
+/** 찜 목록용: 주어진 id 가운데 공개된 콘텐츠(확정·운영완료·정산완료)만. 끝난 일정도 포함한다. */
+export async function getPublicEventsByIds(ids: string[]): Promise<PublicEvent[]> {
+  if (ids.length === 0) return [];
+  return prisma.slot.findMany({
+    where: { id: { in: ids }, status: { in: ['CONFIRMED', 'COMPLETED', 'SETTLED'] }, place: { status: 'PUBLISHED' } },
+    include: {
+      place: { select: { id: true, name: true, district: true, address: true, lat: true, lng: true, hotspotCd: true, isSample: true, kind: true } },
+      applications: {
+        where: { status: 'ACCEPTED' },
+        take: 1,
+        include: { operator: { select: { id: true, name: true, operatorProfile: { select: { displayName: true } } } } },
+      },
+    },
+    orderBy: { startAt: 'asc' },
+  });
+}
+
+/** 주소로 받은 찜 id 목록을 거른다(형식이 맞는 것만, 최대 50개). */
+export function parseEventIds(raw: string | null): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^[a-z0-9]{10,40}$/.test(s))
+    .slice(0, 50);
+}
+
 export async function unreadNotificationCount(userId: string): Promise<number> {
   return prisma.notification.count({ where: { userId, readAt: null } });
 }

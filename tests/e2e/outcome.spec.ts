@@ -157,7 +157,7 @@ test('없는 방문 확인 주소는 찾을 수 없다고 나온다', async ({ p
   await expect(page.getByRole('button', { name: '다녀왔어요' })).toHaveCount(0);
 });
 
-test('관리자가 현장 기록을 남기면 성과 요약에 반영된다', async () => {
+test('호스트가 현장 기록을 남기면 성과 요약에 반영된다', async () => {
   await openSampleSlot(manager, /^(운영완료|정산완료)/);
   await expect(manager.getByRole('heading', { name: /이 밤의 성과/ })).toBeVisible();
   const form = manager.getByRole('form', { name: '현장 기록' });
@@ -183,7 +183,7 @@ test('관리자가 현장 기록을 남기면 성과 요약에 반영된다', as
   await expect(manager.getByText('확인 필요')).toHaveCount(0);
 });
 
-test('운영자는 자기 성과를 보고, 남의 슬롯 관리 화면에는 들어갈 수 없다', async () => {
+test('셀러는 자기 성과를 보고, 남의 슬롯 관리 화면에는 들어갈 수 없다', async () => {
   await operator.goto('/operator');
   await expect(operator.getByRole('heading', { name: /내 성과/ })).toBeVisible();
   await operator.goto(new URL(manager.url()).pathname);

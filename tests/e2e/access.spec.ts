@@ -9,7 +9,7 @@ test('로그인하지 않으면 역할 화면에서 로그인으로 보낸다', 
   }
 });
 
-test('운영자는 거점 관리·플랫폼 관리 화면에 들어갈 수 없다', async ({ page }) => {
+test('셀러는 거점 관리·플랫폼 운영 화면에 들어갈 수 없다', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('이메일').fill('operator2@yagyeong.example');
   await page.getByLabel('비밀번호').fill(PASSWORD);

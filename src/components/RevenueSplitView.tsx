@@ -1,4 +1,4 @@
-// 수익 배분 내역: 신고 매출과 거점·플랫폼·운영자 몫. 정산 기록에 남은 값(신고 시점의 비율)을 그대로 보여 준다.
+// 수익 배분 내역: 신고 매출과 거점·플랫폼·셀러 몫. 정산 기록에 남은 값(신고 시점의 비율)을 그대로 보여 준다.
 import { won } from '@/components/ui';
 
 interface Props {
@@ -16,7 +16,7 @@ export function RevenueSplitView({ salesAmount, placeSharePct, platformFeePct, p
     ['신고 매출', salesAmount, false],
     [`거점 몫 (${placeSharePct}%)`, placeShareAmount, viewer === 'manager'],
     [`플랫폼 수수료 (${platformFeePct}%)`, platformFeeAmount, false],
-    ['운영자 몫', salesAmount - placeShareAmount - platformFeeAmount, viewer === 'operator'],
+    ['셀러 몫', salesAmount - placeShareAmount - platformFeeAmount, viewer === 'operator'],
   ];
   return (
     <dl className="well grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 p-3.5 text-sm">

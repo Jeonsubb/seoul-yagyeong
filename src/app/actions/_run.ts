@@ -8,7 +8,8 @@ export async function run(fn: () => Promise<ActionState>, fallbackMessage = '처
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof ServiceError || e instanceof UploadError) return { ok: false, message: e.message };
+    if (e instanceof ServiceError) return { ok: false, message: e.message, ...(e.fieldErrors ? { fieldErrors: e.fieldErrors } : {}) };
+    if (e instanceof UploadError) return { ok: false, message: e.message };
     // redirect()·notFound()가 던지는 내부 신호는 그대로 다시 던진다.
     if (e && typeof e === 'object' && 'digest' in e && typeof (e as { digest: unknown }).digest === 'string' && String((e as { digest: string }).digest).startsWith('NEXT_')) {
       throw e;

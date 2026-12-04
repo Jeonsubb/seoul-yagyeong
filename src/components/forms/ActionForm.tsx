@@ -26,7 +26,7 @@ export function Celebrate({ kind, goto, onClose }: { kind: NonNullable<ActionSta
   const router = useRouter();
   const btn = useRef<HTMLButtonElement>(null);
   const t = useT();
-  // 시민이 보는 방문 확인만 화면 언어를 따른다. 나머지(운영자·거점 관리자 화면)는 한국어 전용이다.
+  // 시민이 보는 방문 확인만 화면 언어를 따른다. 나머지(셀러·호스트 화면)는 한국어 전용이다.
   const citizen = kind === 'checkedIn';
   const text = citizen ? { title: t('celebrate.checkedIn.title'), body: t('celebrate.checkedIn.body') } : CELEBRATE_TEXT[kind];
   useEffect(() => {

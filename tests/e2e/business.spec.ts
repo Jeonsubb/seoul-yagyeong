@@ -32,7 +32,7 @@ test('조리 설비가 있는 거점에서는 음식 유형과 수익 배분으�
   await page.getByRole('checkbox', { name: /음식/ }).check();
   await page.getByRole('radio', { name: '수익 배분' }).check();
   await page.getByLabel('거점이 받는 비율(%)').fill('10');
-  await expect(page.getByText('운영자는 매출의 13%를 내요')).toBeVisible();
+  await expect(page.getByText('셀러는 매출의 13%를 내요')).toBeVisible();
   // 상한을 넘는 비율은 서버가 거부한다
   await page.getByLabel('거점이 받는 비율(%)').fill('45');
   await page.getByRole('button', { name: '슬롯 올리기' }).click();
@@ -46,7 +46,7 @@ test('조리 설비가 있는 거점에서는 음식 유형과 수익 배분으�
   await expect(page.getByText('수익 배분 13%')).toBeVisible();
   await expect(page.getByText(/음식/).first()).toBeVisible();
 
-  // 운영자에게는 고정 비용이 없다는 설명이 보인다
+  // 셀러에게는 고정 비용이 없다는 설명이 보인다
   await page.goto(new URL(page.url()).pathname.replace('/manage', ''));
   await expect(page.getByText('매출의 13% (거점 10% + 플랫폼 3%)')).toBeVisible();
   await expect(page.getByText('매출이 없으면 내지 않아요')).toBeVisible();
@@ -67,7 +67,7 @@ test('조리 설비가 없는 거점에서는 음식 유형을 고를 수 없다
   await expect(page.getByText('서류 확인 필요')).toBeVisible();
 });
 
-test('운영자가 매출을 신고하면 거점·플랫폼·운영자 몫이 계산된다', async ({ page }) => {
+test('셀러가 매출을 신고하면 거점·플랫폼·셀러 몫이 계산된다', async ({ page }) => {
   // 수익 배분 예시 슬롯을 운영한 예시 계정을 찾는다(시드의 배정에 따라 달라진다)
   let found = false;
   for (const email of ['operator@yagyeong.example', 'operator2@yagyeong.example', 'operator3@yagyeong.example', 'operator4@yagyeong.example']) {
@@ -97,7 +97,7 @@ test('운영자가 매출을 신고하면 거점·플랫폼·운영자 몫이 �
   await expect(card.getByText('180,000원')).toBeVisible();
 });
 
-test('플랫폼 관리자는 플랫폼 수익을 실제와 예시로 나눠 본다', async ({ page }) => {
+test('운영자는 플랫폼 수익을 실제와 예시로 나눠 본다', async ({ page }) => {
   await login(page, 'admin@yagyeong.example');
   const rev = page.getByRole('region', { name: '플랫폼 수익' });
   await expect(rev).toBeVisible();

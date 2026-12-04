@@ -4,7 +4,7 @@
 export type SlotStatusKey = 'RECRUITING' | 'REVIEWING' | 'CONFIRMED' | 'COMPLETED' | 'SETTLED' | 'CANCELLED';
 
 export type SlotEvent =
-  | 'CLOSE_RECRUITING' // 모집 마감 (관리자 또는 마감일 경과)
+  | 'CLOSE_RECRUITING' // 모집 마감 (호스트 또는 마감일 경과)
   | 'REOPEN' // 다시 모집
   | 'CONFIRM' // 지원자 1명 수락
   | 'COMPLETE' // 운영 종료

@@ -40,8 +40,8 @@ export function DemoLogin({ accounts, password }: { accounts: { label: string; e
 }
 
 const ROLES = [
-  { key: 'OPERATOR', label: '운영자', desc: '공연·클래스·전시·판매·체험을 열어요.' },
-  { key: 'VENUE_MANAGER', label: '거점 관리자', desc: '상인회·자치구 담당자. 승인 후 이용해요.' },
+  { key: 'OPERATOR', label: '셀러', desc: '공연·클래스·전시·판매·체험을 열어요.' },
+  { key: 'VENUE_MANAGER', label: '호스트', desc: '상인회·자치구 담당자. 승인 후 이용해요.' },
   { key: 'SPACE_PROVIDER', label: '공간 제공자', desc: '가게의 밤 시간을 내어 줘요.' },
 ] as const;
 

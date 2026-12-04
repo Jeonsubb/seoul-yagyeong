@@ -6,7 +6,7 @@ export type FeeTypeKey = 'FREE' | 'FEE' | 'SUBSIDY' | 'REVENUE_SHARE';
 
 /** 플랫폼 수수료(매출의 %). 수익 배분 슬롯에만 붙는다. */
 export const PLATFORM_FEE_PCT = 3;
-/** 거점이 정할 수 있는 몫의 상한(%). 운영자에게 과도한 비율을 요구하지 못하게 한다. */
+/** 거점이 정할 수 있는 몫의 상한(%). 셀러에게 과도한 비율을 요구하지 못하게 한다. */
 export const MAX_PLACE_SHARE_PCT = 30;
 export const DEFAULT_PLACE_SHARE_PCT = 7;
 
@@ -16,13 +16,13 @@ export interface RevenueSplit {
   placeShare: number;
   /** 플랫폼 수수료(원) */
   platformFee: number;
-  /** 운영자에게 남는 금액(원) */
+  /** 셀러에게 남는 금액(원) */
   operatorNet: number;
 }
 
 /**
  * 매출을 나눈다. 기준은 이익이 아니라 매출이다(비용은 확인할 방법이 없어서다).
- * 원 미만은 버리고, 버린 금액은 운영자 몫에 남는다. 매출이 0이면 아무도 받지 않는다.
+ * 원 미만은 버리고, 버린 금액은 셀러 몫에 남는다. 매출이 0이면 아무도 받지 않는다.
  */
 export function splitRevenue(sales: number, placePct: number, platformPct: number = PLATFORM_FEE_PCT): RevenueSplit {
   const s = Math.max(0, Math.floor(sales));

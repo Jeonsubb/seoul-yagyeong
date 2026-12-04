@@ -1,19 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { Prisma } from '@prisma/client';
 import { Onboarding } from '@/components/Onboarding';
 import { PaminiEmpty } from '@/components/pamini/PaminiSays';
 import { SlotCard } from '@/components/SlotCard';
 import { PageHeader } from '@/components/ui';
 import { getCurrentUser } from '@/lib/auth/session';
-import { prisma } from '@/lib/db';
-import { DISTRICTS, isDistrict } from '@/lib/districts';
-import { CONTENT_TYPES, isContentTypeEnabled, isContentTypeKey } from '@/lib/domain/content-types';
+import { DISTRICTS } from '@/lib/districts';
+import { CONTENT_TYPES, isContentTypeEnabled } from '@/lib/domain/content-types';
 import { getFlags } from '@/lib/flags';
+import { searchRecruitingSlots } from '@/lib/services/operator';
 import { syncSlotStatuses } from '@/lib/services/slots';
-import { addDaysKst, fromKst, kstDateStr, dayOptions } from '@/lib/time';
+import { kstDateStr, dayOptions } from '@/lib/time';
 import { TypeIcon } from '@/components/TypeIcon';
-import { PLACE_CATEGORIES, PLACE_CATEGORY_LABEL, type PlaceCategoryKey } from '@/lib/domain/place-categories';
+import { PLACE_CATEGORIES, PLACE_CATEGORY_LABEL } from '@/lib/domain/place-categories';
 
 export const metadata: Metadata = { title: '자리 찾기', description: '모집 중인 야간 슬롯을 유형·날짜·지역·비용으로 찾아 지원하세요.' };
 
@@ -26,28 +25,11 @@ export default async function SlotsPage({ searchParams }: { searchParams: SP }) 
   await syncSlotStatuses(now).catch(() => undefined);
   const user = await getCurrentUser();
 
-  const type = isContentTypeKey(sp.type) && isContentTypeEnabled(sp.type, flags) ? sp.type : '';
-  const gu = isDistrict(sp.gu) ? sp.gu : '';
-  const fee = sp.fee === 'FREE' || sp.fee === 'SUBSIDY' || sp.fee === 'FEE' || sp.fee === 'REVENUE_SHARE' ? sp.fee : '';
-  const cat = PLACE_CATEGORIES.some((c) => c.key === sp.cat) ? (sp.cat as PlaceCategoryKey) : '';
+  const {
+    filters: { type, gu, fee, cat, from, to },
+    slots,
+  } = await searchRecruitingSlots(sp, flags, now);
   const today = kstDateStr(now);
-  const from = sp.from && fromKst(sp.from) ? sp.from : '';
-  const to = sp.to && fromKst(sp.to) ? sp.to : '';
-
-  const where: Prisma.SlotWhereInput = {
-    status: 'RECRUITING',
-    applyDeadline: { gt: now },
-    place: { status: 'PUBLISHED', ...(flags.privateSpaces ? {} : { kind: 'HUB' }), ...(gu ? { district: gu } : {}), ...(cat ? { category: cat } : {}) },
-    ...(type ? { allowedTypes: { has: type } } : {}),
-    ...(fee ? { feeType: fee } : {}),
-    startAt: { gte: from ? fromKst(from)! : now, ...(to ? { lt: fromKst(addDaysKst(to, 1))! } : {}) },
-  };
-  const slots = await prisma.slot.findMany({
-    where,
-    include: { place: { select: { name: true, district: true, isSample: true, category: true } }, _count: { select: { applications: true } } },
-    orderBy: { startAt: 'asc' },
-    take: 60,
-  });
   const filtered = !!(type || gu || fee || from || to || cat);
   const moreFiltered = !!(gu || fee || from || to || cat);
   const FEE_LABEL = { SUBSIDY: '지원금', FREE: '무료', FEE: '이용료', REVENUE_SHARE: '수익 배분' } as const;
