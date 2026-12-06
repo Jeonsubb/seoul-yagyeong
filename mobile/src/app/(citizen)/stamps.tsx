@@ -5,7 +5,7 @@ import { DISTRICTS } from '@shared/districts';
 import { litDistricts, nightsOf, nightStreak, tonightTrail, TRAIL_GOAL, trailLevel, walkMinutes } from '@shared/domain/trail';
 import { haversineM } from '@shared/geo';
 import { formatKstDate, fromKst, kstTimeStr, nightDayStr } from '@shared/time';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Divider, Icon, NightArt, SampleBadge, Screen, Text, type YachiExpression, Day, NIGHT, useNight, useNightTheme } from '@/components';
@@ -17,7 +17,7 @@ import { MeterRow, MovingYachi, SectionTitle, useNow, type YachiMotionKind } fro
 import { useLocale, useT, type AppMessageKey, type AppTranslate } from '@/i18n';
 import { relativeDay } from '@/lib/dates';
 import { openDirections } from '@/lib/maps';
-import { useStamps } from '@/stores';
+import { useCoupons, useStamps } from '@/stores';
 import { colors, radius, shadow, tint } from '@/theme';
 
 /** 야치의 말을 첫 문장(크게)과 나머지(작게)로 나눈다. "두 곳째야! 한 곳만 더…" → ["두 곳째야!", "한 곳만 더…"] */
@@ -198,8 +198,46 @@ function NextList({ next, stamped, now }: { next: TrailNext; stamped: Set<string
   );
 }
 
+/** 내 쿠폰: 아직 쓸 수 있는 쿠폰과 오늘 밤에 쓴 쿠폰. 기한이 지난 것은 보이지 않는다 */
+function MyCoupons({ now }: { now: Date }) {
+  const t = useT();
+  const router = useRouter();
+  const night = useNight();
+  const coupons = useCoupons().filter((c) => Date.parse(c.expiresAt) > now.getTime());
+  if (coupons.length === 0) return null;
+  return (
+    <View style={styles.section}>
+      <SectionTitle>{t('m.coupon.mine')}</SectionTitle>
+      <View style={styles.coupons}>
+        {coupons.map((c) => (
+          <Pressable
+            key={c.code}
+            accessibilityRole="link"
+            accessibilityLabel={`${c.shopName}, ${c.benefit}, ${t(c.redeemed ? 'm.coupon.state.REDEEMED' : 'm.coupon.state.ACTIVE')}`}
+            onPress={() => router.push(`/coupons/${c.code}` as Href)}
+            style={({ pressed }) => [styles.coupon, night && styles.couponNight, c.redeemed && styles.couponUsed, pressed && styles.pressed]}
+          >
+            <View style={styles.couponText}>
+              <Text variant="body" weight="bold" numberOfLines={1}>
+                {c.shopName}
+              </Text>
+              <Text variant="label" color="ink600" numberOfLines={1}>
+                {c.benefit}
+              </Text>
+            </View>
+            <Text variant="caption" weight="bold" color={c.redeemed ? 'ink500' : 'night700'} tabular>
+              {c.redeemed ? t('m.coupon.state.REDEEMED') : t('m.coupon.until', { time: kstTimeStr(new Date(c.expiresAt)) })}
+            </Text>
+            <Icon name="chevron" size={14} color="ink500" />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function StampsScreen() {
-  const params = useLocalSearchParams<{ from?: string; checked?: string }>();
+  const params = useLocalSearchParams<{ from?: string; checked?: string; coupon?: string }>();
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -241,6 +279,14 @@ export default function StampsScreen() {
         title={say[0]}
         sub={last ? `${last.title} · ${last.placeName}` : ''}
         streak={nightStreak(stamps, now)}
+        onCoupon={
+          params.coupon
+            ? () => {
+                setMomentSeen(momentKey);
+                router.push(`/coupons/pick/${params.coupon}` as Href);
+              }
+            : null
+        }
         next={
           nextUp
             ? {
@@ -300,6 +346,8 @@ export default function StampsScreen() {
       ) : (
         <Button variant="secondary" title={t('stamps.seeTonight')} onPress={() => router.navigate('/(citizen)')} style={styles.seeTonight} />
       )}
+
+      <MyCoupons now={now} />
 
       {next.data ? <NearOutside lat={next.data.from.lat} lng={next.data.from.lng} /> : last ? <NearOutside lat={last.lat} lng={last.lng} /> : null}
 
@@ -457,6 +505,11 @@ const styles = StyleSheet.create({
   scan: { marginTop: 12 },
   seeTonight: { marginTop: 8 },
   section: { marginTop: 28 },
+  coupons: { gap: 8, marginTop: 10 },
+  coupon: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.lg, backgroundColor: tint(0.05), paddingHorizontal: 14, paddingVertical: 11 },
+  couponNight: { backgroundColor: NIGHT.fill },
+  couponUsed: { opacity: 0.6 },
+  couponText: { flex: 1, minWidth: 0 },
   nearDesc: { marginTop: -4, marginBottom: 4 },
   list: { gap: 8 },
   note: { marginTop: 6 },

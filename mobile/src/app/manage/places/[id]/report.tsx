@@ -59,6 +59,7 @@ function ReportBody({ data, onDemo }: { data: ReportData; onDemo: (demo: boolean
     nightly.map((d) => ({ label: `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8, 10))}(${DOW[d.dow] ?? ''})`, value: pick(d), primary: d.operated }));
   const legend: [string, string] = ['콘텐츠 운영일', '비운영일'];
   const q = data.quarterly;
+  const living = data.livingPop && data.livingPop.nightly.length > 0 ? data.livingPop : null;
 
   return (
     <View style={styles.body}>
@@ -137,6 +138,39 @@ function ReportBody({ data, onDemo }: { data: ReportData; onDemo: (demo: boolean
           ) : null}
         </>
       )}
+
+      {/* 서울 생활인구(행정동별): 실시간 장소가 없는 거점도 운영일과 비운영일을 비교할 수 있다 */}
+      {living ? (
+        <View>
+          <SectionTitle
+            first
+            title="생활인구로 본 운영일과 비운영일"
+            accessory={living.source === 'SAMPLE' ? <SampleBadge label="샘플" /> : undefined}
+            note={`${living.dong.gu} ${living.dong.name} · 운영일 ${living.comparison.op.days}일 · 비운영일 ${living.comparison.nonOp.days}일`}
+          />
+          {!living.enough ? <Notice style={styles.livingNote}>{`운영일과 비운영일이 각각 ${data.minDaysForClaim}일 이상 쌓이면 의미 있는 비교가 돼요.`}</Notice> : null}
+          <StatGrid>
+            <StatTile wide label="야간 평균 생활인구 (운영일)" value={`${numOrDash(living.comparison.op.avgPop)}명`} sub={`비운영일 ${numOrDash(living.comparison.nonOp.avgPop)}명 대비 ${signedPct(living.comparison.diffPct.pop)}`} />
+            <StatTile wide label="20~30대 비중 (운영일)" value={living.share2030.op == null ? '–' : `${living.share2030.op}%`} sub={`비운영일 ${living.share2030.nonOp == null ? '–' : `${living.share2030.nonOp}%`}`} />
+          </StatGrid>
+          {living.comparison.sameDowPopDiffPct != null ? (
+            <Text variant="caption" color="ink600" style={styles.caption}>
+              같은 요일끼리만 비교하면 {signedPct(living.comparison.sameDowPopDiffPct)} ({living.comparison.sameDowPairs}일 기준).
+            </Text>
+          ) : null}
+          <View style={styles.livingChart}>
+            <BarChart
+              title="날짜별 야간 평균 생활인구"
+              unit="명"
+              legend={legend}
+              data={living.nightly.map((d) => ({ label: `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8, 10))}(${DOW[d.dow] ?? ''})`, value: d.avgPop, primary: d.operated }))}
+            />
+          </View>
+          <Text variant="caption" color="ink600" style={styles.caption}>
+            행정동 단위, 17~24시{living.lastDate ? ` · ${living.lastDate.slice(5).replace('-', '.')}까지` : ''} · 출처: 서울특별시·KT, 서울시 통신데이터
+          </Text>
+        </View>
+      ) : null}
 
       <View>
         <SectionTitle first title="콘텐츠 운영 기록" count={`${data.runs.length}회`} />
@@ -272,6 +306,8 @@ const styles = StyleSheet.create({
   noticeBody: { marginTop: 4 },
   noticeButton: { marginTop: 12 },
   caption: { marginTop: 8 },
+  livingNote: { marginBottom: 10 },
+  livingChart: { marginTop: 12 },
   caveats: { gap: 4, marginTop: -8 },
   caveat: { flexDirection: 'row', gap: 6 },
   caveatText: { flex: 1 },

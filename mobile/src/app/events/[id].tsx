@@ -15,6 +15,7 @@ import { FavoriteButton } from '@/features/citizen/EventCard';
 import { MapBox } from '@/features/citizen/MapBox';
 import { ReportSheet } from '@/features/citizen/ReportSheet';
 import { Collapsible, DataStampLine, ErrorNote, LiveLine, Loading, Stars, useNow } from '@/features/citizen/ui';
+import { ShopList } from '@/features/citizen/Shops';
 import { WeatherAlertBanner } from '@/features/safety/WeatherAlert';
 import { useLocale, useT } from '@/i18n';
 import { durationText } from '@/lib/dates';
@@ -224,6 +225,9 @@ export default function EventScreen() {
 
       {/* 운영 시간에 비·눈·한파 예보가 있으면 우천 계획과 함께 알린다 */}
       {e.weatherAlert && !e.ended ? <WeatherAlertBanner alert={e.weatherAlert} rainPlan={e.rainPlan} style={styles.alert} /> : null}
+
+      {/* 근처 가게: 도장을 쿠폰으로 바꿔 쓸 수 있는 참여 상점 */}
+      <ShopList shops={e.shops} />
 
       {/* 소개·위치·이용 안내는 접어 둔다(화면에 글을 늘어놓지 않는다) */}
       <View style={styles.more}>

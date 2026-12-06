@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Onboarding } from '@/components/Onboarding';
 import { StampEntry } from '@/components/stamps/StampBoard';
 import { NightTimeline } from '@/components/NightTimeline';
+import { CourseSection } from '@/components/CourseSection';
 import { OutsideSection } from '@/components/OutsideSection';
 import { Skyline } from '@/components/seoul/Skyline';
 import { TonightView } from '@/components/TonightView';
@@ -11,6 +12,7 @@ import { getLocale, translator } from '@/lib/i18n';
 import { homeHeadline, splitMark, weatherText } from '@/lib/i18n/labels';
 import { paminiSvg } from '@/components/pamini/svg';
 import { markRecommended, toEventItem } from '@/lib/services/events';
+import { outsideFeed } from '@/lib/services/outside';
 import { getDataStamp, getPublicEvents, latestSnapshots } from '@/lib/services/queries';
 import { syncSlotStatuses } from '@/lib/services/slots';
 import { formatWeekday, kstTimeStr } from '@/lib/time';
@@ -21,7 +23,7 @@ export default async function HomePage() {
   const t = translator(locale);
   // 수집기가 꺼져 있어도 끝난 일정이 "진행 중"으로 남지 않게 여기서도 상태를 맞춘다.
   await syncSlotStatuses(now).catch(() => undefined);
-  const [slots, stamp] = await Promise.all([getPublicEvents(now), getDataStamp()]);
+  const [slots, stamp, outside] = await Promise.all([getPublicEvents(now), getDataStamp(), outsideFeed(now)]);
   const live = await latestSnapshots(slots.map((s) => s.place.hotspotCd ?? ''), now);
   const events = markRecommended(slots.map((s) => toEventItem(s, now, live, locale)), locale);
 
@@ -61,6 +63,9 @@ export default async function HomePage() {
       </section>
 
       <TonightView events={events} />
+
+      {/* 걸어서 이을 수 있는 자리를 묶은 코스(앱과 같은 규칙) */}
+      <CourseSection events={events} outsideEvents={outside.events} t={t} />
 
       {/* 웹에는 도장판 탭이 없어서 입구를 여기에 둔다 */}
       <StampEntry />

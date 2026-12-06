@@ -154,6 +154,7 @@ model Place {
   photos     PlacePhoto[]
   slots      Slot[]
   agreements Agreement[]
+  shops      PartnerShop[]
 
   @@index([ownerId])
   @@index([district])
@@ -242,6 +243,7 @@ model Slot {
   settlement   Settlement?
   checkins     Checkin[]
   outcome      SlotOutcome?
+  coupons      Coupon[]
 
   @@index([placeId])
   @@index([status, startAt])
@@ -651,6 +653,7 @@ enum CollectorJob {
   SCORE
   SAMPLE_LOAD
   OUTSIDE // 서울의 다른 밤(문화행사·야경명소)
+  LIVING_POP // 서울 생활인구(행정동별, 야간 시간대)
 }
 
 enum RunStatus {
@@ -710,6 +713,71 @@ model OutsideSpot {
 }
 
 // 데이터 기준 시각·출처 등 메타 정보 (key-value)
+// ── 골목 상점 쿠폰: 밤 도장을 근처 참여 상점의 쿠폰으로 바꿔 쓴다 ──
+
+enum ShopCategory {
+  FOOD // 음식점
+  CAFE // 카페·디저트
+  BAR // 주점
+  GOODS // 소품·잡화
+  ETC // 기타
+}
+
+// 거점의 참여 상점: 상인회(호스트)가 등록한 기존 골목 가게와 쿠폰 혜택
+model PartnerShop {
+  id       String       @id @default(cuid())
+  placeId  String
+  place    Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  name     String
+  category ShopCategory @default(FOOD)
+  benefit  String // 쿠폰 혜택(예: "아메리카노 1,000원 할인")
+  address  String? // 가게 위치 안내
+  pin      String // 사용 확인 번호 4자리. 가게 직원이 손님 화면에 입력한다
+  active   Boolean      @default(true)
+  isSample Boolean      @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  coupons Coupon[]
+
+  @@index([placeId])
+}
+
+// 방문 확인 한 번에 쿠폰 한 장. 그 밤이 끝날 때까지(다음 날 6시) 쓸 수 있다.
+model Coupon {
+  id         String      @id @default(cuid())
+  code       String      @unique // 화면에 보이는 짧은 코드
+  shopId     String
+  shop       PartnerShop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  slotId     String
+  slot       Slot        @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  deviceHash String // 방문 확인과 같은 기기 구분값(슬롯마다 다르다)
+  benefit    String // 발급 시점의 혜택 문구
+  issuedAt   DateTime    @default(now())
+  expiresAt  DateTime
+  redeemedAt DateTime?
+  isSample   Boolean     @default(false)
+
+  @@unique([slotId, deviceHash])
+  @@index([shopId])
+}
+
+// 서울 생활인구(OA-23016, 행정동별·시간대별. 서울특별시·KT). 야간(17~24시) 시간대만 받아 둔다.
+// 효과 리포트가 운영일과 비운영일의 같은 시간대 인구를 비교하는 데 쓴다.
+model LivingPop {
+  id      String @id @default(cuid())
+  dongCd  String // 행정동 코드 8자리(상권분석서비스의 행정동 코드와 같다)
+  date    String // 한국 시각 날짜 YYYY-MM-DD
+  hour    Int // 0~23
+  pop     Float // 생활인구 합계
+  pop2030 Float // 20~39세 합계
+
+  @@unique([dongCd, date, hour])
+  @@index([dongCd, date])
+  @@index([date])
+}
+
 model DataMeta {
   key       String   @id
   value     Json

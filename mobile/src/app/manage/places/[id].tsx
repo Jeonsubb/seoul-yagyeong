@@ -9,6 +9,7 @@ import { SLOT_STATUS_LABEL, type SlotStatusKey } from '@shared/domain/slot-statu
 import { Button, Card, Notice, SampleBadge, Screen, Text, YachiNote } from '@/components';
 import { placeQuery, type SlotWithCount } from '@/features/manage/api';
 import { SlotRow } from '@/features/manage/SlotRow';
+import { PartnerShops } from '@/features/manage/Shops';
 import { ErrorBlock, LoadingBlock, ManageGate, SectionTitle } from '@/features/manage/ui';
 import { colors } from '@/theme';
 
@@ -75,6 +76,8 @@ function PlaceDetail() {
               <Button small variant="secondary" title="정보·서류" onPress={() => router.push({ pathname: '/manage/places/[id]/edit', params: { id } })} style={styles.half} />
             </View>
           </View>
+
+          <PartnerShops placeId={id} shops={data.shops} />
 
           {groups.length === 0 ? (
             <Card style={styles.empty}>

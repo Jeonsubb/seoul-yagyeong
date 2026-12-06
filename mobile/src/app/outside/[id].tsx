@@ -12,6 +12,7 @@ import { isApiError } from '@/api/client';
 import { useAppRole, useGoHome } from '@/auth/roles';
 import { Button, Card, Chip, Icon, NightArt, SampleBadge, Screen, Text, YachiNote, type IconName, Day, NIGHT, useNightTheme } from '@/components';
 import { useOutsideItem } from '@/features/citizen/api';
+import { EndAlertButton } from '@/features/citizen/EndAlertButton';
 import { MapBox } from '@/features/citizen/MapBox';
 import { outsideArt } from '@/features/citizen/outside';
 import { Collapsible, ErrorNote, Loading } from '@/features/citizen/ui';
@@ -154,6 +155,9 @@ export default function OutsideScreen() {
         {o.feeText ? <InfoRow icon="won" label={t('m.outside.fee')}>{o.feeText}</InfoRow> : null}
         {o.transit ? <InfoRow icon="map" label={t('m.outside.transit')}>{o.transit}</InfoRow> : null}
       </View>
+
+      {/* 행사가 끝나는 시각에 근처 골목의 열린 자리를 알려 준다(오늘 열리는 문화행사에만 보인다) */}
+      <EndAlertButton item={o} />
 
       <View style={styles.more}>
         <Collapsible title={t('m.event.more')}>

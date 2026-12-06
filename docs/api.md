@@ -391,6 +391,8 @@ Authorization: Bearer {token}
   "status": "CONFIRMED", "bucket": "NOW", "ended": false,
   "rainPlan": "PROCEED",                          // 비·눈이 올 때의 계획(슬롯 조건과 같은 값). 정하지 않았으면 null
   "weatherAlert": null,                           // 운영 시간에 비·눈·한파 예보가 있으면 "날씨 경고"
+  "shops": [ { "id": "…", "name": "달빛 카페", "category": "CAFE", "benefit": "음료 1,000원 할인", "address": "상점가 가운데 사거리", "isSample": false } ],
+                                                  // 이 거점의 참여 상점. 도장을 이 가운데 한 곳의 쿠폰으로 바꿀 수 있다. category: FOOD 음식점 | CAFE 카페·디저트 | BAR 주점 | GOODS 소품·잡화 | ETC 기타
   "isSample": true, "sample": true,
   "operatorId": "cmx4m0o690007nw50nf24tuv6", "operatorName": "심야 타로 테이블",
   "operatorRating": { "avg": 4.8, "count": 9 },   // 거점들에게 받은 별점. 없으면 avg가 null
@@ -463,6 +465,47 @@ Authorization: Bearer {token}
 ```
 
 서버에는 슬롯 id와 섞은 token의 해시만 남는다. 누가 어디를 이어 갔는지는 남지 않으므로, 도장판(다녀온 곳의 목록)은 웹과 같이 기기에만 저장한다. 성공하면 `slotId`로 `GET /trail/next`를 불러 다음 갈 곳을 권한다.
+
+### POST /checkins/{code}/coupon
+
+방문 확인을 남긴 기기에 근처 참여 상점의 쿠폰을 발급한다. `GET /checkins/{code}`의 `shops`에서 고른다. 본문:
+
+| 항목 | 형식 | |
+| --- | --- | --- |
+| `token` | string | 방문 확인 때 보낸 기기 값 |
+| `shopId` | string | 쿠폰을 받을 참여 상점 |
+
+방문 확인 한 번에 쿠폰 한 장이다. 다시 요청하면 처음 받은 쿠폰이 `already: true`와 함께 온다(다른 가게를 골라도 바뀌지 않는다). 쿠폰은 그 밤이 끝날 때까지(다음 날 6시) 쓸 수 있다.
+
+```jsonc
+// 200
+{ "ok": true, "data": {
+  "code": "HMECVJ",                               // 화면에 보이는 6자리 코드
+  "state": "ACTIVE",                              // ACTIVE 쓸 수 있음 | REDEEMED 사용함 | EXPIRED 기한이 지남
+  "benefit": "음료 1,000원 할인",                  // 발급 시점의 혜택 문구
+  "shop": { "id": "…", "name": "달빛 카페", "category": "CAFE", "address": "상점가 가운데 사거리" },
+  "placeName": "건대 맛의거리",
+  "issuedAt": "2026-12-06T19:10:00.000Z", "expiresAt": "2026-12-06T21:00:00.000Z", "redeemedAt": null,
+  "sample": true, "already": false } }
+// 409
+{ "ok": false, "message": "먼저 현장 QR로 방문 확인을 해 주세요." }
+```
+
+### GET /coupons/{code}
+
+쿠폰 한 장의 지금 상태. 위와 같은 모양이다(`already`는 없다). 없는 코드면 404.
+
+### POST /coupons/{code}/redeem
+
+사용 확인. 가게 직원이 손님 화면에 가게 번호 4자리를 입력한다. 본문: `{ "pin": "0420" }`. 한 번만 쓸 수 있다.
+
+```jsonc
+// 200: 사용 처리된 쿠폰("state": "REDEEMED", "redeemedAt": …)
+// 400
+{ "ok": false, "message": "가게 번호가 맞지 않아요." }
+// 409
+{ "ok": false, "message": "이미 사용한 쿠폰이에요." }   // 또는 "사용 기한이 지난 쿠폰이에요."
+```
 
 ### GET /trail/next?from={slotId}
 
@@ -875,6 +918,23 @@ Authorization: Bearer {token}
 
 수정할 때는 `place.rules.noise` → `ruleNoise`, `closing` → `ruleClosing`, `cleanliness` → `ruleCleanliness`, `etc` → `ruleEtc`로 옮겨 보낸다.
 
+### POST /manage/places/{id}/shops
+
+거점의 참여 상점(도장을 쿠폰으로 바꿔 주는 기존 골목 가게)을 등록한다. 거점마다 30곳까지다. `GET /manage/places/{id}`의 `shops`에 사용 확인 번호(`pin`), 쿠폰을 받는지(`active`), 발급·사용 쿠폰 수(`issued`, `redeemed`)와 함께 실린다.
+
+| 항목 | 형식 | |
+| --- | --- | --- |
+| `name` | string | 가게 이름. 2~30자 |
+| `category` | `FOOD` \| `CAFE` \| `BAR` \| `GOODS` \| `ETC` | 가게 종류 |
+| `benefit` | string | 쿠폰 혜택. 2~60자 |
+| `address` | string? | 위치 안내. 60자 이하 |
+| `pin` | string | 사용 확인 번호. 숫자 4자리 |
+| `active` | boolean? | false면 쿠폰을 더 받지 않는다(이미 받은 쿠폰은 쓸 수 있다) |
+
+### PUT /manage/shops/{id}
+
+참여 상점을 고친다. 본문은 등록과 같다(일부만 보낼 수 없다). 이미 발급한 쿠폰의 혜택 문구는 바뀌지 않는다.
+
 ### POST /manage/places/{id}/photos
 
 거점 사진을 올린다. `multipart/form-data`:
@@ -1068,6 +1128,12 @@ Authorization: Bearer {token}
 
 ### GET /manage/places/{id}/report?days=&demo=
 
+> 응답의 `livingPop`은 서울 생활인구(OA-23016, 행정동별)로 본 운영일과 비운영일이다. 거점에 연결된 상권의 행정동 값을 쓰고, 연결된 상권이 없거나 받아 둔 값이 없으면 null이다.
+> `{ "dong": { "code": "11320514", "name": "창4동", "gu": "도봉구" }, "source": "LIVE", "lastDate": "2026-12-02", "nightly": [ { "date": "2026-11-27", "dow": 5, "samples": 7, "avgPop": 32490, "peakPop": 34012, "share2030": 24.8, "operated": true } ], "comparison": { …아래 comparison과 같은 모양(결제 값은 null) }, "enough": true, "share2030": { "op": 24.7, "nonOp": 24.8 } }`
+> `nightly`는 날짜별 야간(17~24시) 평균이고 `share2030`은 20~39세 비중(%)이다. `demo`와 상관없이 실제 수집값만 쓴다. 자료는 닷새쯤 늦게 올라온다.
+
+<!-- 아래는 기존 설명 -->
+
 효과 리포트. `days`는 `14` \| `28`(기본) \| `56`. `demo=1`이면 실제 수집값 대신 시연용 합성 시계열로 계산한다.
 
 ```jsonc
@@ -1168,6 +1234,7 @@ Authorization: Bearer {token}
 | `GET /events/{slotId}` | 누구나 | 콘텐츠 상세 |
 | `GET /places/{id}` | 누구나 | 거점 소개 |
 | `GET /checkins/{code}`, `POST /checkins/{code}` | 누구나 | 방문 확인 |
+| `POST /checkins/{code}/coupon`, `GET /coupons/{code}`, `POST /coupons/{code}/redeem` | 누구나 | 도장 쿠폰 발급, 조회, 사용 확인 |
 | `GET /trail/next?from=`, `GET /trail/board` | 누구나 | 다음 갈 곳, 동네 순위 |
 | `GET /outside`, `GET /outside/{id}` | 누구나 | 서울의 다른 밤(서울시 문화행사·야경명소, 공공데이터) |
 | `GET /score`, `GET /score/{trdarCd}` | 누구나 | 야간 입지 점수 |
@@ -1189,6 +1256,7 @@ Authorization: Bearer {token}
 | `POST /manage/slots/{id}/events`, `POST /manage/applications/{id}/decision` | 호스트 | 상태 변경, 수락·거절 |
 | `PUT /manage/slots/{id}/outcome`, `POST /manage/slots/{id}/reviews`, `POST /manage/slots/{id}/settle` | 호스트 | 현장 기록, 셀러 리뷰, 정산 |
 | `POST /manage/slots/{id}/no-show` | 호스트 | 노쇼 기록·취소 |
+| `POST /manage/places/{id}/shops`, `PUT /manage/shops/{id}` | 호스트 | 참여 상점 등록·수정 |
 | `GET /manage/places/{id}/report` | 호스트 | 효과 리포트 |
 
 요청에서 지정한 목록에 없지만 웹 화면에 있어서 함께 만든 것은 `POST /reports`(신고), `POST /manage/slots/{id}/reviews`(호스트의 리뷰), `DELETE /manage/photos/{photoId}`(사진 지우기), `GET /events?ids=`(찜 목록)다.

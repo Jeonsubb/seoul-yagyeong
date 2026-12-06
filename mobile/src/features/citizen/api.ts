@@ -97,6 +97,8 @@ export interface EventDetail {
   operatorRating: { avg: number | null; count: number };
   place: EventPlace & { rules: PlaceRules };
   live: Live | null;
+  /** 이 거점의 참여 상점: 도장을 이 가운데 한 곳의 쿠폰으로 바꿀 수 있다 */
+  shops: Shop[];
   /** 비·눈이 올 때의 계획. 정하지 않았으면 null */
   rainPlan: RainPlanKey | null;
   /** 운영 시간에 걸친 비·눈·한파 예보(실제 수집 예보가 있을 때만) */
@@ -137,6 +139,41 @@ export interface CheckinTarget {
   place: { name: string; district: string; lat: number; lng: number; isSample: boolean };
   open: boolean;
   closedCode: CheckinClosedCode | null;
+  /** 방문 확인 뒤에 쿠폰으로 바꿀 수 있는 참여 상점 */
+  shops: Shop[];
+}
+
+export type ShopCategoryKey = 'FOOD' | 'CAFE' | 'BAR' | 'GOODS' | 'ETC';
+
+/** 참여 상점: 상인회가 등록한 기존 골목 가게와 쿠폰 혜택 */
+export interface Shop {
+  id: string;
+  name: string;
+  category: ShopCategoryKey;
+  benefit: string;
+  address: string | null;
+  isSample: boolean;
+}
+
+/** 골목 상점 쿠폰. state: ACTIVE 쓸 수 있음, REDEEMED 사용함, EXPIRED 기한이 지남 */
+export interface Coupon {
+  code: string;
+  state: 'ACTIVE' | 'REDEEMED' | 'EXPIRED';
+  benefit: string;
+  shop: { id: string; name: string; category: ShopCategoryKey; address: string | null };
+  placeName: string;
+  issuedAt: string;
+  expiresAt: string;
+  redeemedAt: string | null;
+  sample: boolean;
+}
+
+export function useCoupon(code: string) {
+  return useQuery({
+    queryKey: ['coupon', code],
+    queryFn: ({ signal }) => api.get<Coupon>(`/coupons/${encodeURIComponent(code)}`, { signal, auth: false }),
+    enabled: !!code,
+  });
 }
 
 export interface CheckinAnswers {

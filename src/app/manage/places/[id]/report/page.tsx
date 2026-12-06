@@ -24,7 +24,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const days = reportDays(sp.days);
   const demo = sp.demo === '1';
   const now = new Date();
-  const { since, hotspot, slots, stamp, liveCount, demoCount, runBy, byType, nightly, opDates, cmp, enough, quarter, area, flpop, sales, nightSales } = await loadPlaceReport(place, days, demo, now);
+  const { since, hotspot, slots, stamp, liveCount, demoCount, runBy, byType, nightly, opDates, cmp, enough, quarter, area, flpop, sales, nightSales, living } = await loadPlaceReport(place, days, demo, now);
 
   const cats = nightly.map((d) => `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8, 10))}(${DOW[d.dow]})`);
   const split = (pick: (d: (typeof nightly)[number]) => number | null) => [
@@ -157,6 +157,60 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           )}
         </>
       )}
+
+      {/* 서울 생활인구(행정동별): 실시간 장소가 없는 거점도 운영일과 비운영일을 비교할 수 있다 */}
+      {living && living.nightly.length > 0 ? (
+        <section aria-labelledby="living-title" className="mt-6">
+          <h2 id="living-title" className="section-title print-dark-text mb-1 flex flex-wrap items-center gap-2">
+            생활인구로 본 운영일과 비운영일 {living.mode === 'SAMPLE' ? <SampleBadge label="샘플" /> : null}
+          </h2>
+          <p className="print-muted mb-2 text-xs leading-relaxed text-ink-600">
+            {living.dong.guName} {living.dong.dongName} · 야간 17~24시 · 운영일 {living.cmp.op.days}일 · 비운영일 {living.cmp.nonOp.days}일{living.lastDate ? ` · ${living.lastDate.slice(5).replace('-', '.')}까지의 자료` : ''}
+          </p>
+          {!living.enough ? (
+            <Notice className="mb-3">운영일과 비운영일이 각각 {MIN_DAYS_FOR_CLAIM}일 이상 쌓이면 의미 있는 비교가 돼요. 생활인구는 닷새쯤 늦게 올라와요.</Notice>
+          ) : null}
+          <div className="grid gap-3 print:grid-cols-2">
+            <StatTile
+              label="야간 평균 생활인구 (운영일)"
+              value={`${n0(living.cmp.op.avgPop)}명`}
+              sub={
+                <>
+                  비운영일 {n0(living.cmp.nonOp.avgPop)}명 대비 <strong className="text-ink-900 print-dark-text">{signed(living.cmp.diffPct.pop)}</strong>
+                </>
+              }
+            />
+            <StatTile
+              label="20~30대 비중 (운영일)"
+              value={living.share2030.op == null ? '–' : `${living.share2030.op}%`}
+              sub={<>비운영일 {living.share2030.nonOp == null ? '–' : `${living.share2030.nonOp}%`}</>}
+            />
+          </div>
+          {living.cmp.sameDowPopDiffPct != null ? (
+            <p className="print-muted mt-2 text-xs leading-relaxed text-ink-600">
+              같은 요일끼리만 비교하면 {signed(living.cmp.sameDowPopDiffPct)} ({living.cmp.sameDowPairs}일 기준).
+            </p>
+          ) : null}
+          <div className="mt-3">
+            <ColumnChart
+              title="날짜별 야간 평균 생활인구"
+              summary="17~24시 생활인구의 평균이에요. 콘텐츠를 운영한 날과 아닌 날을 색으로 나눴어요."
+              categories={living.nightly.map((d) => `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8, 10))}(${DOW[d.dow]})`)}
+              series={[
+                { name: '콘텐츠 운영일', color: 'var(--chart-a)', values: living.nightly.map((d) => (opDates.has(d.date) ? d.avgPop : null)) },
+                { name: '비운영일', color: 'var(--chart-b)', values: living.nightly.map((d) => (opDates.has(d.date) ? null : d.avgPop)) },
+              ]}
+              layout="single"
+              unit="명"
+            />
+          </div>
+          <ul className="print-muted mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink-600">
+            <li>행정동 단위의 값이라 거점 한 곳의 변화가 그대로 드러나지 않을 수 있어요.</li>
+            <li>날씨·행사 등 다른 요인의 영향을 분리하지 않은 단순 비교예요.</li>
+            <li>출처: 서울특별시·KT, 서울시 통신데이터(서울 열린데이터광장, 행정동별 서울 생활인구).</li>
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="log-title" className="mt-6">
         <h2 id="log-title" className="section-title print-dark-text mb-2">

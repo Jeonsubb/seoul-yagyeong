@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { districtFromAddress, isKidsOnly, isNightTime, isOnDay, normalizeCultureEvent, normalizeNightView, outsideTypeOf, stripHtml, timesIn } from '@/lib/domain/outside';
+import { districtFromAddress, isKidsOnly, isNightTime, isOnDay, normalizeCultureEvent, normalizeNightView, outsideTypeOf, stripHtml, timesIn, endMinuteOf } from '@/lib/domain/outside';
 
 describe('밤 시간 판단', () => {
   it('저녁 7시 이후에 시작하면 밤이다', () => {
@@ -125,5 +125,18 @@ describe('보조 함수', () => {
   it('HTML 걷어 내기', () => {
     expect(stripHtml('<p>a&amp;b</p><br/>c')).toBe('a&b\nc');
     expect(stripHtml('상&middot;하류 &#8231; &#x2F; &unknown;')).toBe('상·하류 ‧ / &unknown;');
+  });
+});
+
+describe('끝나는 시각 읽기', () => {
+  it('범위의 끝으로 적힌 가장 늦은 시각을 읽는다', () => {
+    expect(endMinuteOf('19:30~21:00')).toBe(21 * 60);
+    expect(endMinuteOf('화~금 10:00~18:00, 토 10:00 ~ 22:00')).toBe(22 * 60);
+    expect(endMinuteOf('19시 30분 ~ 21시')).toBe(21 * 60);
+  });
+  it('시작 시각만 있으면 읽지 못한다', () => {
+    expect(endMinuteOf('19:30')).toBeNull();
+    expect(endMinuteOf('평일 19:30, 주말 15:00')).toBeNull();
+    expect(endMinuteOf('상시')).toBeNull();
   });
 });

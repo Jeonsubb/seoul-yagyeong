@@ -4,7 +4,7 @@
 import { NEXT_ACTION_LABEL, VISIT_REASON_LABEL, type NextActionKey, type VisitReasonKey } from '@shared/domain/outcome';
 import { formatKstRange } from '@shared/time';
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { isApiError } from '@/api/client';
@@ -41,7 +41,7 @@ export default function CheckinScreen() {
       await submitCheckin(code, target, { reason, nextAction });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       // 도장판 탭에서 방금 다녀온 곳을 기준으로 다음 갈 곳을 보여 준다. 탭 위에 쌓인 화면을 걷고 그 탭을 연다
-      if (citizen) router.dismissTo({ pathname: '/(citizen)/stamps', params: { from: target.slotId, checked: '1' } });
+      if (citizen) router.dismissTo({ pathname: '/(citizen)/stamps', params: { from: target.slotId, checked: '1', ...(target.shops.length ? { coupon: code } : {}) } });
     } catch (e) {
       setSubmitError(errorText(e, t));
       // 받는 시간이 지났을 수 있으니 상태를 다시 받는다
@@ -106,7 +106,9 @@ export default function CheckinScreen() {
             <Text variant="label" color="ink600" align="center" style={styles.doneBody}>
               {t('checkin.done.body')}
             </Text>
-            {citizen ? <Button title={t('checkin.viewStamps')} onPress={() => router.dismissTo(stampsHref)} style={styles.doneButton} /> : null}
+            {/* 도장을 근처 참여 상점의 쿠폰으로 바꾼다(방문 확인 한 번에 한 장) */}
+            {target.shops.length ? <Button title={t('m.coupon.get')} onPress={() => router.push(`/coupons/pick/${code}` as Href)} style={styles.doneButton} /> : null}
+            {citizen ? <Button variant={target.shops.length ? 'secondary' : 'primary'} title={t('checkin.viewStamps')} onPress={() => router.dismissTo(stampsHref)} style={target.shops.length ? styles.doneSecond : styles.doneButton} /> : null}
             <Button
               variant="secondary"
               title={t('common.viewEvent')}

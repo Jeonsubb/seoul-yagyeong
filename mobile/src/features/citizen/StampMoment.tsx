@@ -24,9 +24,11 @@ export interface StampMomentProps {
   /** 연속으로 나온 밤 수. 2 이상일 때만 보인다 */
   streak: number;
   next?: { title: string; typeKey: ContentTypeKey; line: string; onPress: () => void } | null;
+  /** 근처 참여 상점의 쿠폰을 받을 수 있으면 그 화면을 여는 함수 */
+  onCoupon?: (() => void) | null;
 }
 
-export function StampMoment({ visible, onClose, count, title, sub, streak, next }: StampMomentProps) {
+export function StampMoment({ visible, onClose, count, title, sub, streak, next, onCoupon }: StampMomentProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const still = useReduceMotion();
@@ -99,7 +101,8 @@ export function StampMoment({ visible, onClose, count, title, sub, streak, next 
               </View>
             </Pressable>
           ) : null}
-          <Button title={next ? t('m.stamps.nextGo') : t('m.stamps.ok')} onPress={next ? next.onPress : onClose} />
+          {/* 도장을 쿠폰으로 바꿀 수 있으면 그것이 이 화면의 주 버튼이다. 다음 자리는 위의 카드로 연다 */}
+          {onCoupon ? <Button title={t('m.coupon.get')} onPress={onCoupon} /> : <Button title={next ? t('m.stamps.nextGo') : t('m.stamps.ok')} onPress={next ? next.onPress : onClose} />}
         </View>
       </View>
     </Modal>

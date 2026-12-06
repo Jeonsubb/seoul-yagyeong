@@ -3,6 +3,7 @@
 import type { ContentTypeKey } from '@shared/domain/content-types';
 import type { FeeTypeKey } from '@shared/domain/fees';
 import type { CumulativeSummary, MerchantReactionKey, RunSummary } from '@shared/domain/outcome';
+import type { ShopCategoryKey } from '@shared/domain/coupon';
 import type { PlaceCategoryKey } from '@shared/domain/place-categories';
 import type { AttendanceState, RainPlanKey, WeatherAlert } from '@shared/domain/run-safety';
 import type { SlotStatusKey } from '@shared/domain/slot-status';
@@ -183,9 +184,34 @@ export interface ManagedPlace {
   photos: PlacePhoto[];
 }
 
+/** 참여 상점(호스트가 보는 모양): 사용 확인 번호와 발급·사용 쿠폰 수가 함께 온다 */
+export interface ManagedShop {
+  id: string;
+  name: string;
+  category: ShopCategoryKey;
+  benefit: string;
+  address: string | null;
+  isSample: boolean;
+  pin: string;
+  active: boolean;
+  issued: number;
+  redeemed: number;
+}
+
+export interface ShopInput {
+  name: string;
+  category: ShopCategoryKey;
+  benefit: string;
+  address: string | null;
+  pin: string;
+  active?: boolean;
+}
+
 export interface PlaceDetailData {
   place: ManagedPlace;
   verifications: Verifications;
+  /** 참여 상점: 도장을 쿠폰으로 바꿔 주는 골목 가게 */
+  shops: ManagedShop[];
   slots: SlotWithCount[];
 }
 
@@ -297,6 +323,8 @@ export interface ManageSlotData {
   agreementText: string | null;
   checkin: { code: string; url: string; count: number } | null;
   runSummary: RunSummary | null;
+  /** 이 슬롯의 방문 확인으로 발급한 골목 상점 쿠폰 수와 사용한 수 */
+  coupons: { issued: number; redeemed: number };
   outcome: OutcomeRecord | null;
   canRecordOutcome: boolean;
   reviews: { mine: ReviewRecord | null; theirs: ReviewRecord | null; canWrite: boolean };
@@ -353,6 +381,16 @@ export interface ReportData {
   };
   enough: boolean;
   minDaysForClaim: number;
+  /** 서울 생활인구(행정동별)로 본 운영일과 비운영일. 연결된 상권이 없거나 받아 둔 값이 없으면 null */
+  livingPop: {
+    dong: { code: string; name: string; gu: string };
+    source: 'LIVE' | 'SAMPLE';
+    lastDate: string | null;
+    nightly: { date: string; dow: number; samples: number; avgPop: number; peakPop: number; share2030: number | null; operated: boolean }[];
+    comparison: ReportData['comparison'];
+    enough: boolean;
+    share2030: { op: number | null; nonOp: number | null };
+  } | null;
   runs: {
     slotId: string;
     title: string;
@@ -470,6 +508,18 @@ export async function updatePlace(id: string, input: PlaceInput) {
 
 export async function createSlot(placeId: string, input: SlotInput) {
   const res = await api.post<Slot>(`/manage/places/${placeId}/slots`, input);
+  await refreshManage();
+  return res;
+}
+
+export async function createShop(placeId: string, input: ShopInput) {
+  const res = await api.post<ManagedShop>(`/manage/places/${placeId}/shops`, input);
+  await refreshManage();
+  return res;
+}
+
+export async function updateShop(shopId: string, input: ShopInput) {
+  const res = await api.put<ManagedShop>(`/manage/shops/${shopId}`, input);
   await refreshManage();
   return res;
 }

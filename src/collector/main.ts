@@ -14,10 +14,10 @@ const MINUTE = 60_000;
 async function main() {
   const { prisma } = await import('../lib/db');
   const { env } = await import('../lib/env');
-  const { bootstrapFromSamples, collectorLog: log, runOutside, runQuarterly, runRealtime, runScores } = await import('../lib/collector/run');
+  const { bootstrapFromSamples, collectorLog: log, runLivingPop, runOutside, runQuarterly, runRealtime, runScores } = await import('../lib/collector/run');
   const { syncSlotStatuses } = await import('../lib/services/slots');
   const { runOpsAlerts } = await import('../lib/services/run-safety');
-  const { ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSafety, ensureDemoSchedule } = await import('../lib/seed/demo');
+  const { ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSafety, ensureDemoSchedule, ensureDemoShops } = await import('../lib/seed/demo');
 
   const args = new Set(process.argv.slice(2));
 
@@ -29,6 +29,12 @@ async function main() {
 
   if (args.has('--outside')) {
     await runOutside();
+    await prisma.$disconnect();
+    return;
+  }
+
+  if (args.has('--living-pop')) {
+    await runLivingPop();
     await prisma.$disconnect();
     return;
   }
@@ -46,6 +52,7 @@ async function main() {
     await runRealtime();
     await runScores();
     await runOutside();
+    await runLivingPop();
     await syncSlotStatuses();
     await prisma.$disconnect();
     return;
@@ -105,6 +112,8 @@ async function main() {
       if (now - lastOutside >= 6 * 60 * MINUTE) {
         lastOutside = now;
         await runOutside();
+        // 생활인구는 하루 한 번, 닷새쯤 늦게 올라온다. 아직 받지 않은 날짜만 받는다
+        await runLivingPop();
       }
       if (now - lastHourly >= 60 * MINUTE) {
         lastHourly = now;
@@ -113,6 +122,7 @@ async function main() {
           await ensureDemoOutcomes(log);
           await ensureDemoBusiness(log);
           await ensureDemoSafety(log);
+          await ensureDemoShops(log);
         }
         await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
       }

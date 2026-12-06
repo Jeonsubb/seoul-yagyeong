@@ -29,6 +29,7 @@ import { liveShape, photoShape, rulesShape, slotShape, type LiveShape } from './
 import { markRecommended, toEventItem, type EventItem } from './events';
 import { findCheckinTarget } from './outcomes';
 import { getDataStamp, getPublicEvents, getPublicEventsByIds, latestSnapshots, ratingSummary, type LiveStatus, type PublicEvent } from './queries';
+import { shopsOfPlace } from './coupons';
 import { weatherAlertsFor } from './run-safety';
 import { syncSlotStatuses } from './slots';
 import { BOARD_DAYS, findTrailOrigin, NEXT_TAKE, weeklyDistrictBoard } from './trail';
@@ -122,10 +123,11 @@ export async function eventDetail(id: string, now = new Date()) {
   });
   const app = slot?.applications[0];
   if (!slot || !app) return null;
-  const [liveMap, operatorRating, alerts] = await Promise.all([
+  const [liveMap, operatorRating, alerts, shops] = await Promise.all([
     latestSnapshots(slot.place.hotspotCd ? [slot.place.hotspotCd] : [], now),
     ratingSummary(app.operatorId, 'PLACE_TO_OPERATOR'),
     weatherAlertsFor([{ id: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: slot.status, hotspotCd: slot.place.hotspotCd }], now),
+    shopsOfPlace(slot.placeId),
   ]);
   const { place } = slot;
   return {
@@ -151,6 +153,8 @@ export async function eventDetail(id: string, now = new Date()) {
     operatorRating,
     place: { id: place.id, name: place.name, district: place.district, address: place.address, lat: place.lat, lng: place.lng, isSample: place.isSample, rules: rulesShape(place) },
     live: liveShape(place.hotspotCd ? liveMap.get(place.hotspotCd) : undefined),
+    /** 이 거점의 참여 상점: 현장 QR로 도장을 찍으면 이 가운데 한 곳의 쿠폰으로 바꿀 수 있다 */
+    shops,
   };
 }
 
@@ -221,6 +225,7 @@ export async function checkinInfo(code: string, now = new Date()) {
   if (!target) return null;
   const { slot, sample } = target;
   const win = checkinWindow({ status: slot.status, startAt: slot.startAt, endAt: slot.endAt, sample }, now);
+  const shops = await shopsOfPlace(slot.placeId);
   return {
     slotId: slot.id,
     title: target.title,
@@ -234,6 +239,8 @@ export async function checkinInfo(code: string, now = new Date()) {
     open: win.ok,
     /** 받지 않는 이유(CANCELLED | NOT_CONFIRMED | TOO_EARLY | CLOSED). 문구는 사전의 checkin.window.{코드} */
     closedCode: win.ok ? null : win.code,
+    /** 방문 확인 뒤에 쿠폰으로 바꿀 수 있는 참여 상점(POST /checkins/{code}/coupon) */
+    shops,
   };
 }
 

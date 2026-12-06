@@ -7,6 +7,7 @@ import { checkSlotEvent, type SlotEvent, type SlotStatusKey } from '../domain/sl
 import { applicationShape } from './api-operator';
 import { photoShape, rulesShape, settlementShape, slotShape } from './api-shapes';
 import { findManagedPlace, listPlaceSlots, loadManageHome, loadManageSlot, loadPlaceReport, type ManageSlotView } from './manage';
+import { manageShops, slotCouponCounts } from './coupons';
 import { reliabilityOf, weatherAlertsFor } from './run-safety';
 import { ServiceError, rulesText, syncSlotStatuses } from './slots';
 import { verificationsOf } from './verifications';
@@ -93,7 +94,7 @@ async function ownedPlace(user: Actor, placeId: string, flags: Flags) {
 export async function managePlace(user: Actor, placeId: string, flags: Flags) {
   const place = await ownedPlace(user, placeId, flags);
   await syncSlotStatuses().catch(() => undefined);
-  const [slots, verifications] = await Promise.all([listPlaceSlots(placeId), verificationsOf(placeId, ['PLACE_PERMIT', 'PLACE_KITCHEN'])]);
+  const [slots, verifications, shops] = await Promise.all([listPlaceSlots(placeId), verificationsOf(placeId, ['PLACE_PERMIT', 'PLACE_KITCHEN']), manageShops(placeId)]);
   return {
     place: {
       id: place.id,
@@ -124,6 +125,8 @@ export async function managePlace(user: Actor, placeId: string, flags: Flags) {
     },
     /** 서류 확인 상태(PLACE_PERMIT 운영 근거, PLACE_KITCHEN 음식 가능). 낸 적이 없는 종류는 키가 없다 */
     verifications,
+    /** 참여 상점(쿠폰을 주는 골목 가게): 사용 확인 번호(pin), 쿠폰을 받는지(active), 발급·사용 쿠폰 수 */
+    shops,
     slots: slots.map((s) => ({ ...slotShape(s, place), applicantCount: s._count.applications })),
   };
 }
@@ -140,10 +143,11 @@ export async function manageSlot(user: Actor, slotId: string, flags: Flags, now 
   if (v.status === 'FORBIDDEN') throw new ServiceError('내가 등록한 자리만 관리할 수 있어요.', 403);
   const { slot, accepted } = v;
   const { place, settlement } = slot;
-  const [alerts, reliable] = await Promise.all([
+  const [alerts, reliable, coupons] = await Promise.all([
     weatherAlertsFor([{ id: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: slot.status, hotspotCd: place.hotspotCd }], now),
     // 출석 기록도 성과와 같이 이 슬롯과 같은 종류(예시/실제)의 운영만 센다
     reliabilityOf(slot.applications.map((a) => a.operatorId), v.isSample, now),
+    slotCouponCounts(slot.id),
   ]);
 
   const applicant = (a: SlotApp) => ({
@@ -187,6 +191,8 @@ export async function manageSlot(user: Actor, slotId: string, flags: Flags, now 
     checkin: v.checkinLink && v.checkinCode && v.runSummary ? { code: v.checkinCode, url: v.checkinLink, count: v.runSummary.checkins } : null,
     /** 이 밤의 성과 요약(방문 확인과 현장 기록으로 계산). 확정 전이면 null */
     runSummary: v.runSummary,
+    /** 이 슬롯의 방문 확인으로 발급한 골목 상점 쿠폰 수와 가게에서 사용한 수 */
+    coupons,
     /** 호스트가 적은 현장 기록. 운영이 끝난 뒤에 PUT /manage/slots/{id}/outcome으로 적는다 */
     outcome: slot.outcome ? { headcount: slot.outcome.headcount, merchantReaction: slot.outcome.merchantReaction, complaintCount: slot.outcome.complaintCount, updatedAt: slot.outcome.updatedAt } : null,
     canRecordOutcome: v.ran,
@@ -220,6 +226,23 @@ export async function manageReport(user: Actor, placeId: string, flags: Flags, q
     /** 운영일과 비운영일이 각각 minDaysForClaim일 이상이라 비교를 말할 수 있는가 */
     enough: r.enough,
     minDaysForClaim: MIN_DAYS_FOR_CLAIM,
+    /**
+     * 서울 생활인구(OA-23016, 행정동별)로 본 운영일과 비운영일. 거점에 연결된 상권의 행정동 값이다.
+     * 연결된 상권이 없거나 받아 둔 값이 없으면 null. demo와 상관없이 실제 수집값(source가 SAMPLE이면 샘플 스냅샷)만 쓴다.
+     */
+    livingPop: r.living
+      ? {
+          dong: { code: r.living.dong.dongCd, name: r.living.dong.dongName, gu: r.living.dong.guName },
+          source: r.living.mode,
+          /** 받아 둔 마지막 날짜(YYYY-MM-DD). 자료가 닷새쯤 늦게 올라온다 */
+          lastDate: r.living.lastDate,
+          /** 날짜별 야간(17~24시) 평균 생활인구. share2030은 20~39세 비중(%) */
+          nightly: r.living.nightly.map((d) => ({ date: d.date, dow: d.dow, samples: d.samples, avgPop: d.avgPop, peakPop: d.peakPop, share2030: d.share2030, operated: r.opDates.has(d.date) })),
+          comparison: r.living.cmp,
+          enough: r.living.enough,
+          share2030: r.living.share2030,
+        }
+      : null,
     /** 기간 안의 콘텐츠 운영 기록(최근순). summary는 운영이 끝난 것만 있다 */
     runs: r.slots.map((s) => {
       const a = s.applications[0];

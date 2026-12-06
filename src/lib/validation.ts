@@ -204,6 +204,26 @@ export const checkinSchema = z.object({
   nextAction: optionalEnum(['DINING', 'CAFE', 'SHOPPING', 'OTHER_CONTENT', 'HOME']),
 });
 
+/** 쿠폰 받기: 방문 확인 때 보낸 기기 값과 고른 참여 상점 */
+export const couponIssueSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9-]{16,64}$/, '다시 시도해 주세요.'),
+  shopId: z.string().min(1, '가게를 골라 주세요.').max(40),
+});
+
+/** 쿠폰 사용 확인: 가게 번호 4자리 */
+export const couponRedeemSchema = z.object({ pin: z.string().regex(/^\d{4}$/, '가게 번호 4자리를 입력해 주세요.') });
+
+/** 참여 상점 등록·수정 */
+export const shopSchema = z.object({
+  name: trimmed(2, 30, '가게 이름'),
+  category: z.enum(['FOOD', 'CAFE', 'BAR', 'GOODS', 'ETC'], '가게 종류를 골라 주세요.'),
+  benefit: trimmed(2, 60, '쿠폰 혜택'),
+  address: optionalText(60, '위치 안내'),
+  pin: z.string().regex(/^\d{4}$/, '사용 확인 번호는 숫자 4자리로 정해 주세요.'),
+  // 보내지 않으면 그대로 둔다(등록할 때는 받는 것으로 본다)
+  active: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
+});
+
 /** 현장 기록: 세 값 모두 비울 수 있다 */
 export const outcomeSchema = z.object({
   headcount: optionalCount(100000, '현장 인원'),

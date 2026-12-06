@@ -4,6 +4,8 @@
 import type { Place } from '@prisma/client';
 import { prisma } from '../db';
 import { canManagePlace, type Actor, type Flags, type PlaceKindKey } from '../domain/permissions';
+import type { LivingPopMeta } from '../collector/living-pop';
+import { livingNightly } from '../domain/living-pop';
 import { compareOperation, MIN_DAYS_FOR_CLAIM, nightlyStats } from '../domain/report';
 import { checkinUrl } from '../qr';
 import { addDaysKst, fromKst, kstDateStr, nightDayStr } from '../time';
@@ -134,6 +136,41 @@ export async function loadManageSlot(user: Actor, id: string, flags: Flags) {
 
 export type ManageSlotView = Extract<Awaited<ReturnType<typeof loadManageSlot>>, { status: 'OK' }>;
 
+/**
+ * 서울 생활인구(행정동별)로 본 운영일과 비운영일. 거점의 행정동은 연결된 상권의 행정동 코드를 쓴다.
+ * 연결된 상권이 없거나 받아 둔 생활인구가 없으면 null. 값은 실제 수집값(또는 샘플 스냅샷)이고 합성하지 않는다.
+ */
+export async function loadLivingComparison(trdarCd: string | null, since: Date, until: Date, opDates: Set<string>) {
+  if (!trdarCd) return null;
+  const [dong, metaRow] = await Promise.all([
+    prisma.tradeArea.findUnique({ where: { trdarCd }, select: { dongCd: true, dongName: true, guName: true } }),
+    prisma.dataMeta.findUnique({ where: { key: 'livingPop' } }),
+  ]);
+  const meta = (metaRow?.value as LivingPopMeta | undefined) ?? null;
+  if (!dong || !meta) return null;
+  const rows = await prisma.livingPop.findMany({
+    where: { dongCd: dong.dongCd, date: { gte: kstDateStr(since), lte: kstDateStr(until) } },
+    select: { date: true, hour: true, pop: true, pop2030: true },
+  });
+  const nightly = livingNightly(rows);
+  const cmp = compareOperation(nightly, opDates);
+  const share = (days: typeof nightly) => {
+    const xs = days.map((d) => d.share2030).filter((v): v is number => v != null);
+    return xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null;
+  };
+  return {
+    dong,
+    mode: meta.mode,
+    /** 받아 둔 마지막 날짜. 자료가 닷새쯤 늦게 올라와서 최근 며칠은 비어 있다 */
+    lastDate: meta.lastDate,
+    nightly,
+    cmp,
+    enough: cmp.op.days >= MIN_DAYS_FOR_CLAIM && cmp.nonOp.days >= MIN_DAYS_FOR_CLAIM,
+    /** 야간 인구 가운데 20~39세의 비중(%): 운영일과 비운영일의 평균 */
+    share2030: { op: share(nightly.filter((d) => opDates.has(d.date))), nonOp: share(nightly.filter((d) => !opDates.has(d.date))) },
+  };
+}
+
 /** 리포트 기간(일). 모르는 값이면 28일. */
 export function reportDays(raw: string | null | undefined): 14 | 28 | 56 {
   return raw === '14' ? 14 : raw === '56' ? 56 : 28;
@@ -185,5 +222,6 @@ export async function loadPlaceReport(place: Pick<Place, 'id' | 'hotspotCd' | 't
       ])
     : [null, null, null];
   const nightSales = (sales?._sum.amt1721 ?? 0) + (sales?._sum.amt2124 ?? 0);
-  return { since, hotspot, slots, stamp, liveCount, demoCount, runs, runBy, byType, nightly, opDates, cmp, enough, quarter, area, flpop, sales, nightSales };
+  const living = await loadLivingComparison(place.trdarCd, since, now, opDates);
+  return { since, hotspot, slots, stamp, liveCount, demoCount, runs, runBy, byType, nightly, opDates, cmp, enough, quarter, area, flpop, sales, nightSales, living };
 }

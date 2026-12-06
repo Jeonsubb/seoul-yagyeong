@@ -1,9 +1,7 @@
 // 오늘 밤 코스: 걸어서 이을 수 있는 자리를 두세 곳 묶어 보여 준다.
 // 서울시 문화행사(공공데이터)가 가까이 있으면 거기서 시작해 골목의 서울야경 자리로 이어지게 한다(대회 주제 "골목 연결").
-// 묶는 규칙(buildCourses): 오늘 밤 열리는 서울야경 자리를 기준으로, 앞뒤 자리 사이가 MAX_HOP_M(직선거리) 안인 곳을 가까운 순으로 잇는다.
-// 걷는 시간은 직선거리로 어림한 값이다.
-import { walkMinutes } from '@shared/domain/trail';
-import { haversineM } from '@shared/geo';
+// 묶는 규칙은 웹과 함께 쓴다(src/lib/domain/course.ts). 걷는 시간은 직선거리로 어림한 값이다.
+import { planCourses } from '@shared/domain/course';
 import { kstTimeStr } from '@shared/time';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,11 +11,7 @@ import { colors, radius, shadow, tint } from '@/theme';
 import type { EventItem, OutsideItem } from './api';
 import { outsideArt } from './outside';
 
-/** 코스에서 앞뒤 자리 사이의 최대 거리(직선, 미터) */
-export const MAX_HOP_M = 1200;
-const MAX_STOPS = 3;
-
-export type Stop = { kind: 'event'; e: EventItem; lat: number; lng: number } | { kind: 'outside'; o: OutsideItem; lat: number; lng: number };
+export type Stop = { kind: 'event'; e: EventItem } | { kind: 'outside'; o: OutsideItem };
 export interface Course {
   area: string;
   stops: Stop[];
@@ -25,43 +19,22 @@ export interface Course {
   walks: number[];
 }
 
-const dist = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => haversineM(a.lat, a.lng, b.lat, b.lng);
-
 /**
- * 오늘 밤 열리는 서울야경 자리(events)와 오늘 밤의 서울시 문화행사(outsideEvents)로 코스를 만든다. 두 곳 이상 이어질 때만 코스가 된다.
- * 야경 명소는 넣지 않는다(휴관일과 운영 시간을 원문 글로만 알 수 있어서, 닫힌 곳을 권할 수 있다).
+ * 오늘 밤 열리는 서울야경 자리(events)와 오늘 밤의 서울시 문화행사(outsideEvents)로 코스를 만든다.
+ * 묶는 규칙은 웹과 함께 쓰는 planCourses(src/lib/domain/course.ts)에 있다.
  */
 export function buildCourses(events: EventItem[], outsideEvents: OutsideItem[], max = 2): Course[] {
-  const used = new Set<string>();
-  const courses: Course[] = [];
-  const evStop = (e: EventItem): Stop => ({ kind: 'event', e, lat: e.place.lat, lng: e.place.lng });
-  const outStop = (o: OutsideItem): Stop => ({ kind: 'outside', o, lat: o.lat, lng: o.lng });
-  const nearest = <T extends { lat: number; lng: number }>(from: { lat: number; lng: number }, list: T[]): T | undefined =>
-    list.map((x) => ({ x, m: dist(from, x) })).filter((v) => v.m <= MAX_HOP_M).sort((a, b) => a.m - b.m)[0]?.x;
-
-  for (const seed of events) {
-    if (used.has(seed.id)) continue;
-    const stops: Stop[] = [];
-    // 가까운 문화행사가 있으면 거기서 시작한다
-    const lead = nearest(evStop(seed), outsideEvents);
-    if (lead) stops.push(outStop(lead));
-    stops.push(evStop(seed));
-    const mine = new Set([seed.id]);
-    while (stops.length < MAX_STOPS) {
-      const last = stops[stops.length - 1];
-      const nextEvent = nearest(
-        last,
-        events.filter((e) => !used.has(e.id) && !mine.has(e.id) && e.place.id !== (last.kind === 'event' ? last.e.place.id : '')).map(evStop),
-      );
-      if (!nextEvent || nextEvent.kind !== 'event') break;
-      mine.add(nextEvent.e.id);
-      stops.push(nextEvent);
-    }
-    if (stops.length < 2) continue;
-    for (const id of mine) used.add(id);
-    courses.push({ area: seed.place.district, stops, walks: stops.slice(1).map((s, i) => walkMinutes(dist(stops[i], s))) });
-  }
-  return courses.sort((a, b) => b.stops.length - a.stops.length).slice(0, max);
+  const eventBy = new Map(events.map((e) => [e.id, e]));
+  const outsideBy = new Map(outsideEvents.map((o) => [o.id, o]));
+  return planCourses(
+    events.map((e) => ({ id: e.id, placeId: e.place.id, district: e.place.district, lat: e.place.lat, lng: e.place.lng })),
+    outsideEvents.map((o) => ({ id: o.id, lat: o.lat, lng: o.lng })),
+    max,
+  ).map((plan) => ({
+    area: plan.area,
+    walks: plan.walks,
+    stops: plan.stops.map((s): Stop => (s.kind === 'event' ? { kind: 'event', e: eventBy.get(s.id)! } : { kind: 'outside', o: outsideBy.get(s.id)! })),
+  }));
 }
 
 const artOf = (s: Stop): NightArtKind => (s.kind === 'event' ? s.e.typeKey : outsideArt(s.o));

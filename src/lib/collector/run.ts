@@ -12,6 +12,7 @@ import {
   readRealtimeSample,
   samplesExist,
 } from './dataset';
+import { collectLivingPop, livingPopSampleExists, loadLivingPopSample, type LivingPopMeta } from './living-pop';
 import { fetchOutsideLive, outsideSampleExists, readOutsideSample, storeOutside, type OutsideMeta } from './outside';
 import {
   computeAndStoreScores,
@@ -94,6 +95,7 @@ export async function bootstrapFromSamples(): Promise<boolean> {
   }
   if (loaded || !(await getMeta('scores'))) await computeAndStoreScores();
   if (await bootstrapOutside()) loaded = true;
+  if (await bootstrapLivingPop()) loaded = true;
   return loaded;
 }
 
@@ -120,6 +122,27 @@ export async function runOutside(): Promise<void> {
     return { ok: got, fail: 2 - got, message: `문화행사 ${r.events}건, 야경명소 ${r.spots}곳` };
   });
   if (!(await getMeta('outside'))) await bootstrapOutside();
+}
+
+/** 생활인구가 비어 있으면 샘플 스냅샷을 넣는다(API 호출 없음) */
+async function bootstrapLivingPop(): Promise<boolean> {
+  if ((await getMeta<LivingPopMeta>('livingPop')) || !livingPopSampleExists()) return false;
+  const n = await loadLivingPopSample();
+  log(`샘플 생활인구 적재: ${n}행`);
+  return true;
+}
+
+/** 서울 생활인구(행정동별, 야간 시간대) 갱신. 아직 받지 않은 날짜만 받는다 */
+export async function runLivingPop(): Promise<void> {
+  const c = getClient();
+  if (!c) {
+    await bootstrapLivingPop();
+    return;
+  }
+  await track('LIVING_POP', 'LIVE', async () => {
+    const r = await collectLivingPop(c, new Date(), log);
+    return { ok: r.dates, fail: 0, message: `새로 받은 날짜 ${r.dates}일(${r.rows}행), 마지막 날짜 ${r.lastDate ?? '없음'}` };
+  });
 }
 
 /** 분기 데이터 갱신. 더 새 분기가 있거나 현재 데이터가 샘플이면 실제 API로 교체한다. */

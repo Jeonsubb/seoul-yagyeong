@@ -11,6 +11,7 @@ import { IconClock, IconPin } from '@/components/ui/icons';
 import { prisma } from '@/lib/db';
 import { classifyTonight, startsInLabel } from '@/lib/domain/tonight';
 import { getLocale, translator } from '@/lib/i18n';
+import { shopsOfPlace } from '@/lib/services/coupons';
 import { toLiveView } from '@/lib/services/events';
 import { getDataStamp, latestSnapshots, ratingSummary } from '@/lib/services/queries';
 import { formatKstRange } from '@/lib/time';
@@ -47,10 +48,11 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   if (!slot || !app) notFound();
 
   const now = new Date();
-  const [liveMap, stamp, opRating] = await Promise.all([
+  const [liveMap, stamp, opRating, shops] = await Promise.all([
     latestSnapshots(slot.place.hotspotCd ? [slot.place.hotspotCd] : [], now),
     getDataStamp(),
     ratingSummary(app.operatorId, 'PLACE_TO_OPERATOR'),
+    shopsOfPlace(slot.placeId),
   ]);
   const live = toLiveView(slot.place.hotspotCd ? liveMap.get(slot.place.hotspotCd) : undefined, locale);
   const bucket = classifyTonight(now, slot);
@@ -158,6 +160,29 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           {slot.rainPlan ? <li>{t(`rain.${slot.rainPlan}`)}</li> : null}
         </ul>
       </section>
+
+      {/* 근처 가게: 앱에서 현장 QR로 도장을 찍으면 이 가운데 한 곳의 쿠폰으로 바꿔 쓸 수 있다 */}
+      {shops.length ? (
+        <section className="mt-5" aria-labelledby="shop-title">
+          <h2 id="shop-title" className="section-title mb-1.5">
+            {t('shop.title')} <span className="text-base font-bold tabular-nums text-ink-500">{shops.length}</span>
+          </h2>
+          <ul className="grid gap-2">
+            {shops.map((sh) => (
+              <li key={sh.id} className="rounded-2xl bg-tint/5 px-3.5 py-2.5">
+                <p className="flex items-center gap-1.5 text-[15px] font-bold text-ink-900">
+                  <span className="truncate">{sh.name}</span>
+                  {sh.isSample ? <SampleBadge label={t('sample.short')} /> : null}
+                </p>
+                <p className="truncate text-[13px] text-ink-600">{[t(`shop.cat.${sh.category}`), sh.address].filter(Boolean).join(' · ')}</p>
+                <p className="mt-0.5 text-[13px] font-bold text-night-700">
+                  {t('shop.coupon')} · {sh.benefit}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <DataStamp stamp={stamp} show={['realtime']} className="mt-5" t={t} locale={locale} />
       <div className="mt-4">

@@ -93,6 +93,17 @@ export function timesIn(text: string): { minute: number; end: boolean }[] {
   return out;
 }
 
+/**
+ * 시간 표기에서 끝나는 시각(분)을 읽는다. "19:30~21:00"처럼 범위의 끝으로 적힌 시각 가운데 가장 늦은 것이다.
+ * 범위로 적히지 않았으면(시작 시각만 있으면) null. 자정을 넘긴 "25:00" 같은 표기는 그대로 1500분으로 돌려준다.
+ */
+export function endMinuteOf(text: string): number | null {
+  const ends = timesIn(text)
+    .filter((t) => t.end)
+    .map((t) => t.minute);
+  return ends.length ? Math.max(...ends) : null;
+}
+
 // "연중무휴"·"상시"는 밤을 뜻하지 않는다(낮에만 여는 곳도 쓴다)
 const NIGHT_WORDS = /야간|밤|일몰|점등/;
 

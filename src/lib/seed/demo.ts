@@ -670,6 +670,22 @@ export async function ensureDemoSafety(log: (m: string) => void = () => {}): Pro
   if (places.count || slots.length || ran.length) log(`예시 안전장치 보충: 비상 연락처 ${places.count}곳, 우천 계획 ${slots.length}건, 출석 기록 ${ran.length}건`);
 }
 
+/** 예시 거점의 참여 상점. 실제 가게가 아니다. 사용 확인 번호는 0000이다 */
+const SAMPLE_SHOPS = [
+  { name: '(예시) 골목 분식', category: 'FOOD', benefit: '떡볶이 주문 시 튀김 2개', address: '상점가 입구에서 20m' },
+  { name: '(예시) 달빛 카페', category: 'CAFE', benefit: '음료 1,000원 할인', address: '상점가 가운데 사거리' },
+  { name: '(예시) 한 잔 포차', category: 'BAR', benefit: '기본 안주 1접시', address: '상점가 끝 골목' },
+] as const;
+
+/** 예시 거점에 참여 상점이 없으면 예시 상점 세 곳을 넣는다 */
+export async function ensureDemoShops(log: (m: string) => void = () => {}): Promise<void> {
+  const places = await prisma.place.findMany({ where: { isSample: true, kind: 'HUB', shops: { none: {} } }, select: { id: true } });
+  for (const p of places) {
+    await prisma.partnerShop.createMany({ data: SAMPLE_SHOPS.map((s) => ({ placeId: p.id, name: s.name, category: s.category, benefit: s.benefit, address: s.address, pin: '0000', isSample: true })) });
+  }
+  if (places.length) log(`예시 참여 상점 보충: 거점 ${places.length}곳`);
+}
+
 export async function ensureDemoBusiness(log: (m: string) => void = () => {}): Promise<void> {
   const { PLATFORM_FEE_PCT, DEFAULT_PLACE_SHARE_PCT, splitRevenue } = await import('../domain/fees');
 

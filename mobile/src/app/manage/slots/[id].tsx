@@ -193,6 +193,11 @@ function SlotReview({ data, refreshing, onRefresh }: { data: ManageSlotData; ref
         <>
           <SectionTitle title="방문 확인 QR" />
           <QrCard url={checkin.url} count={checkin.count} title={accepted?.title ?? slot.title} when={`${place.name} · ${when}`} />
+          {data.coupons.issued > 0 ? (
+            <Text variant="label" weight="semibold" color="ink700" tabular style={styles.sub}>
+              골목 상점 쿠폰 발급 {data.coupons.issued}장 · 사용 {data.coupons.redeemed}장
+            </Text>
+          ) : null}
         </>
       ) : null}
 
