@@ -1,0 +1,223 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>서울야경 · 트렌디한 구성 목업</title>
+<style>
+:root{--ink9:#15173b;--ink8:#252857;--ink7:#383c6e;--ink6:#50548a;--ink5:#62669a;--tint:52 58 140;--lamp2:#fff3c2;--lamp3:#ffe58a;--lamp4:#ffd23f;--n9:#1e2157;--n7:#343a8c;--n1:#e6e8fa;--morning:#fe9c00;--font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:var(--font);color:var(--ink9);background:#f6f7fd;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.head{max-width:1280px;margin:0 auto;padding:44px 32px 4px}.head h1{font-size:30px;font-weight:800;letter-spacing:-.02em}.head p{margin-top:8px;font-size:16px;color:var(--ink6)}
+.stage{max-width:1280px;margin:0 auto;padding:24px 32px 80px;display:flex;flex-wrap:wrap;gap:44px 36px;justify-content:center}.col{width:390px}
+.cap .tag{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--n9);color:#fff}.cap .ref{margin-left:6px;font-size:12px;font-weight:600;color:var(--ink5)}
+.cap h2{margin-top:8px;font-size:20px;font-weight:800;letter-spacing:-.02em}.cap ul{margin:8px 0 14px;padding-left:18px;font-size:14px;line-height:1.55;color:var(--ink6)}
+.phone{position:relative;width:390px;height:844px;border-radius:54px;background:#fff;overflow:hidden;box-shadow:0 0 0 10px #10122e,0 0 0 11px #2b2f6e,0 30px 60px -20px rgb(21 23 59/.45)}
+.island{position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;background:#000;border-radius:20px;z-index:40}
+.st{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;padding:6px 0 0 40px;font-size:16px;font-weight:600;z-index:35}.st.w{color:#fff}
+.hi{position:absolute;bottom:8px;left:50%;width:136px;height:5px;margin-left:-68px;border-radius:3px;background:#10122e;z-index:40}.hi.w{background:#fff}
+.ill{display:block;width:100%;height:100%}.y svg{display:block;width:100%;height:100%;overflow:visible}
+.tabbar{position:absolute;left:12px;right:12px;bottom:22px;height:64px;border-radius:32px;display:flex;align-items:center;padding:0 6px;z-index:30;background:rgb(255 255 255/.76);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 0 0 .5px rgb(30 33 87/.08),0 10px 30px -12px rgb(30 33 87/.28)}
+.tabbar.dk{background:rgb(30 33 87/.72);box-shadow:0 0 0 .5px rgb(255 255 255/.12)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--ink7)}.tab .pill{width:48px;height:28px;border-radius:14px;background:rgb(var(--tint)/.08)}.tab.on{font-weight:700;color:var(--ink9)}.tab.on .pill{background:var(--lamp4)}
+.dk .tab{color:#c7cffc}.dk .tab .pill{background:rgb(255 255 255/.1)}.dk .tab.on{color:#fff}.dk .tab.on .pill{background:var(--lamp4)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.btn{height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+
+/* A. 도장 찍는 순간 */
+.stamp{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 30%,#343a8c 0%,#1e2157 45%,#11132f 100%);color:#fff;text-align:center}
+.stamp .x{position:absolute;top:62px;right:20px;width:40px;height:40px;border-radius:20px;background:rgb(255 255 255/.14);display:grid;place-items:center;font-size:18px}
+.stamp .halo{position:absolute;left:50%;top:150px;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:radial-gradient(circle,rgb(255 210 63/.55),rgb(255 210 63/0) 68%);animation:pulse 2.2s ease-in-out infinite}
+.stamp .y{position:absolute;left:50%;top:176px;width:230px;height:230px;margin-left:-115px;animation:hop 1.1s ease-in-out infinite}
+.stamp .seal{position:absolute;left:50%;top:150px;margin-left:66px;width:74px;height:74px;border-radius:37px;background:var(--lamp4);color:var(--ink9);display:grid;place-items:center;font-size:30px;font-weight:800;box-shadow:0 0 0 6px rgb(255 210 63/.25);transform:rotate(-12deg);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both .3s}
+.stamp h3{position:absolute;left:0;right:0;top:428px;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.stamp .sub{position:absolute;left:0;right:0;top:472px;font-size:15px;color:#c7cffc}
+.lamps{position:absolute;left:0;right:0;top:516px;display:flex;justify-content:center;gap:14px;align-items:center}
+.lamps i{width:34px;height:34px;border-radius:17px;border:2.5px solid rgb(255 255 255/.3)}.lamps i.on{background:var(--lamp4);border-color:var(--lamp4);box-shadow:0 0 18px rgb(255 210 63/.85)}.lamps i.new{animation:light .8s ease-out both 1s}
+.streak{position:absolute;left:50%;top:572px;transform:translateX(-50%);background:rgb(255 255 255/.12);color:#ffe58a;height:32px;padding:0 14px;font-size:13px}
+.nextc{position:absolute;left:16px;right:16px;bottom:104px;border-radius:24px;background:rgb(255 255 255/.12);backdrop-filter:blur(18px);padding:12px;display:flex;gap:12px;align-items:center;text-align:left;box-shadow:0 0 0 .5px rgb(255 255 255/.18)}
+.nextc .th{width:64px;height:64px;border-radius:16px;overflow:hidden;flex:none}.nextc b{display:block;font-size:16px}.nextc span{font-size:13px;color:#c7cffc}
+.stamp .btn{position:absolute;left:16px;right:16px;bottom:36px;background:var(--lamp4);color:var(--ink9)}
+.conf i{position:absolute;width:8px;height:4px;border-radius:2px;animation:fall 2.6s linear infinite}
+@keyframes pulse{0%,100%{transform:scale(.92);opacity:.8}50%{transform:scale(1.06);opacity:1}}@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pop{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(-12deg)}}@keyframes light{0%{background:transparent;box-shadow:none;transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(300px) rotate(240deg);opacity:0}}
+
+/* B. 상세: 색 번짐 */
+.bleed{position:absolute;inset:0;background:#fff}.bleed .hero{position:absolute;top:0;left:0;right:0;height:340px;-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+.bleed .glow{position:absolute;top:210px;left:-40px;right:-40px;height:420px;filter:blur(46px);opacity:.42;transform:scaleY(-1)}
+.bleed .fade{position:absolute;top:250px;left:0;right:0;bottom:0;background:linear-gradient(rgb(255 255 255/0) 0,rgb(255 255 255/.5) 90px,#fff 62%)}
+.bleed .circ{position:absolute;top:60px;width:42px;height:42px;border-radius:21px;background:rgb(255 255 255/.92);display:grid;place-items:center;font-size:18px}
+.bleed .body{position:absolute;top:318px;left:22px;right:22px}
+.bleed h3{margin-top:10px;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.bleed .by{margin-top:6px;font-size:14px;color:var(--ink6)}
+.bleed .facts{margin-top:20px;display:grid;gap:14px}.bleed .facts div{display:flex;gap:12px;align-items:baseline;font-size:16px;font-weight:700}.bleed .facts small{display:block;font-size:13px;font-weight:500;color:var(--ink6)}.bleed .facts i{flex:none;width:44px;font-style:normal;font-size:12px;font-weight:700;color:var(--n7)}
+.bleed p.t{margin-top:20px;font-size:15px;line-height:1.6;color:var(--ink8)}
+.bleed .bar{position:absolute;left:12px;right:12px;bottom:26px;height:72px;border-radius:26px;padding:9px;display:flex;gap:9px;background:rgb(255 255 255/.74);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 0 0 .5px rgb(30 33 87/.08),0 12px 34px -12px rgb(30 33 87/.3)}
+.bleed .bar .btn{flex:1}.bleed .bar .s{flex:0 0 112px;background:var(--n1)}.bleed .bar .p{background:var(--lamp4)}
+
+/* C. 날짜 타임라인 */
+.tl{position:absolute;inset:0;padding:112px 20px 0;background:#fff}.tl h3{font-size:28px;font-weight:800;letter-spacing:-.03em}
+.days{display:flex;gap:8px;margin:14px -20px 0;padding:0 20px;overflow:hidden}.day{flex:none;width:52px;height:68px;border-radius:18px;background:rgb(var(--tint)/.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--ink6)}
+.day b{font-size:19px;font-weight:800;color:var(--ink9)}.day.on{background:var(--n9);color:#c7cffc}.day.on b{color:#fff}.day u{width:5px;height:5px;border-radius:3px;background:var(--morning);text-decoration:none}.day u.no{background:transparent}
+.grp{margin-top:22px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}.grp small{font-size:13px;font-weight:600;color:var(--ink5)}.grp::after{content:"";flex:1;height:1px;background:rgb(var(--tint)/.14)}
+.ev{display:flex;gap:12px;margin-top:12px}.ev .time{flex:none;width:46px;padding-top:4px;text-align:right;font-size:14px;font-weight:800;color:var(--n7);font-variant-numeric:tabular-nums}.ev .time small{display:block;font-size:11px;font-weight:600;color:var(--ink5)}
+.ev .card{flex:1;display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgb(var(--tint)/.09),0 10px 24px -18px rgb(30 33 87/.3)}.ev .th{flex:none;width:58px;height:58px;border-radius:14px;overflow:hidden}.ev b{display:block;font-size:15px}.ev span{font-size:13px;color:var(--ink6)}
+.ev.live .time{color:#b35c00}.ev.live .card{box-shadow:0 0 0 1.5px var(--lamp4),0 10px 24px -18px rgb(30 33 87/.3)}
+.bar-top{position:absolute;top:58px;left:20px;right:20px;height:44px;display:flex;align-items:center;font-size:22px;font-weight:800;letter-spacing:-.6px;z-index:5}.bar-top.w{color:#fff}
+
+/* D. 밤 테마 */
+.night{position:absolute;inset:0;background:#0f1130;color:#fff}.night .hero{position:absolute;top:112px;left:16px;right:16px;height:240px;border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#232762 0%,#3a3180 55%,#a4607f 100%)}
+.night .hero .m{position:absolute;left:20px;top:18px;font-size:14px;font-weight:600;color:#c7cffc}.night .hero h3{position:absolute;left:20px;right:20px;top:42px;font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.25}.night .hero h3 em{font-style:normal;background:linear-gradient(transparent 62%,rgb(255 210 63/.55) 62%)}
+.night .hero .sky{position:absolute;left:0;right:0;bottom:0;height:120px}.night .hero .sky svg{width:100%;height:120px;display:block}.night .hero .y{position:absolute;left:36px;bottom:50px;width:74px;height:74px}
+.night .chips{position:absolute;top:372px;left:20px;display:flex;gap:8px}.night .chips span{height:38px;padding:0 14px;border-radius:19px;display:flex;align-items:center;font-size:14px;font-weight:700;background:rgb(255 255 255/.1);color:#c7cffc}.night .chips span.on{background:var(--lamp4);color:var(--ink9)}
+.night .hd{position:absolute;top:432px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:800}.night .hd small{font-size:14px;font-weight:600;color:#9aa0da}
+.night .tiles{position:absolute;top:472px;left:20px;display:flex;gap:12px}.night .tile{width:248px}.night .tile .a{height:166px;border-radius:22px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgb(255 255 255/.1)}.night .tile .a .chip{position:absolute;left:10px;top:10px;background:var(--lamp4);color:var(--ink9)}
+.night .tile b{display:block;margin-top:10px;font-size:17px;font-weight:800}.night .tile span{font-size:13px;color:#9aa0da}
+
+/* E. 오늘 밤 코스 */
+.course{position:absolute;inset:0;padding:112px 20px 0;background:#fff}.course h3{font-size:28px;font-weight:800;letter-spacing:-.03em}.course .lead{margin-top:4px;font-size:15px;color:var(--ink6)}
+.cc{margin-top:18px;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgb(var(--tint)/.09),0 14px 34px -20px rgb(30 33 87/.35)}
+.cc .top{position:relative;height:150px;display:flex}.cc .top>div{flex:1;border-right:2px solid #fff}.cc .top>div:last-child{border:0}.cc .top .chip{position:absolute;left:12px;top:12px;background:var(--n9);color:#fff}
+.cc .in{padding:16px}.cc .in b{font-size:19px;font-weight:800}.cc .in p{margin-top:2px;font-size:14px;color:var(--ink6)}
+.stops{margin-top:14px;display:grid;gap:0}.stop{display:flex;gap:12px;align-items:flex-start}.stop .n{flex:none;width:26px;height:26px;border-radius:13px;background:var(--lamp4);display:grid;place-items:center;font-size:13px;font-weight:800}
+.stop .tx{flex:1;padding-bottom:6px;font-size:15px;font-weight:700}.stop .tx small{display:block;font-size:13px;font-weight:500;color:var(--ink6)}
+.walk{margin:2px 0 2px 12px;padding:6px 0 6px 24px;border-left:2px dashed rgb(var(--tint)/.35);font-size:12px;font-weight:700;color:var(--n7)}
+.cc .btn{margin-top:14px;background:var(--lamp4)}.cc.sm .top{height:92px}
+.note{max-width:1280px;margin:0 auto;padding:0 32px 60px;font-size:13px;color:var(--ink5);text-align:center}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="nightA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f6e"/><stop offset="1" stop-color="#15173b"/></linearGradient>
+    <linearGradient id="nightB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343a8c"/><stop offset="1" stop-color="#1e2157"/></linearGradient>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f94"/><stop offset="0.65" stop-color="#6b4f9a"/><stop offset="1" stop-color="#d9826a"/></linearGradient>
+    <radialGradient id="glowY"><stop offset="0" stop-color="#ffd23f" stop-opacity="0.9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowO"><stop offset="0" stop-color="#fe9c00" stop-opacity="0.8"/><stop offset="1" stop-color="#fe9c00" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- 마켓·팝업: 전구 줄과 줄무늬 차양 -->
+  <symbol id="ill-goods" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="url(#nightB)"/>
+    <path d="M-10 26 Q60 56 120 30 T250 30" fill="none" stroke="#ffe58a" stroke-opacity=".5" stroke-width="1.5"/>
+    <g fill="#ffd23f"><circle cx="18" cy="35" r="3.5"/><circle cx="46" cy="44" r="3.5"/><circle cx="76" cy="46" r="3.5"/><circle cx="104" cy="37" r="3.5"/><circle cx="136" cy="30" r="3.5"/><circle cx="166" cy="34" r="3.5"/><circle cx="196" cy="34" r="3.5"/><circle cx="226" cy="30" r="3.5"/></g>
+    <g fill="url(#glowY)" opacity=".7"><circle cx="46" cy="44" r="14"/><circle cx="104" cy="37" r="14"/><circle cx="166" cy="34" r="14"/></g>
+    <rect x="44" y="96" width="152" height="64" fill="#15173b"/>
+    <path d="M36 78h168l-8 22H44z" fill="#fff"/>
+    <g fill="#ffd23f"><path d="M36 78h21l-2 22H44z"/><path d="M78 78h21l-1 22H80z"/><path d="M120 78h21v22h-21z"/><path d="M162 78h21l1 22h-21z"/></g>
+    <path d="M44 100q10 8 19 0q10 8 19 0q10 8 19 0q10 8 19 0q10 8 19 0q10 8 19 0q10 8 19 0q10 8 19 0" fill="none" stroke="#fff" stroke-width="3"/>
+    <g fill="#fe9c00"><rect x="62" y="116" width="20" height="26" rx="3"/></g><g fill="#8fdcb8"><rect x="90" y="122" width="18" height="20" rx="3"/></g><g fill="#c7cffc"><rect x="116" y="112" width="22" height="30" rx="3"/></g><g fill="#ff8e7a"><rect x="146" y="120" width="20" height="22" rx="3"/></g>
+    <rect x="52" y="142" width="136" height="6" rx="2" fill="#2b2f6e"/>
+  </symbol>
+  <!-- 음식: 김이 오르는 그릇과 꼬치 -->
+  <symbol id="ill-food" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="url(#nightA)"/>
+    <circle cx="120" cy="96" r="70" fill="url(#glowO)" opacity=".6"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"><path d="M100 58c-8-10 8-16 0-26"/><path d="M120 54c-8-10 8-16 0-26"/><path d="M140 58c-8-10 8-16 0-26"/></g>
+    <path d="M64 92h112c0 30-25 46-56 46s-56-16-56-46z" fill="#fff"/>
+    <path d="M64 92h112" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/>
+    <path d="M78 104h84" stroke="#fe9c00" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+    <g stroke="#b4b7d6" stroke-width="3" stroke-linecap="round"><path d="M176 40l30 88"/><path d="M190 36l30 88"/></g>
+    <g fill="#fe9c00"><circle cx="182" cy="58" r="7"/><circle cx="188" cy="76" r="7"/></g><g fill="#ff8e7a"><circle cx="198" cy="54" r="7"/><circle cx="204" cy="72" r="7"/></g>
+  </symbol>
+  <!-- 클래스: 향초와 작업대 -->
+  <symbol id="ill-class" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="url(#dusk)"/>
+    <circle cx="120" cy="66" r="56" fill="url(#glowY)"/>
+    <rect x="0" y="122" width="240" height="38" fill="#1e2157"/>
+    <path d="M120 44c-9 12-8 22 0 26c8-4 9-14 0-26z" fill="#ffd23f"/>
+    <path d="M120 54c-4 6-3 10 0 12c3-2 4-6 0-12z" fill="#fff"/>
+    <rect x="100" y="70" width="40" height="54" rx="8" fill="#fff"/>
+    <rect x="100" y="84" width="40" height="10" fill="#ffe58a"/>
+    <rect x="58" y="96" width="28" height="28" rx="6" fill="#c7cffc"/><rect x="62" y="90" width="20" height="8" rx="2" fill="#e6e8fa"/>
+    <rect x="156" y="88" width="26" height="36" rx="13" fill="#8fdcb8"/>
+  </symbol>
+  <!-- 체험(타로): 펼친 카드와 별 -->
+  <symbol id="ill-exp" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="url(#nightB)"/>
+    <g fill="#fff" opacity=".7"><circle cx="30" cy="26" r="1.6"/><circle cx="210" cy="20" r="1.6"/><circle cx="190" cy="60" r="1.2"/><circle cx="44" cy="70" r="1.2"/><circle cx="160" cy="14" r="1.2"/></g>
+    <circle cx="120" cy="82" r="64" fill="url(#glowY)" opacity=".55"/>
+    <g transform="rotate(-18 120 140)"><rect x="98" y="46" width="48" height="76" rx="7" fill="#fff"/><rect x="104" y="52" width="36" height="64" rx="4" fill="none" stroke="#343a8c" stroke-width="2"/></g>
+    <g transform="rotate(16 120 140)"><rect x="98" y="46" width="48" height="76" rx="7" fill="#fff"/><rect x="104" y="52" width="36" height="64" rx="4" fill="none" stroke="#343a8c" stroke-width="2"/></g>
+    <rect x="96" y="40" width="48" height="76" rx="7" fill="#ffd23f"/>
+    <path d="M120 62l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#1e2157"/>
+  </symbol>
+  <!-- 투어·모임: 골목길과 등불 -->
+  <symbol id="ill-tour" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="url(#nightA)"/>
+    <path d="M0 160L70 70h20L60 160z" fill="#2b2f6e"/><path d="M240 160L170 70h-20l30 90z" fill="#2b2f6e"/>
+    <path d="M60 160L90 70h60l30 90z" fill="#343a8c"/>
+    <path d="M112 160l4-90h8l4 90" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="6 8" opacity=".8"/>
+    <g fill="url(#glowY)"><circle cx="52" cy="58" r="20"/><circle cx="190" cy="58" r="20"/><circle cx="84" cy="74" r="12"/><circle cx="158" cy="74" r="12"/></g>
+    <g fill="#ffd23f"><rect x="48" y="52" width="8" height="12" rx="3"/><rect x="186" y="52" width="8" height="12" rx="3"/><rect x="81" y="70" width="6" height="8" rx="2"/><rect x="155" y="70" width="6" height="8" rx="2"/></g>
+    <path d="M120 20a14 14 0 0 1 14 14c0 11-14 24-14 24s-14-13-14-24a14 14 0 0 1 14-14z" fill="#fe9c00"/><circle cx="120" cy="34" r="5" fill="#fff"/>
+  </symbol>
+  <!-- 공연: 마이크와 조명 -->
+  <symbol id="ill-perf" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="url(#nightA)"/>
+    <path d="M120 0L70 160h100z" fill="#ffd23f" opacity=".18"/>
+    <ellipse cx="120" cy="148" rx="60" ry="10" fill="#ffd23f" opacity=".35"/>
+    <rect x="108" y="40" width="24" height="44" rx="12" fill="#fff"/><path d="M108 58h24" stroke="#b4b7d6" stroke-width="2"/>
+    <path d="M100 74a20 20 0 0 0 40 0" fill="none" stroke="#fff" stroke-width="4"/><path d="M120 94v44M104 140h32" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <g fill="#ffd23f"><path d="M54 52v26a7 7 0 1 1-3-6V58l18-4v20a7 7 0 1 1-3-6V56z"/></g>
+    <g fill="#ff8e7a"><path d="M180 40v22a6 6 0 1 1-3-5V40z"/></g>
+  </symbol>
+  <!-- 전시: 벽의 액자와 조명 -->
+  <symbol id="ill-exhi" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice">
+    <rect width="240" height="160" fill="#e6e8fa"/>
+    <rect x="0" y="126" width="240" height="34" fill="#c7cffc"/>
+    <g fill="#ffd23f" opacity=".35"><path d="M70 10l-26 60h52z"/><path d="M170 10l-26 60h52z"/></g>
+    <rect x="40" y="40" width="60" height="74" rx="4" fill="#1e2157"/><rect x="46" y="46" width="48" height="62" fill="#343a8c"/><circle cx="80" cy="62" r="7" fill="#ffd23f"/><path d="M46 108l18-22 12 12 8-8 10 18z" fill="#8fdcb8"/>
+    <rect x="140" y="34" width="62" height="80" rx="4" fill="#1e2157"/><rect x="146" y="40" width="50" height="68" fill="#2b2f6e"/><path d="M146 108V80l10-8 10 8 10-12 10 10 10-6v36z" fill="#1e2157"/><g fill="#ffd23f"><rect x="152" y="86" width="3" height="4"/><rect x="170" y="82" width="3" height="4"/><rect x="186" y="88" width="3" height="4"/></g>
+  </symbol>
+</svg>
+<header class="head"><h1>서울야경 · 트렌디한 구성 목업</h1><p>다른 앱의 생김새를 베끼지 않고 구성 방식만 가져와 우리 색과 야치로 그렸습니다. A는 실제로 움직입니다. 일정과 숫자는 예시입니다.</p></header>
+<main class="stage">
+
+<section class="col"><div class="cap"><span class="tag">A · 추천 1</span><span class="ref">듀오링고·토스 만보기 방식</span><h2>도장 찍는 순간</h2><ul><li>QR을 찍으면 화면 전체가 밤하늘로 바뀌고 초롱이 켜진다</li><li>도장 번호가 찍히고 등불 한 칸이 채워진다</li><li>연속으로 나온 밤 기록과 다음 자리를 바로 보여 준다</li></ul></div>
+<div class="phone"><div class="island"></div><div class="st w">9:41</div>
+<div class="stamp"><div class="conf"><i style="left:60px;top:150px;background:#ffd23f;animation-delay:0s"></i><i style="left:110px;top:120px;background:#ff8e7a;animation-delay:0.5s"></i><i style="left:300px;top:140px;background:#a79bff;animation-delay:0.9s"></i><i style="left:330px;top:190px;background:#ffd23f;animation-delay:1.4s"></i><i style="left:40px;top:230px;background:#a79bff;animation-delay:1.9s"></i><i style="left:250px;top:110px;background:#ff8e7a;animation-delay:0.2s"></i></div>
+<div class="x">✕</div><div class="halo"></div><div class="y"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pm-tail" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#232A78"/><stop offset=".55" stop-color="#3A55CF"/><stop offset="1" stop-color="#2FB3A3"/></linearGradient><linearGradient id="pm-wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20266B"/><stop offset=".6" stop-color="#3550C8"/><stop offset="1" stop-color="#2FA89E"/></linearGradient><radialGradient id="pm-head" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#2C3178"/><stop offset="1" stop-color="#17193F"/></radialGradient><radialGradient id="pm-halo"><stop offset="0" stop-color="#FFC83D" stop-opacity=".85"/><stop offset="1" stop-color="#FFC83D" stop-opacity="0"/></radialGradient></defs><g transform="translate(-2 9) scale(0.88)"><g class="pamini-confetti"><rect x="96" y="18" width="7" height="3.6" rx="1.2" fill="#FF8E7A" transform="rotate(20 99 20)"/><rect x="108" y="34" width="7" height="3.6" rx="1.2" fill="#A79BFF" transform="rotate(-15 111 36)"/><rect x="84" y="8" width="7" height="3.6" rx="1.2" fill="#FFD23F" transform="rotate(40 87 10)"/><rect x="118" y="16" width="7" height="3.6" rx="1.2" fill="#FFD23F" transform="rotate(-30 121 18)"/><rect x="76" y="22" width="7" height="3.6" rx="1.2" fill="#A79BFF" transform="rotate(10 79 24)"/></g><g class="pamini-figure"><g class="pamini-body"><path d="M80 75 L124 104 Q129 109 123 111 L76 85 Z" fill="#1F2466"/><path d="M82 66 L133 91 Q139 96 133 100 L79 80 Z" fill="url(#pm-tail)"/><path d="M55 92v6M51 98.5h8M67 92v6M63 98.5h8" stroke="#2A2E63" stroke-width="2.6" stroke-linecap="round"/><path d="M33 56 C33 38 48 27 65 28 C84 29 97 43 95 61 C93 79 79 92 61 92 C44 92 33 76 33 56 Z" fill="url(#pm-head)"/><path d="M36 66 Q50 76 66 75 Q80 74 90 70 C88 83 76 92 61 92 C46 92 37 81 36 66 Z" fill="#FFFFFF"/><circle cx="45" cy="41" r="20" fill="url(#pm-head)"/><g transform="rotate(-28 60 56) translate(2 -2)"><path d="M55 50 C67 42 87 44 95 58 C99 66 97 74 91 78 C81 72 65 64 55 50 Z" fill="url(#pm-wing)"/><path d="M57 51 C70 48.5 84 49.5 94 55 L92.5 58.5 C83 54.5 70 54 58.5 55.5 Q55.5 53.5 57 51 Z" fill="#FFFFFF"/><path d="M70 62 C78 64 86 68 91 74" fill="none" stroke="#2FB3A3" stroke-width="1.6" opacity=".7"/></g><ellipse cx="47" cy="50" rx="4.4" ry="2.6" fill="#FF8E7A" opacity=".8"/><path d="M35.5 40.5 Q41 34 46.5 40.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="M27.5 40 L12 43.5 L27.5 46 Z" fill="#2A2E63"/><path d="M27.5 46.5 L14 48.5 L27.5 50.5 Q29.5 48.5 27.5 46.5 Z" fill="#2A2E63"/><path d="M16 46.2 L27 47.2" stroke="#FF8E7A" stroke-width="1.8" stroke-linecap="round"/><circle class="pamini-halo" cx="14" cy="68" r="25" fill="url(#pm-halo)"/><g class="pamini-rays" stroke="#F0B400" stroke-width="2.2" stroke-linecap="round"><path d="M0 61l-4-3"/><path d="M-1 70h-5"/><path d="M0 79l-4 3"/></g><path d="M14 48V57" stroke="#8C8FB5" stroke-width="1.3"/><rect x="9" y="55" width="10" height="3" rx="1" fill="#17193F"/><rect x="6" y="58" width="16" height="20" rx="6" fill="#3B5BDB"/><ellipse class="pamini-light" cx="14" cy="68" rx="4.6" ry="6.6" fill="#FFD23F" opacity="0.95"/><path d="M6.6 61.5H21.4M6.6 74.5H21.4" stroke="#E5533A" stroke-width="3"/><rect x="9" y="78" width="10" height="3" rx="1" fill="#17193F"/><path d="M14 81v6" stroke="#E5533A" stroke-width="2" stroke-linecap="round"/></g></g></g></svg></div><div class="seal">2</div>
+<h3>두 번째 불을 켰어!</h3><p class="sub">빈티지 옷·소품 팝업 · 사당오락 달빛야장</p>
+<div class="lamps"><i class="on"></i><i class="on new"></i><i></i></div><span class="chip streak">3일째 이어진 밤 나들이</span>
+<div class="nextc"><div class="th"><svg class="ill"><use href="#ill-exp"/></svg></div><div><span>걸어서 6분 · 지금 진행 중</span><b>한밤의 타로 상담</b></div></div>
+<div class="btn">다음 자리로</div></div><div class="hi w"></div></div></section>
+
+<section class="col"><div class="cap"><span class="tag">B · 추천 2</span><span class="ref">Luma·Apple 초대 방식</span><h2>상세: 그림 색이 번지는 화면</h2><ul><li>위쪽 그림의 색이 아래 본문 배경으로 은은하게 번진다</li><li>정보 상자를 없애고 "언제·어디·지금"을 글자 크기로만 구분</li><li>아래 버튼은 떠 있는 유리 바 안에</li></ul></div>
+<div class="phone"><div class="island"></div><div class="st w">9:41</div>
+<div class="bleed"><div class="glow"><svg class="ill"><use href="#ill-goods"/></svg></div><div class="hero"><svg class="ill"><use href="#ill-goods"/></svg></div><div class="fade"></div>
+<span class="circ" style="left:16px">‹</span><span class="circ" style="right:66px">↑</span><span class="circ" style="right:16px">♡</span>
+<div class="body"><span class="chip" style="background:var(--n9);color:#fff"><i style="width:6px;height:6px;border-radius:3px;background:var(--morning)"></i>진행 중</span> <span class="chip" style="background:rgb(var(--tint)/.1);color:var(--ink7)">마켓·팝업</span> <span class="chip" style="border:1px dashed rgb(var(--tint)/.45);color:var(--ink6);font-weight:600">예시</span>
+<h3>빈티지 옷·소품 팝업</h3><p class="by">세컨드 옷장 · ★ 4.8 (12)</p>
+<div class="facts"><div><i>언제</i><span>오늘 18:00–22:00<small>끝나기까지 30분</small></span></div><div><i>어디</i><span>사당오락 달빛야장<small>사당역 10번 출구 · 걸어서 6분</small></span></div><div><i>지금</i><span>여유로워요 · 8℃ 맑음<small>사당역 실시간 · 21:20 기준</small></span></div></div>
+<p class="t">직접 고른 빈티지 재킷과 니트, 가방을 한 자리에서 입어 보고 살 수 있어요.</p></div>
+<div class="bar"><div class="btn s">길 찾기</div><div class="btn p">QR로 방문 확인</div></div></div><div class="hi"></div></div></section>
+
+<section class="col"><div class="cap"><span class="tag">C · 추천 3</span><span class="ref">Luma 방식</span><h2>이번 주: 날짜 타임라인</h2><ul><li>위에서 요일을 고르고, 점으로 일정이 있는 날을 표시</li><li>날짜마다 묶어 시각을 왼쪽 기둥에 한 번만 적는다</li><li>진행 중인 일정은 노란 테두리로 구분</li></ul></div>
+<div class="phone"><div class="island"></div><div class="st">9:41</div><div class="bar-top">서울야경</div>
+<div class="tl"><h3>이번 주</h3>
+<div class="days"><div class="day on">월<b>7</b><u class=""></u></div><div class="day ">화<b>8</b><u class=""></u></div><div class="day ">수<b>9</b><u class=""></u></div><div class="day ">목<b>10</b><u class="no"></u></div><div class="day ">금<b>11</b><u class=""></u></div><div class="day ">토<b>12</b><u class=""></u></div><div class="day ">일<b>13</b><u class=""></u></div></div>
+<div class="grp">오늘 <small>12.7(월) · 3곳</small></div>
+<div class="ev live"><div class="time">진행 중<small>~22:00</small></div><div class="card"><div class="th"><svg class="ill"><use href="#ill-goods"/></svg></div><div><b>빈티지 옷·소품 팝업</b><span>사당오락 달빛야장</span></div></div></div>
+<div class="ev"><div class="time">19:00<small>~21:00</small></div><div class="card"><div class="th"><svg class="ill"><use href="#ill-exp"/></svg></div><div><b>한밤의 타로 상담</b><span>사당1동 먹자골목</span></div></div></div>
+<div class="ev"><div class="time">20:00<small>~22:00</small></div><div class="card"><div class="th"><svg class="ill"><use href="#ill-perf"/></svg></div><div><b>어쿠스틱 듀오 라이브</b><span>건대 맛의거리</span></div></div></div>
+<div class="grp">내일 <small>12.8(화) · 2곳</small></div>
+<div class="ev"><div class="time">18:30<small>~21:30</small></div><div class="card"><div class="th"><svg class="ill"><use href="#ill-class"/></svg></div><div><b>향초 만들기 원데이 클래스</b><span>창동역 상점가</span></div></div></div>
+<div class="ev"><div class="time">20:00<small>~22:00</small></div><div class="card"><div class="th"><svg class="ill"><use href="#ill-tour"/></svg></div><div><b>야간 골목 산책 투어</b><span>세로수길</span></div></div></div>
+</div><nav class="tabbar "><div class="tab on"><span class="pill"></span>오늘 밤</div><div class="tab "><span class="pill"></span>도장판</div><div class="tab "><span class="pill"></span>찜</div><div class="tab "><span class="pill"></span>더보기</div></nav><div class="hi"></div></div></section>
+
+<section class="col"><div class="cap"><span class="tag">D · 선택</span><span class="ref">DICE·Fever 방식</span><h2>밤 테마: 저녁 6시부터</h2><ul><li>해가 지면 앱 전체가 밤하늘 남색으로 바뀐다</li><li>그림과 노란 강조가 더 또렷해진다</li><li>낮에는 지금의 밝은 화면 그대로</li></ul></div>
+<div class="phone"><div class="island"></div><div class="st w">21:30</div><div class="bar-top w">서울야경</div>
+<div class="night"><div class="hero"><p class="m">월요일 밤 · 8℃ 맑음</p><h3>지금 <em>4곳</em>에<br>불이 켜졌어요</h3><div class="sky"><svg viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice"><circle cx="300" cy="30" r="11" fill="#FFE58A"/><circle cx="300" cy="30" r="22" fill="#FFE58A" opacity=".15"/>
+<path fill="#3B3F86" opacity=".6" d="M0 92h14V70h12v22h10V60h16v32h12V76h10v16h18V64h14v28h16V72h12v20h20V58h14v34h14V74h12v18h22V66h14v26h16V78h12v14h24V62h16v30h14V80h10v12h20V120H0z"/>
+<path fill="#0D0F2B" d="M150 100c22-34 44-46 66-46s48 14 74 46zM214.5 54V26h3v28zM211 30h10v9h-10zM8 84c8 0 14-3 18-8h36c4 5 10 8 18 8v3H8zM20 87h48v13H20zM88 100V62h22v38zM114 100V74h18v26zM300 100V52l8-34 8 34v48zM322 100V70h20v30zM346 100V58h24v42zM374 100V78h16v22zM0 100h390v20H0z"/>
+<path fill="#FFD23F" d="M92 68h3v4h-3zM104 68h3v4h-3zM98 76h3v4h-3zM98 84h3v4h-3zM124 80h3v4h-3zM118 88h3v4h-3zM326 76h3v4h-3zM332 84h3v4h-3zM338 84h3v4h-3zM356 64h3v4h-3zM350 72h3v4h-3zM350 80h3v4h-3zM362 80h3v4h-3zM362 88h3v4h-3z"/><path stroke="#FFD23F" stroke-width="1.6" stroke-linecap="round" opacity=".8" d="M176 108h10M200 113h8M352 108h12M270 108h24"/></svg></div><div class="y"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pm-tail" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#232A78"/><stop offset=".55" stop-color="#3A55CF"/><stop offset="1" stop-color="#2FB3A3"/></linearGradient><linearGradient id="pm-wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20266B"/><stop offset=".6" stop-color="#3550C8"/><stop offset="1" stop-color="#2FA89E"/></linearGradient><radialGradient id="pm-head" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#2C3178"/><stop offset="1" stop-color="#17193F"/></radialGradient><radialGradient id="pm-halo"><stop offset="0" stop-color="#FFC83D" stop-opacity=".85"/><stop offset="1" stop-color="#FFC83D" stop-opacity="0"/></radialGradient></defs><g transform="translate(-2 9) scale(0.88)"><g class="pamini-figure"><g class="pamini-body"><path d="M80 75 L124 104 Q129 109 123 111 L76 85 Z" fill="#1F2466"/><path d="M82 66 L133 91 Q139 96 133 100 L79 80 Z" fill="url(#pm-tail)"/><path d="M55 92v6M51 98.5h8M67 92v6M63 98.5h8" stroke="#2A2E63" stroke-width="2.6" stroke-linecap="round"/><path d="M33 56 C33 38 48 27 65 28 C84 29 97 43 95 61 C93 79 79 92 61 92 C44 92 33 76 33 56 Z" fill="url(#pm-head)"/><path d="M36 66 Q50 76 66 75 Q80 74 90 70 C88 83 76 92 61 92 C46 92 37 81 36 66 Z" fill="#FFFFFF"/><circle cx="45" cy="41" r="20" fill="url(#pm-head)"/><g transform="rotate(-28 60 56) translate(2 -2)"><path d="M55 50 C67 42 87 44 95 58 C99 66 97 74 91 78 C81 72 65 64 55 50 Z" fill="url(#pm-wing)"/><path d="M57 51 C70 48.5 84 49.5 94 55 L92.5 58.5 C83 54.5 70 54 58.5 55.5 Q55.5 53.5 57 51 Z" fill="#FFFFFF"/><path d="M70 62 C78 64 86 68 91 74" fill="none" stroke="#2FB3A3" stroke-width="1.6" opacity=".7"/></g><ellipse cx="47" cy="50" rx="4.4" ry="2.6" fill="#FF8E7A" opacity=".8"/><circle cx="41" cy="39" r="6.2" fill="#fff"/><circle cx="39.8" cy="39.8" r="3.6" fill="#15173B"/><circle cx="41.199999999999996" cy="38.2" r="1.8" fill="#fff"/><circle cx="42.6" cy="41.4" r=".8" fill="#fff"/><path d="M27.5 40 L12 43.5 L27.5 46 Z" fill="#2A2E63"/><path d="M27.5 46.5 L14 48.5 L27.5 50.5 Q29.5 48.5 27.5 46.5 Z" fill="#2A2E63"/><path d="M16 46.2 L27 47.2" stroke="#FF8E7A" stroke-width="1.8" stroke-linecap="round"/><circle class="pamini-halo" cx="14" cy="68" r="25" fill="url(#pm-halo)"/><g class="pamini-rays" stroke="#F0B400" stroke-width="2.2" stroke-linecap="round"><path d="M0 61l-4-3"/><path d="M-1 70h-5"/><path d="M0 79l-4 3"/></g><path d="M14 48V57" stroke="#8C8FB5" stroke-width="1.3"/><rect x="9" y="55" width="10" height="3" rx="1" fill="#17193F"/><rect x="6" y="58" width="16" height="20" rx="6" fill="#3B5BDB"/><ellipse class="pamini-light" cx="14" cy="68" rx="4.6" ry="6.6" fill="#FFD23F" opacity="0.95"/><path d="M6.6 61.5H21.4M6.6 74.5H21.4" stroke="#E5533A" stroke-width="3"/><rect x="9" y="78" width="10" height="3" rx="1" fill="#17193F"/><path d="M14 81v6" stroke="#E5533A" stroke-width="2" stroke-linecap="round"/></g></g></g></svg></div></div>
+<div class="chips"><span class="on">전체</span><span>마켓·팝업</span><span>음식</span><span>클래스</span></div>
+<div class="hd">지금 열린 곳 4<small>지도로 보기 ›</small></div>
+<div class="tiles"><div class="tile"><div class="a"><svg class="ill"><use href="#ill-goods"/></svg><span class="chip">진행 중 ~22:00</span></div><b>빈티지 옷·소품 팝업</b><span>사당오락 달빛야장 · 동작구</span></div><div class="tile"><div class="a"><svg class="ill"><use href="#ill-exp"/></svg><span class="chip">진행 중 ~21:00</span></div><b>한밤의 타로 상담</b><span>세로수길</span></div></div>
+</div><nav class="tabbar dk"><div class="tab on"><span class="pill"></span>오늘 밤</div><div class="tab "><span class="pill"></span>도장판</div><div class="tab "><span class="pill"></span>찜</div><div class="tab "><span class="pill"></span>더보기</div></nav><div class="hi w"></div></div></section>
+
+<section class="col"><div class="cap"><span class="tag">E · 선택</span><span class="ref">캐치테이블·데이트립 방식</span><h2>오늘 밤 코스</h2><ul><li>걸어서 이을 수 있는 자리 세 곳을 한 묶음으로</li><li>행사(공공데이터)에서 시작해 골목 자리로 이어진다</li><li>세 곳을 모두 찍으면 도장판의 초롱이 가장 밝아진다</li></ul></div>
+<div class="phone"><div class="island"></div><div class="st">9:41</div><div class="bar-top">서울야경</div>
+<div class="course"><h3>오늘 밤 코스</h3><p class="lead">걸어서 이어 갈 수 있는 세 곳을 묶었어요.</p>
+<div class="cc"><div class="top"><div><svg class="ill"><use href="#ill-exhi"/></svg></div><div><svg class="ill"><use href="#ill-goods"/></svg></div><div><svg class="ill"><use href="#ill-exp"/></svg></div><span class="chip">3곳 · 걸어서 14분</span></div>
+<div class="in"><b>사당 저녁 코스</b><p>전시가 끝나면 골목으로</p>
+<div class="stops"><div class="stop"><span class="n">1</span><div class="tx">미디어 전시 [스미는 빛]<small>서울시 문화행사 · 18:00–23:00</small></div></div><div class="walk">걸어서 8분</div>
+<div class="stop"><span class="n">2</span><div class="tx">빈티지 옷·소품 팝업<small>사당오락 달빛야장 · 진행 중</small></div></div><div class="walk">걸어서 6분</div>
+<div class="stop"><span class="n">3</span><div class="tx">한밤의 타로 상담<small>사당1동 먹자골목 · 19:00부터</small></div></div></div>
+<div class="btn">코스 시작</div></div></div>
+<div class="cc sm"><div class="top"><div><svg class="ill"><use href="#ill-perf"/></svg></div><div><svg class="ill"><use href="#ill-class"/></svg></div><div><svg class="ill"><use href="#ill-tour"/></svg></div><span class="chip">3곳 · 걸어서 11분</span></div><div class="in"><b>건대 한 바퀴 코스</b><p>공연 보고, 만들고, 걷기</p></div></div>
+</div><nav class="tabbar "><div class="tab on"><span class="pill"></span>오늘 밤</div><div class="tab "><span class="pill"></span>도장판</div><div class="tab "><span class="pill"></span>찜</div><div class="tab "><span class="pill"></span>더보기</div></nav><div class="hi"></div></div></section>
+</main><p class="note">정적인 그림입니다(A의 움직임만 실제 동작). 고르신 구성을 앱에 반영합니다.</p></body></html>

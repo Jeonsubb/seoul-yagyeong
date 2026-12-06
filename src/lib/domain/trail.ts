@@ -3,7 +3,7 @@
 // 누가 어디를 이어 갔는지는 남지 않는다(설계: docs/designs/night-outcome-loop.md의 "기기 구분과 개인정보").
 // 개인 순위는 만들지 않는다. 순위는 동네(자치구) 단위로만 매긴다.
 
-import { nightDayStr } from '../time';
+import { addDaysKst, nightDayStr } from '../time';
 
 export interface Stamp {
   slotId: string;
@@ -72,6 +72,21 @@ export function nightsOf(list: Stamp[]): { night: string; stamps: Stamp[] }[] {
 }
 
 /** 도장을 찍은 적이 있는 자치구 */
+/**
+ * 연속으로 나온 밤 수: 오늘 밤(새벽 6시 전이면 지난밤)부터 하루씩 거슬러 올라가며 도장이 있는 밤을 센다.
+ * 오늘 밤 도장이 없으면 0이다.
+ */
+export function nightStreak(list: Stamp[], now: Date): number {
+  const nights = new Set(list.map((s) => nightDayStr(new Date(s.at))));
+  let day = nightDayStr(now);
+  let n = 0;
+  while (nights.has(day)) {
+    n += 1;
+    day = addDaysKst(day, -1);
+  }
+  return n;
+}
+
 export function litDistricts(list: Stamp[]): Set<string> {
   return new Set(list.map((s) => s.district));
 }

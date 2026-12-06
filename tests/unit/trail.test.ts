@@ -126,3 +126,17 @@ describe('동네 순위', () => {
     ]);
   });
 });
+
+describe('연속으로 나온 밤', () => {
+  it('오늘 밤부터 거슬러 올라가며 세고, 하루라도 비면 멈춘다', async () => {
+    const { nightStreak } = await import('@/lib/domain/trail');
+    const now = new Date('2026-12-07T13:00:00Z'); // KST 12.7 22시
+    const at = (iso: string) => stamp(iso, iso);
+    expect(nightStreak([], now)).toBe(0);
+    expect(nightStreak([at('2026-12-07T12:00:00Z')], now)).toBe(1);
+    // 12.6 밤(새벽 1시는 12.6 밤으로 센다)과 12.5 밤, 그리고 하루 건너뛴 12.3 밤
+    expect(nightStreak([at('2026-12-07T12:00:00Z'), at('2026-12-06T16:00:00Z'), at('2026-12-05T11:00:00Z'), at('2026-12-03T11:00:00Z')], now)).toBe(3);
+    // 오늘 밤 도장이 없으면 0
+    expect(nightStreak([at('2026-12-06T12:00:00Z')], now)).toBe(0);
+  });
+});

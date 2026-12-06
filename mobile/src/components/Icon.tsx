@@ -2,6 +2,7 @@
 // 모두 장식용이라 화면 낭독기에는 읽히지 않는다. 뜻은 옆의 글자나 누르는 요소의 accessibilityLabel이 전한다.
 import Svg, { Path } from 'react-native-svg';
 import { colors, type ColorName } from '@/theme';
+import { NIGHT_INK, useNight } from './Night';
 
 const PATHS = {
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
@@ -57,7 +58,8 @@ export interface IconProps {
 }
 
 export function Icon({ name, size = 22, color = 'ink900', strokeWidth = 1.9, filled = false }: IconProps) {
-  const c = colors[color];
+  const night = useNight();
+  const c = night ? (NIGHT_INK[color] ?? colors[color]) : colors[color];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Path d={PATHS[name]} stroke={c} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill={filled ? c : 'none'} />

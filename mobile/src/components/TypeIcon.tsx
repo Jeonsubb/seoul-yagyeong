@@ -3,6 +3,7 @@
 import type { ContentTypeKey } from '@shared/domain/content-types';
 import Svg, { Path } from 'react-native-svg';
 import { colors, type ColorName } from '@/theme';
+import { NIGHT_INK, useNight } from './Night';
 
 const PATHS: Record<ContentTypeKey | 'ALL', string> = {
   // 전체: 네 칸
@@ -26,9 +27,11 @@ const PATHS: Record<ContentTypeKey | 'ALL', string> = {
 export type TypeIconKey = ContentTypeKey | 'ALL';
 
 export function TypeIcon({ type, size = 22, color = 'ink900' }: { type: TypeIconKey; size?: number; color?: ColorName }) {
+  const night = useNight();
+  const stroke = night ? (NIGHT_INK[color] ?? colors[color]) : colors[color];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d={PATHS[type]} stroke={colors[color]} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={PATHS[type]} stroke={stroke} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }

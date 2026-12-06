@@ -2,7 +2,7 @@
 // 노란 버튼은 화면에 하나만 둔다: 할 일 줄 가운데 primary로 준 줄 하나만 노랗게 칠한다.
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Icon, SampleBadge, Text, type IconName } from '@/components';
+import { Icon, SampleBadge, Text, type IconName, Day, NIGHT, useNight } from '@/components';
 import { colors, radius, shadow, tint } from '@/theme';
 
 /** 화면 맨 위: 작은 인사 한 줄과 큰 제목(옆에 개수) */
@@ -75,8 +75,9 @@ export interface TodoRowProps {
 
 /** 할 일 카드: 줄마다 아이콘, 제목·설명, 오른쪽 작은 버튼. 줄 전체를 눌러도 같은 일을 한다 */
 export function TodoCard({ rows }: { rows: TodoRowProps[] }) {
+  const night = useNight();
   return (
-    <View style={styles.todo}>
+    <View style={[styles.todo, night && styles.surfaceNight]}>
       {rows.map((r, i) => (
         <Pressable
           key={`${r.title}-${r.sub}`}
@@ -86,7 +87,9 @@ export function TodoCard({ rows }: { rows: TodoRowProps[] }) {
           style={({ pressed }) => [styles.todoRow, i > 0 && styles.todoDivider, pressed && styles.rowPressed]}
         >
           <View style={[styles.todoIcon, { backgroundColor: TONE[r.tone ?? 'night'].bg }]}>
-            <Icon name={r.icon} size={20} strokeWidth={2} color={TONE[r.tone ?? 'night'].fg} />
+            <Day>
+              <Icon name={r.icon} size={20} strokeWidth={2} color={TONE[r.tone ?? 'night'].fg} />
+            </Day>
           </View>
           <View style={styles.todoText}>
             <View style={styles.todoTitle}>
@@ -99,10 +102,18 @@ export function TodoCard({ rows }: { rows: TodoRowProps[] }) {
               {r.sub}
             </Text>
           </View>
-          <View style={[styles.todoButton, r.primary && styles.todoButtonPrimary]}>
-            <Text variant="label" weight="bold">
-              {r.action}
-            </Text>
+          <View style={[styles.todoButton, night && styles.fillNight, r.primary && styles.todoButtonPrimary]}>
+            {r.primary ? (
+              <Day>
+                <Text variant="label" weight="bold">
+                  {r.action}
+                </Text>
+              </Day>
+            ) : (
+              <Text variant="label" weight="bold">
+                {r.action}
+              </Text>
+            )}
           </View>
         </Pressable>
       ))}
@@ -112,10 +123,11 @@ export function TodoCard({ rows }: { rows: TodoRowProps[] }) {
 
 /** 작은 숫자 칸(3개를 한 줄에) */
 export function MiniStats({ items }: { items: { label: string; value: number | string }[] }) {
+  const night = useNight();
   return (
     <View style={styles.stats}>
       {items.map((it) => (
-        <View key={it.label} accessible accessibilityLabel={`${it.label} ${it.value}`} style={styles.stat}>
+        <View key={it.label} accessible accessibilityLabel={`${it.label} ${it.value}`} style={[styles.stat, night && styles.fillNight]}>
           <Text weight="heavy" tabular style={styles.statValue}>
             {it.value}
           </Text>
@@ -130,18 +142,32 @@ export function MiniStats({ items }: { items: { label: string; value: number | s
 
 /** 작은 버튼(구역 제목 오른쪽 등). 기본은 노랑이고, 화면에 다른 노란 버튼이 있으면 soft(옅은 남색)로 둔다 */
 export function SmallPrimary({ label, icon, soft = false, onPress }: { label: string; icon?: IconName; soft?: boolean; onPress: () => void }) {
+  const night = useNight();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.small, soft && styles.smallSoft, pressed && styles.pressed]}>
-      {icon ? <Icon name={icon} size={16} strokeWidth={2.4} /> : null}
-      <Text variant="label" weight="bold">
-        {label}
-      </Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.small, soft && (night ? styles.fillNight : styles.smallSoft), pressed && styles.pressed]}>
+      {soft ? (
+        <>
+          {icon ? <Icon name={icon} size={16} strokeWidth={2.4} /> : null}
+          <Text variant="label" weight="bold">
+            {label}
+          </Text>
+        </>
+      ) : (
+        <Day>
+          {icon ? <Icon name={icon} size={16} strokeWidth={2.4} /> : null}
+          <Text variant="label" weight="bold">
+            {label}
+          </Text>
+        </Day>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
+  surfaceNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
+  fillNight: { backgroundColor: NIGHT.fill },
   pressed: { opacity: 0.6 },
   header: { marginBottom: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },

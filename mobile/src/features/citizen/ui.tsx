@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { isApiError } from '@/api/client';
-import { Button, Icon, SampleBadge, Text, Yachi, YachiNote, type IconName, type YachiProps } from '@/components';
+import { Button, Icon, SampleBadge, Text, Yachi, YachiNote, type IconName, type YachiProps, Day, NIGHT, useNight } from '@/components';
 import { useLocale, useT, type AppTranslate } from '@/i18n';
 import { colors, radius, tint } from '@/theme';
 import type { DataStampInfo, Live } from './api';
@@ -112,7 +112,9 @@ export function YachiTalk({
       <MovingYachi expression={expression} glow={glow} motion={motion} size={size} label={label} />
       <View style={styles.bubbleWrap}>
         <View style={styles.tail} />
-        <View style={styles.bubble}>{typeof children === 'string' ? <Text variant="lead">{children}</Text> : children}</View>
+        <View style={styles.bubble}>
+          <Day>{typeof children === 'string' ? <Text variant="lead">{children}</Text> : children}</Day>
+        </View>
       </View>
     </View>
   );
@@ -284,6 +286,7 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 // ── 미터: 이름·수치·막대를 한 줄씩. 막대는 한 가지 색만 쓰고 값은 항상 글자로도 적는다 ──
 
 export function MeterRow({ label, value, max = 100, figure, children }: { label: string; value: number; max?: number; figure: string; children?: ReactNode }) {
+  const night = useNight();
   const pct = Math.max(0, Math.min(100, max > 0 ? (value / max) * 100 : 0));
   return (
     <View style={styles.meter}>
@@ -300,9 +303,9 @@ export function MeterRow({ label, value, max = 100, figure, children }: { label:
         accessibilityRole="progressbar"
         accessibilityLabel={`${label} ${figure}`}
         accessibilityValue={{ min: 0, max: Math.round(max), now: Math.round(value) }}
-        style={styles.meterTrack}
+        style={[styles.meterTrack, night && { backgroundColor: NIGHT.fill }]}
       >
-        <View style={[styles.meterFill, { width: `${pct}%` }]} />
+        <View style={[styles.meterFill, night && { backgroundColor: '#B9C2FF' }, { width: `${pct}%` }]} />
       </View>
       {typeof children === 'string' ? (
         <Text variant="label" color="ink600">
@@ -318,9 +321,10 @@ export function MeterRow({ label, value, max = 100, figure, children }: { label:
 // ── 접는 상자 ──
 
 export function Collapsible({ title, right, children, initialOpen = false }: { title: string; right?: string; children: ReactNode; initialOpen?: boolean }) {
+  const night = useNight();
   const [open, setOpen] = useState(initialOpen);
   return (
-    <View style={styles.fold}>
+    <View style={[styles.fold, night && styles.foldNight]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -414,6 +418,7 @@ const styles = StyleSheet.create({
   meterTrack: { height: 8, borderRadius: 4, backgroundColor: tint(0.1), overflow: 'hidden' },
   meterFill: { height: 8, borderRadius: 4, backgroundColor: colors.night900 },
 
+  foldNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
   fold: { borderRadius: radius.xl, borderWidth: 1, borderColor: tint(0.09), backgroundColor: colors.surface, overflow: 'hidden' },
   foldHead: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
   foldTitle: { flex: 1 },

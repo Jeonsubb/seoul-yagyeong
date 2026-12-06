@@ -2,15 +2,16 @@
 // from={슬롯 id}를 주면 그곳에서 이어 갈 곳을 보여 주고, 없으면 오늘 밤 마지막으로 도장을 찍은 곳을 기준으로 삼는다.
 // 방문 확인(/c/{코드})을 마치면 router.dismissTo로 이 탭을 연다(from, checked=1).
 import { DISTRICTS } from '@shared/districts';
-import { litDistricts, nightsOf, tonightTrail, TRAIL_GOAL, trailLevel, walkMinutes } from '@shared/domain/trail';
+import { litDistricts, nightsOf, nightStreak, tonightTrail, TRAIL_GOAL, trailLevel, walkMinutes } from '@shared/domain/trail';
 import { haversineM } from '@shared/geo';
 import { formatKstDate, fromKst, kstTimeStr, nightDayStr } from '@shared/time';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Divider, Icon, NightArt, Notice, SampleBadge, Screen, Text, type YachiExpression } from '@/components';
+import { Button, Card, Divider, Icon, NightArt, SampleBadge, Screen, Text, type YachiExpression, Day, NIGHT, useNight, useNightTheme } from '@/components';
 import { useOutside, useTrailBoard, useTrailNext, type NextEvent, type TrailNext } from '@/features/citizen/api';
 import { OutsideRow } from '@/features/citizen/outside';
+import { StampMoment } from '@/features/citizen/StampMoment';
 import { Lamps, StampRow, TrailStep } from '@/features/citizen/stampParts';
 import { MeterRow, MovingYachi, SectionTitle, useNow, type YachiMotionKind } from '@/features/citizen/ui';
 import { useLocale, useT, type AppMessageKey, type AppTranslate } from '@/i18n';
@@ -49,9 +50,17 @@ function NextCard({ e, when, where }: { e: NextEvent; when: string; where: strin
     >
       <View style={styles.nextRow}>
         <View style={[styles.whenBadge, e.bucket === 'NOW' ? styles.whenNow : e.bucket === 'SOON' ? styles.whenSoon : styles.whenLater]}>
-          <Text variant="caption" weight="bold" color={e.bucket === 'NOW' ? 'surface' : 'ink900'} tabular>
-            {when}
-          </Text>
+          {e.bucket === 'SOON' ? (
+            <Day>
+              <Text variant="caption" weight="bold" tabular>
+                {when}
+              </Text>
+            </Day>
+          ) : (
+            <Text variant="caption" weight="bold" color={e.bucket === 'NOW' ? 'surface' : 'ink900'} tabular>
+              {when}
+            </Text>
+          )}
         </View>
         <View style={styles.nextText}>
           <View style={styles.nextTitle}>
@@ -91,9 +100,6 @@ function NearOutside({ lat, lng }: { lat: number; lng: number }) {
   return (
     <View style={styles.section}>
       <SectionTitle>{t('m.outside.nearTitle')}</SectionTitle>
-      <Text variant="label" color="ink600" style={styles.nearDesc}>
-        {t('m.outside.noStamp')}
-      </Text>
       {near.map(({ o, m }) => (
         <OutsideRow key={o.id} item={o} sub={[m <= WALK_M ? t('m.outside.walk', { min: walkMinutes(m) }) : km(m, t), o.timeText].filter(Boolean).join(' · ')} />
       ))}
@@ -103,10 +109,11 @@ function NearOutside({ lat, lng }: { lat: number; lng: number }) {
 
 /** 다음 갈 곳의 첫 번째: 왼쪽에 유형 그림, 오른쪽에 걷는 시간·제목·장소와 길 찾기 버튼 */
 function NextFeature({ e, when, where }: { e: NextEvent; when: string; where: string }) {
+  const night = useNight();
   const t = useT();
   const router = useRouter();
   return (
-    <View style={styles.feature}>
+    <View style={[styles.feature, night && styles.featureNight]}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={[`${where} · ${when}`, e.title, e.sample ? t('sample.badge') : null, e.place.name].filter(Boolean).join(', ')}
@@ -154,9 +161,6 @@ function NextList({ next, stamped, now }: { next: TrailNext; stamped: Set<string
               <NextCard key={e.id} e={e} when={tonightWhen(e, t)} where={walkWhere(e, t)} />
             ))}
           </View>
-          <Text variant="caption" color="ink600" style={styles.note}>
-            {t('stamps.next.walkNote')}
-          </Text>
         </>
       ) : (
         <>
@@ -187,13 +191,7 @@ function NextList({ next, stamped, now }: { next: TrailNext; stamped: Set<string
               </View>
             </>
           ) : null}
-          {later.length || far.length ? (
-            <Text variant="caption" color="ink600" style={styles.note}>
-              {t('stamps.next.walkNote')}
-            </Text>
-          ) : (
-            <Button variant="secondary" title={t('stamps.next.all')} onPress={() => router.navigate('/(citizen)')} />
-          )}
+          {later.length || far.length ? null : <Button variant="secondary" title={t('stamps.next.all')} onPress={() => router.navigate('/(citizen)')} />}
         </>
       )}
     </View>
@@ -206,6 +204,8 @@ export default function StampsScreen() {
   const locale = useLocale();
   const router = useRouter();
   const now = useNow();
+  // 이 컴포넌트는 화면 틀(Screen)의 바깥이라 밤 여부를 시간으로 직접 본다
+  const night = useNightTheme();
   const { stamps, clear } = useStamps();
   const [confirming, setConfirming] = useState(false);
 
@@ -225,11 +225,36 @@ export default function StampsScreen() {
   const fromId = params.from || last?.slotId || null;
   const next = useTrailNext(fromId);
   const board = useTrailBoard();
+  // 도장 찍는 순간: 방문 확인을 마치고 들어왔을 때 한 번 보여 준다(같은 방문에 대해서는 닫으면 다시 뜨지 않는다)
+  const momentKey = params.from || last?.slotId || '';
+  const [momentSeen, setMomentSeen] = useState<string | null>(null);
+  const nextUp = next.data ? next.data.near.find((e) => !stamped.has(e.id)) : undefined;
   const top = board.data?.board.slice(0, 5) ?? [];
   const max = top[0]?.checkins ?? 1;
 
   return (
-    <Screen title={t('stamps.title')} subtitle={t('stamps.desc')}>
+    <Screen title={t('stamps.title')}>
+      <StampMoment
+        visible={justChecked && momentSeen !== momentKey}
+        onClose={() => setMomentSeen(momentKey)}
+        count={trail.length}
+        title={say[0]}
+        sub={last ? `${last.title} · ${last.placeName}` : ''}
+        streak={nightStreak(stamps, now)}
+        next={
+          nextUp
+            ? {
+                title: nextUp.title,
+                typeKey: nextUp.typeKey,
+                line: `${walkWhere(nextUp, t)} · ${tonightWhen(nextUp, t)}`,
+                onPress: () => {
+                  setMomentSeen(momentKey);
+                  router.push(`/events/${nextUp.id}`);
+                },
+              }
+            : null
+        }
+      />
       {/* 밤하늘 카드: 야치의 불빛이 오늘 밤 도장 수만큼 밝아진다 */}
       <View style={styles.hero}>
         <View pointerEvents="none" style={[styles.halo, { opacity: [0.15, 0.45, 0.7, 1][level] }]} />
@@ -293,11 +318,19 @@ export default function StampsScreen() {
             const on = lit.has(d);
             return (
               // 불 켠 동네는 색과 함께 체크 표시로도 알린다
-              <View key={d} accessible accessibilityLabel={on ? `${d}${t('stamps.lit.sr')}` : d} style={[styles.district, on && styles.districtOn]}>
-                {on ? <Icon name="check" size={11} strokeWidth={3} /> : null}
-                <Text variant="caption" weight={on ? 'heavy' : 'semibold'} color={on ? 'ink900' : 'ink600'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.districtText}>
-                  {d}
-                </Text>
+              <View key={d} accessible accessibilityLabel={on ? `${d}${t('stamps.lit.sr')}` : d} style={[styles.district, night && styles.districtNight, on && styles.districtOn]}>
+                {on ? (
+                  <Day>
+                    <Icon name="check" size={11} strokeWidth={3} />
+                    <Text variant="caption" weight="heavy" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.districtText}>
+                      {d}
+                    </Text>
+                  </Day>
+                ) : (
+                  <Text variant="caption" weight="semibold" color="ink600" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.districtText}>
+                    {d}
+                  </Text>
+                )}
               </View>
             );
           })}
@@ -318,9 +351,6 @@ export default function StampsScreen() {
 
       <View style={styles.section}>
         <SectionTitle right={board.data?.sample && top.length ? <SampleBadge /> : undefined}>{t('stamps.board.title')}</SectionTitle>
-        <Text variant="label" color="ink600" style={styles.boardDesc}>
-          {t('stamps.board.desc', { days: board.data?.days ?? 7 })}
-        </Text>
         {board.isPending ? (
           <Text variant="label" color="ink600">
             {t('loading.text')}
@@ -331,11 +361,6 @@ export default function StampsScreen() {
           </Text>
         ) : (
           <>
-            {board.data?.sample ? (
-              <Notice tone="sample" style={styles.boardNotice}>
-                {t('stamps.board.sampleNotice')}
-              </Notice>
-            ) : null}
             <Card style={styles.boardCard}>
               {top.map((d, i) => (
                 <View key={d.district}>
@@ -450,6 +475,8 @@ const styles = StyleSheet.create({
   // 25개 구를 5열 격자로. 불 켠 구는 노란 칸에 빛이 번진다
   districts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
   district: { width: '19%', height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 12, backgroundColor: colors.night100, paddingHorizontal: 4 },
+  districtNight: { backgroundColor: NIGHT.fill },
+  featureNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
   districtOn: { backgroundColor: colors.lamp400, boxShadow: '0 0 12px rgba(255, 210, 63, 0.65)' },
   districtText: { flexShrink: 1 },
   boardDesc: { marginTop: -6, marginBottom: 10 },

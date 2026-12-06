@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radius, shadow, tint } from '@/theme';
+import { NIGHT, useNight } from './Night';
 
 export interface CardProps extends Omit<PressableProps, 'style' | 'children'> {
   children?: ReactNode;
@@ -12,7 +13,8 @@ export interface CardProps extends Omit<PressableProps, 'style' | 'children'> {
 }
 
 export function Card({ children, flush = false, style, onPress, ...rest }: CardProps) {
-  const base = [styles.card, flush && styles.flush, style];
+  const night = useNight();
+  const base = [styles.card, night && styles.cardNight, flush && styles.flush, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} {...rest} style={({ pressed }) => [base, pressed && styles.pressed]}>
@@ -23,7 +25,8 @@ export function Card({ children, flush = false, style, onPress, ...rest }: CardP
 
 /** 카드 안의 줄 사이에 긋는 옅은 선 */
 export function Divider({ inset = 0 }: { inset?: number }) {
-  return <View style={[styles.divider, { marginLeft: inset }]} />;
+  const night = useNight();
+  return <View style={[styles.divider, night && styles.dividerNight, { marginLeft: inset }]} />;
 }
 
 const styles = StyleSheet.create({
@@ -35,7 +38,9 @@ const styles = StyleSheet.create({
     padding: 20,
     boxShadow: shadow.card,
   },
+  cardNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
   flush: { padding: 0 },
   pressed: { backgroundColor: '#F1F2FB', transform: [{ scale: 0.99 }] },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: tint(0.14) },
+  dividerNight: { backgroundColor: NIGHT.line },
 });

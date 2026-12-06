@@ -1,13 +1,13 @@
 // 야간 입지 점수. 자치구와 업종으로 걸러, 밤 수요에 비해 열린 곳이 부족한 상권을 지도와 순위로 보여 준다.
 // 셀러와 호스트의 "입지 점수" 탭(app/(seller)/score.tsx, app/(host)/score.tsx)이 같은 화면을 쓴다.
-// 점수는 API가 준 값 그대로다. "점수가 높아도 매출을 보장하지 않는다"는 안내를 항상 함께 보인다.
+// 점수는 API가 준 값 그대로다. 점수의 뜻과 한계는 상권 점수 상세 화면과 문서(docs/data.md)에 있다.
 // 점수의 부품과 API는 상권 상세(/score/[trdarCd])와 함께 features/citizen에 있다(시민의 거점 화면에서도 상세를 연다).
 import { DISTRICTS } from '@shared/districts';
 import type { ScoreCategory } from '@shared/domain/score';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { Button, Card, Chip, Notice, Screen, Segment, Text, YachiNote } from '@/components';
+import { Button, Card, Chip, Screen, Segment, Text, YachiNote } from '@/components';
 import { useMeta, useScoreList } from '@/features/citizen/api';
 import { MapBox } from '@/features/citizen/MapBox';
 import { categoryKey, SCORE_CATEGORY_KEYS, SCORE_HEX, ScoreLamp, ScoreLegend } from '@/features/citizen/scoreParts';
@@ -35,7 +35,7 @@ export function ScoreScreen() {
   const openDetail = (cd: string) => router.push({ pathname: '/score/[trdarCd]', params: { trdarCd: cd, cat: category } });
 
   return (
-    <Screen title={t('m.score.title')} subtitle={t('m.score.desc')}>
+    <Screen title={t('m.score.title')}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.guRow} accessibilityRole="radiogroup" accessibilityLabel={t('m.score.filter.gu')}>
         <Chip label={t('m.score.filter.allSeoul')} selected={gu === ''} onPress={() => setGu('')} />
         {DISTRICTS.map((d) => (
@@ -63,8 +63,6 @@ export function ScoreScreen() {
         />
       </View>
 
-      {/* 점수가 높아도 매출을 보장하지 않는다는 안내는 접지 않고 항상 보인다 */}
-      <Notice style={styles.caveat}>{t('m.score.caveat')}</Notice>
 
       {!data ? (
         isPending ? (

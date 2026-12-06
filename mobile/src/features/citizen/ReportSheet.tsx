@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, isApiError } from '@/api/client';
-import { Button, Chip, Notice, Text, TextField, YachiNote } from '@/components';
+import { Button, Chip, Notice, Text, TextField, YachiNote, Day } from '@/components';
 import { useT } from '@/i18n';
 import { colors, layout } from '@/theme';
 import { errorText } from './ui';
@@ -54,51 +54,53 @@ export function ReportSheet({ visible, onClose, targetType, targetId }: { visibl
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 16, paddingTop: Platform.OS === 'ios' ? 28 : insets.top + 16 }]}>
-          <View style={styles.header}>
-            <Text variant="title" accessibilityRole="header" style={styles.title}>
-              {t('report.formAria')}
-            </Text>
-            <Button small block={false} variant="secondary" title={t('m.common.close')} onPress={close} />
-          </View>
-
-          {done ? (
-            <YachiNote expression="celebrate" title={t('m.report.done.title')} body={t('m.report.done.body')} label={t('pamini.celebrating')} />
-          ) : (
-            <>
-              <Text variant="label" weight="semibold" color="ink700" style={styles.label}>
-                {t('report.reason')}
-                {t('common.required')}
+      <Day>
+        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 16, paddingTop: Platform.OS === 'ios' ? 28 : insets.top + 16 }]}>
+            <View style={styles.header}>
+              <Text variant="title" accessibilityRole="header" style={styles.title}>
+                {t('report.formAria')}
               </Text>
-              <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('report.reason')}>
-                {REASONS.map((r) => (
-                  <Chip key={r} label={abuseReasonText(r, t)} selected={reason === r} onPress={() => setReason(r)} />
-                ))}
-              </View>
-              {fieldErrors.reason ? (
-                <Text variant="label" weight="semibold" color="danger" style={styles.fieldError} accessibilityLiveRegion="polite">
-                  {fieldErrors.reason}
+              <Button small block={false} variant="secondary" title={t('m.common.close')} onPress={close} />
+            </View>
+
+            {done ? (
+              <YachiNote expression="celebrate" title={t('m.report.done.title')} body={t('m.report.done.body')} label={t('pamini.celebrating')} />
+            ) : (
+              <>
+                <Text variant="label" weight="semibold" color="ink700" style={styles.label}>
+                  {t('report.reason')}
+                  {t('common.required')}
                 </Text>
-              ) : null}
+                <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('report.reason')}>
+                  {REASONS.map((r) => (
+                    <Chip key={r} label={abuseReasonText(r, t)} selected={reason === r} onPress={() => setReason(r)} />
+                  ))}
+                </View>
+                {fieldErrors.reason ? (
+                  <Text variant="label" weight="semibold" color="danger" style={styles.fieldError} accessibilityLiveRegion="polite">
+                    {fieldErrors.reason}
+                  </Text>
+                ) : null}
 
-              <TextField
-                label={t('report.detail')}
-                hint={t('report.detailHint')}
-                error={fieldErrors.detail}
-                value={detail}
-                onChangeText={setDetail}
-                multiline
-                maxLength={500}
-                containerStyle={styles.detail}
-              />
+                <TextField
+                  label={t('report.detail')}
+                  hint={t('report.detailHint')}
+                  error={fieldErrors.detail}
+                  value={detail}
+                  onChangeText={setDetail}
+                  multiline
+                  maxLength={500}
+                  containerStyle={styles.detail}
+                />
 
-              {error && !fieldErrors.reason && !fieldErrors.detail ? <Notice tone="warn" style={styles.error}>{error}</Notice> : null}
-              <Button variant="secondary" title={t('report.submit')} loading={pending} onPress={() => void submit()} style={styles.submit} />
-            </>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+                {error && !fieldErrors.reason && !fieldErrors.detail ? <Notice tone="warn" style={styles.error}>{error}</Notice> : null}
+                <Button variant="secondary" title={t('report.submit')} loading={pending} onPress={() => void submit()} style={styles.submit} />
+              </>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Day>
     </Modal>
   );
 }

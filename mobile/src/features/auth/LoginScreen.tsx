@@ -88,7 +88,7 @@ export function LoginScreen({ backLabel, onSignedIn }: LoginScreenProps) {
   const openSignup = () => router.replace('/signup' as Href);
 
   return (
-    <Screen title="로그인" subtitle="둘러보기는 로그인 없이 돼요." backLabel={backLabel} disclaimer={false} footer={loginButton} scrollProps={kb.scrollProps}>
+    <Screen title="로그인" backLabel={backLabel} disclaimer={false} footer={loginButton} scrollProps={kb.scrollProps}>
       <View style={styles.form}>
         <TextField
           onFocus={kb.onFocus}

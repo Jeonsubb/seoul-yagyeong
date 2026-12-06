@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
-import { Button, Card, Icon, SampleBadge, Screen, Text, YachiNote } from '@/components';
+import { Button, Card, Icon, SampleBadge, Screen, Text, YachiNote, useNight } from '@/components';
 import { HomeHeader, HomeSection, SmallPrimary, TodoCard, type TodoRowProps } from '@/features/home/parts';
 import { useNow } from '@/features/citizen/ui';
 import { colors, radius, tint } from '@/theme';
@@ -72,7 +72,7 @@ function HostBody({ data }: { data: ManageHomeData }) {
 
       <HomeSection
         title={`내 ${label}`}
-        count={data.places.length}
+        count={places.filter((p) => p.status !== 'HIDDEN').length}
         right={
           data.places.length ? (
             <SmallPrimary label="슬롯 올리기" icon="plus" soft={data.todo.length > 0} onPress={addSlot} />
@@ -87,7 +87,7 @@ function HostBody({ data }: { data: ManageHomeData }) {
         </Text>
       ) : (
         <View style={styles.places}>
-          {places.slice(0, 5).map((p) => (
+          {places.filter((p) => p.status !== 'HIDDEN').slice(0, 5).map((p) => (
             <Pressable
               key={p.id}
               accessibilityRole="link"
@@ -125,6 +125,7 @@ function HostBody({ data }: { data: ManageHomeData }) {
 function TonightCard({ tonight }: { tonight: TonightRuns }) {
   const router = useRouter();
   const now = useNow();
+  const night = useNight();
   if (!tonight.slots.length) {
     return (
       <View style={styles.quiet}>
@@ -152,7 +153,7 @@ function TonightCard({ tonight }: { tonight: TonightRuns }) {
   const max = Math.max(1, ...tonight.hourly);
   const running = tonight.slots.filter((s) => Date.parse(s.startAt) <= now.getTime() && Date.parse(s.endAt) > now.getTime()).length;
   return (
-    <View style={styles.live}>
+    <View style={[styles.live, night && styles.liveNight]}>
       <View style={styles.liveTop}>
         <Text variant="body" weight="bold" style={styles.shrink}>
           {running ? `${running}곳 운영 중` : `오늘 밤 ${tonight.slots.length}곳 운영`}
@@ -176,7 +177,7 @@ function TonightCard({ tonight }: { tonight: TonightRuns }) {
       </Text>
       <View style={styles.spark} accessible accessibilityRole="image" accessibilityLabel={`18시부터 1시간씩 방문 확인 수: ${tonight.hourly.join(', ')}`}>
         {tonight.hourly.map((n, i) => (
-          <View key={i} style={[styles.bar, { height: `${Math.max(8, (n / max) * 100)}%` }, i === nowIdx ? styles.barNow : i > nowIdx ? styles.barLater : null]} />
+          <View key={i} style={[styles.bar, night && { backgroundColor: '#B9C2FF' }, { height: `${Math.max(8, (n / max) * 100)}%` }, i === nowIdx ? styles.barNow : i > nowIdx ? styles.barLater : null]} />
         ))}
       </View>
       <View style={styles.ticks}>
@@ -218,6 +219,7 @@ const styles = StyleSheet.create({
   quiet: { gap: 4, borderRadius: radius.xl, backgroundColor: tint(0.05), paddingHorizontal: 16, paddingVertical: 14 },
   nextLine: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
   live: { borderRadius: radius.xl, padding: 16, backgroundImage: 'linear-gradient(160deg, #E3E8FF 0%, #EFE6F6 60%, #FFE4BD 100%)' },
+  liveNight: { backgroundImage: 'linear-gradient(160deg, #232762 0%, #3A3180 60%, #6A4A86 100%)' },
   liveTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   liveChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: colors.night900, paddingHorizontal: 10, paddingVertical: 4 },
@@ -226,7 +228,7 @@ const styles = StyleSheet.create({
   spark: { height: 44, flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 10 },
   bar: { flex: 1, borderRadius: 3, backgroundColor: colors.night700 },
   barNow: { backgroundColor: colors.morning },
-  barLater: { backgroundColor: '#C7CFFC' },
+  barLater: { backgroundColor: '#C7CFFC', opacity: 0.45 },
   ticks: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   liveRows: { marginTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tint(0.2) },
   liveRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },

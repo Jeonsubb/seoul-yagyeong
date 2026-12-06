@@ -22,7 +22,7 @@ export default function FavoritesTab() {
   const past = shown.filter((e) => !upcoming.includes(e));
 
   return (
-    <Screen title={t('fav.title')} subtitle={t('fav.desc')}>
+    <Screen title={t('fav.title')}>
       {ids.length > 0 && !data ? (
         isPending ? (
           <Loading text={t('fav.loading')} />

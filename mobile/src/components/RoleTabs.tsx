@@ -9,6 +9,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { colors } from '@/theme';
 import { TAB_BAR_SPACE, TabBar, TabBarSpaceProvider, TabIcon } from './chrome';
 import type { IconName } from './Icon';
+import { NIGHT, useNightTheme } from './Night';
 
 export interface RoleTab {
   /** 묶음 폴더 안의 파일 이름 */
@@ -23,6 +24,7 @@ export interface RoleTab {
 }
 
 export function RoleTabs({ tabs }: { tabs: RoleTab[] }) {
+  const night = useNightTheme();
   return (
     <TabBarSpaceProvider value={TAB_BAR_SPACE}>
       {/* detachInactiveScreens={false}: 로그인·로그아웃으로 탭 묶음이 바뀔 때 새 묶음의 첫 탭 화면이 가끔 그려지지 않는다(탭 바만 보이고,
@@ -31,7 +33,7 @@ export function RoleTabs({ tabs }: { tabs: RoleTab[] }) {
       <Tabs
         detachInactiveScreens={false}
         tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.paper } }}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: night ? NIGHT.paper : colors.paper } }}
       >
         {tabs.map((tab) => (
           <Tabs.Screen

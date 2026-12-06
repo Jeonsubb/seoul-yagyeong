@@ -16,6 +16,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { NIGHT, useNightTheme } from '@/components';
 import { useEffect, useState } from 'react';
 import { queryClient } from '@/api/query';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
@@ -50,7 +51,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider value={navTheme}>
-          <StatusBar style="dark" />
+          <NightStatusBar />
           <SplashGate storesReady={storesReady} />
           <RootStack />
         </ThemeProvider>
@@ -59,14 +60,21 @@ export default function RootLayout() {
   );
 }
 
+/** 상태 표시줄 글자: 밤 테마 시간에는 흰색 */
+function NightStatusBar() {
+  const night = useNightTheme();
+  return <StatusBar style={night ? 'light' : 'dark'} />;
+}
+
 function RootStack() {
+  const night = useNightTheme();
   const { user, status } = useAuth();
   // 로그인 상태를 되살리는 동안(status 'loading')에는 시민으로 둔다. 스플래시 화면이 가리고 있다
   const role = appRoleOf(user);
   const home = ROLE_HOME[role];
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: night ? NIGHT.paper : colors.paper } }}>
       <Stack.Protected guard={role === 'citizen'} redirectTo={home}>
         <Stack.Screen name="(citizen)" />
       </Stack.Protected>

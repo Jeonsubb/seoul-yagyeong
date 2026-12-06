@@ -3,6 +3,7 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useT } from '@/i18n';
 import { radius, tint } from '@/theme';
+import { useNight } from './Night';
 import { Text } from './Text';
 
 export interface SampleBadgeProps {
@@ -15,8 +16,9 @@ export interface SampleBadgeProps {
 
 export function SampleBadge({ label, dark = false, style }: SampleBadgeProps) {
   const t = useT();
+  const night = useNight();
   return (
-    <View accessible accessibilityLabel={label ?? t('sample.badge')} accessibilityHint={t('sample.title')} style={[styles.badge, dark && styles.badgeDark, style]}>
+    <View accessible accessibilityLabel={label ?? t('sample.badge')} accessibilityHint={t('sample.title')} style={[styles.badge, (dark || night) && styles.badgeDark, style]}>
       <Text variant="caption" weight="semibold" color={dark ? 'surface' : 'ink600'} style={styles.text}>
         {label ?? t('sample.badge')}
       </Text>

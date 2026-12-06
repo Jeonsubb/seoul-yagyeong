@@ -5,12 +5,13 @@ import * as Haptics from 'expo-haptics';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { Button, Notice, Screen, Text, TextField, Yachi } from '@/components';
+import { Button, Notice, Screen, Text, TextField, Yachi, NIGHT, useNightTheme } from '@/components';
 import { parseCheckinInput } from '@/features/citizen/checkin';
 import { useT } from '@/i18n';
 import { colors, radius } from '@/theme';
 
 export default function ScanScreen() {
+  const night = useNightTheme();
   const t = useT();
   const router = useRouter();
   const focused = useIsFocused();
@@ -67,7 +68,7 @@ export default function ScanScreen() {
             </View>
           </>
         ) : (
-          <View style={styles.cameraOff}>
+          <View style={[styles.cameraOff, night && { backgroundColor: NIGHT.surface }]}>
             <Yachi expression={blocked ? 'surprised' : 'guide'} size={84} label={blocked ? t('pamini.surprised') : t('pamini.guiding')} />
             <Text variant="body" weight="semibold" align="center">
               {blocked ? t('m.scan.blocked') : t('m.scan.ask')}

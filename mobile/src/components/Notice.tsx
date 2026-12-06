@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { dangerTint, radius, tint } from '@/theme';
+import { NIGHT, useNight } from './Night';
 import { Text } from './Text';
 
 export interface NoticeProps {
@@ -14,8 +15,9 @@ export interface NoticeProps {
 }
 
 export function Notice({ tone = 'info', children, style }: NoticeProps) {
+  const night = useNight();
   return (
-    <View accessibilityRole={tone === 'warn' ? 'alert' : undefined} style={[styles.base, styles[tone], style]}>
+    <View accessibilityRole={tone === 'warn' ? 'alert' : undefined} style={[styles.base, styles[tone], night && tone === 'info' && { backgroundColor: NIGHT.fill }, night && tone === 'sample' && { borderColor: 'rgba(255, 255, 255, 0.4)' }, style]}>
       {typeof children === 'string' ? (
         <Text variant="body" color={tone === 'warn' ? 'danger' : tone === 'sample' ? 'ink700' : 'ink800'}>
           {children}

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { Button, Card, Icon, Text } from '@/components';
+import { Button, Card, Icon, Text, Day } from '@/components';
 import { colors, layout, radius, tint } from '@/theme';
 import { announce, num } from './format';
 
@@ -53,26 +53,28 @@ export function QrCard({ url, count, title, when }: { url: string; count: number
       </View>
 
       <Modal visible={big} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setBig(false)}>
-        <View style={styles.sheet}>
-          <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setBig(false)} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-            <Icon name="close" size={20} color="ink800" />
-          </Pressable>
-          <Text variant="section" align="center" accessibilityRole="header">
-            {title}
-          </Text>
-          <Text variant="body" color="ink600" align="center" tabular>
-            {when}
-          </Text>
-          <View accessible accessibilityRole="image" accessibilityLabel={`방문 확인 QR 코드. 주소 ${url}`} style={styles.bigQr}>
-            <QRCode value={url} size={bigSize} color={colors.ink900} backgroundColor="#FFFFFF" />
+        <Day>
+          <View style={styles.sheet}>
+            <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setBig(false)} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+              <Icon name="close" size={20} color="ink800" />
+            </Pressable>
+            <Text variant="section" align="center" accessibilityRole="header">
+              {title}
+            </Text>
+            <Text variant="body" color="ink600" align="center" tabular>
+              {when}
+            </Text>
+            <View accessible accessibilityRole="image" accessibilityLabel={`방문 확인 QR 코드. 주소 ${url}`} style={styles.bigQr}>
+              <QRCode value={url} size={bigSize} color={colors.ink900} backgroundColor="#FFFFFF" />
+            </View>
+            <Text variant="lead" weight="semibold" align="center">
+              카메라로 찍으면 방문 확인이 열려요
+            </Text>
+            <Text variant="label" color="ink600" align="center" selectable>
+              {url}
+            </Text>
           </View>
-          <Text variant="lead" weight="semibold" align="center">
-            카메라로 찍으면 방문 확인이 열려요
-          </Text>
-          <Text variant="label" color="ink600" align="center" selectable>
-            {url}
-          </Text>
-        </View>
+        </Day>
       </Modal>
     </Card>
   );

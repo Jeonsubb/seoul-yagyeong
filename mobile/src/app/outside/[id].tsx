@@ -10,11 +10,11 @@ import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isApiError } from '@/api/client';
 import { useAppRole, useGoHome } from '@/auth/roles';
-import { Button, Card, Chip, Icon, NightArt, Notice, SampleBadge, Screen, Text, YachiNote, type IconName } from '@/components';
+import { Button, Card, Chip, Icon, NightArt, SampleBadge, Screen, Text, YachiNote, type IconName, Day, NIGHT, useNightTheme } from '@/components';
 import { useOutsideItem } from '@/features/citizen/api';
 import { MapBox } from '@/features/citizen/MapBox';
 import { outsideArt } from '@/features/citizen/outside';
-import { ErrorNote, Loading, SectionTitle } from '@/features/citizen/ui';
+import { Collapsible, ErrorNote, Loading } from '@/features/citizen/ui';
 import { useLocale, useT } from '@/i18n';
 import { openDirections } from '@/lib/maps';
 import { colors, shadow, tint } from '@/theme';
@@ -45,6 +45,7 @@ export default function OutsideScreen() {
   const locale = useLocale();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const night = useNightTheme();
   const citizen = useAppRole() === 'citizen';
   const goHome = useGoHome();
   const backLabel = citizen ? t('nav.tonight') : t('m.common.back');
@@ -54,9 +55,9 @@ export default function OutsideScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!o) return undefined;
-      setStatusBarStyle(scrolledRef.current ? 'dark' : 'light');
-      return () => setStatusBarStyle('dark');
-    }, [o]),
+      setStatusBarStyle(scrolledRef.current && !night ? 'dark' : 'light');
+      return () => setStatusBarStyle(night ? 'light' : 'dark');
+    }, [o, night]),
   );
 
   if (!o) {
@@ -98,10 +99,12 @@ export default function OutsideScreen() {
 
   const overlay = (
     <>
-      {scrolled ? <View pointerEvents="none" style={[styles.statusBand, { height: insets.top + 64 }]} /> : null}
+      {scrolled ? <View pointerEvents="none" style={[styles.statusBand, night && styles.statusBandNight, { height: insets.top + 64 }]} /> : null}
       <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + 6 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={() => (router.canGoBack() ? router.back() : goHome())} style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
-          <Icon name="back" size={22} strokeWidth={2.4} color="ink900" />
+          <Day>
+            <Icon name="back" size={22} strokeWidth={2.4} color="ink900" />
+          </Day>
         </Pressable>
       </View>
     </>
@@ -118,7 +121,7 @@ export default function OutsideScreen() {
           if (past !== scrolledRef.current) {
             scrolledRef.current = past;
             setScrolled(past);
-            setStatusBarStyle(past ? 'dark' : 'light');
+            setStatusBarStyle(past && !night ? 'dark' : 'light');
           }
         },
       }}
@@ -129,7 +132,7 @@ export default function OutsideScreen() {
             variant={o.url ? 'secondary' : 'primary'}
             title={t('m.event.directions')}
             onPress={() => void openDirections(o.lat, o.lng, o.placeName)}
-            style={o.url ? [styles.dirButton, styles.solid] : styles.flex}
+            style={o.url ? [styles.dirButton, night ? styles.solidNight : styles.solid] : styles.flex}
           />
           {o.url ? <Button title={t('m.outside.original')} onPress={() => void Linking.openURL(o.url!).catch(() => undefined)} style={styles.flex} /> : null}
         </View>
@@ -144,17 +147,6 @@ export default function OutsideScreen() {
       <Text variant="title" accessibilityRole="header" style={styles.title}>
         {o.title}
       </Text>
-      {locale !== 'ko' ? (
-        <Text variant="label" color="ink600" style={styles.gap6}>
-          {t('m.outside.koreanOnly')}
-        </Text>
-      ) : null}
-      {o.sample ? (
-        <Notice tone="sample" style={styles.gap12}>
-          {t('m.outside.sampleNote')}
-        </Notice>
-      ) : null}
-
       <View style={styles.info}>
         {period ? <InfoRow icon="clock" label={t('m.outside.period')}>{period}</InfoRow> : null}
         {o.timeText ? <InfoRow icon="moon" label={t('m.outside.time')}>{o.timeText}</InfoRow> : null}
@@ -163,25 +155,18 @@ export default function OutsideScreen() {
         {o.transit ? <InfoRow icon="map" label={t('m.outside.transit')}>{o.transit}</InfoRow> : null}
       </View>
 
-      {o.description ? (
-        <>
-          <SectionTitle style={styles.section}>{t('m.outside.about')}</SectionTitle>
-          <Text variant="body" color="ink800">
-            {o.description}
+      <View style={styles.more}>
+        <Collapsible title={t('m.event.more')}>
+          {o.description ? (
+            <Text variant="body" color="ink800">
+              {o.description}
+            </Text>
+          ) : null}
+          <MapBox ariaLabel={t('event.mapAria', { place: o.placeName })} pins={[{ id: o.id, lat: o.lat, lng: o.lng, title: o.placeName, description: o.address ?? undefined }]} height={180} singleDelta={0.012} />
+          <Text variant="label" color="ink600">
+            {t('m.outside.checkNote')}
           </Text>
-        </>
-      ) : null}
-
-      <SectionTitle style={styles.section}>{t('event.location')}</SectionTitle>
-      <MapBox ariaLabel={t('event.mapAria', { place: o.placeName })} pins={[{ id: o.id, lat: o.lat, lng: o.lng, title: o.placeName, description: o.address ?? undefined }]} height={200} singleDelta={0.012} showLocate />
-
-      <View style={styles.notes}>
-        <Text variant="label" color="ink600">
-          {t('m.outside.checkNote')}
-        </Text>
-        <Text variant="label" color="ink600">
-          {t('m.outside.noStamp')}
-        </Text>
+        </Collapsible>
       </View>
 
       {/* 출처와 수집 시각: 공공누리 1유형(출처 표시)이라 빼지 않는다 */}
@@ -202,6 +187,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   hero: { width: '100%', overflow: 'hidden', backgroundColor: colors.night900 },
   scrim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundImage: 'linear-gradient(to bottom, rgba(21, 23, 59, 0.5) 0%, rgba(21, 23, 59, 0) 100%)' },
+  statusBandNight: { backgroundImage: `linear-gradient(to bottom, ${NIGHT.paper} 0%, ${NIGHT.paper} 55%, rgba(15, 17, 48, 0) 100%)` },
   statusBand: { position: 'absolute', top: 0, left: 0, right: 0, backgroundImage: `linear-gradient(to bottom, ${colors.paper} 0%, ${colors.paper} 55%, rgba(255, 255, 255, 0) 100%)` },
   overlay: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center' },
   circle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255, 255, 255, 0.94)', boxShadow: shadow.float },
@@ -211,12 +197,13 @@ const styles = StyleSheet.create({
   gap12: { marginTop: 12 },
   info: { marginTop: 16, borderRadius: 20, backgroundColor: tint(0.05), paddingHorizontal: 16, paddingVertical: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10 },
-  infoIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.surface },
+  infoIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: tint(0.1) },
   infoText: { flex: 1, gap: 1 },
   section: { marginTop: 26 },
-  notes: { gap: 6, marginTop: 16 },
+  more: { marginTop: 18 },
   source: { gap: 2, marginTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tint(0.2), paddingTop: 12 },
   footerRow: { flexDirection: 'row', gap: 10 },
   dirButton: { width: 128 },
   solid: { backgroundColor: colors.night100 },
+  solidNight: { backgroundColor: NIGHT.raised },
 });

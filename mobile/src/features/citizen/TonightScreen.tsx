@@ -1,29 +1,68 @@
-// 오늘 밤: 서울 야경 카드, 한 줄 밤 시간표, 오늘 밤 콘텐츠(유형 칩, 지금 열린 곳 큰 카드, 이번 주 목록), 데이터 기준, 함께하기.
+// 오늘 밤: 서울 야경 카드, 한 줄 밤 시간표, 오늘 밤 콘텐츠(유형 칩, 지금 열린 곳 큰 카드, 서울의 다른 밤, 이번 주 목록), 데이터 기준.
+// 셀러·호스트로 시작하기와 앱 가이드는 더보기 탭에 있어서 여기에는 두지 않는다.
 // 두 곳에서 쓴다.
 //   - 시민의 첫 탭(app/(citizen)/index.tsx)
 //   - 셀러·호스트·운영자의 "오늘 밤 둘러보기"(app/tonight.tsx, browse): 뒤로 가기 바로 띄우고, 시민에게만 뜻이 있는
-//     처음 안내·함께하기·QR·앱 가이드는 뺀다. 시민에게 보이는 콘텐츠 부분은 같다.
+//     처음 안내와 QR 버튼은 뺀다. 시민에게 보이는 콘텐츠 부분은 같다.
 // 상단 바 오른쪽에는 QR 찍기만 둔다(맞춤 설정은 더보기 탭에 있다).
 // 화면 끝에는 "서울시 공식 서비스가 아니며…" 고지가 붙는다.
 import { homeHeadline, splitMark, weatherText } from '@shared/i18n/labels';
 import { formatWeekday, kstTimeStr } from '@shared/time';
-import { useRouter, type Href } from 'expo-router';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { BarButton, Card, Divider, Icon, Screen, Skyline, Text } from '@/components';
+import { useRouter } from 'expo-router';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { BarButton, Card, Day, Screen, Skyline, Text, useNight, useNightTheme } from '@/components';
 import { useEvents, useMeta } from '@/features/citizen/api';
 import { NightTimeline } from '@/features/citizen/NightTimeline';
 import { Onboarding } from '@/features/citizen/Onboarding';
 import { TonightView } from '@/features/citizen/TonightView';
-import { DataStampLine, ErrorNote, Loading, RowLink, SectionTitle, useNow } from '@/features/citizen/ui';
-import { useLocale, useT, type AppMessageKey } from '@/i18n';
-import { colors, radius, tint } from '@/theme';
+import { DataStampLine, ErrorNote, Loading, useNow } from '@/features/citizen/ui';
+import { useLocale, useT } from '@/i18n';
+import { colors, radius } from '@/theme';
 
-// 함께하기: 자리 찾기·거점 관리·입지 점수는 셀러·호스트의 앱에 있다. 시민은 로그인 화면(예시 계정, 가입하기)으로 간다
-const JOIN: { href: Href; title: AppMessageKey; desc: AppMessageKey }[] = [
-  { href: '/login', title: 'home.join.operator.title', desc: 'home.join.operator.desc' },
-  { href: '/login', title: 'home.join.manager.title', desc: 'home.join.manager.desc' },
-  { href: '/login', title: 'home.join.score.title', desc: 'home.join.score.desc' },
-];
+/** 낱말 단위로 나눈다(뒤 공백 포함). 공백이 없는 글(일본어)은 글자 단위로 나눠 줄이 자연스럽게 넘어가게 한다 */
+function tokens(s: string): string[] {
+  return /\s/.test(s) ? (s.match(/\S+\s*/g) ?? []) : [...s];
+}
+
+/**
+ * 첫 화면 제목. 강조할 부분(mark) 아래쪽에 형광펜처럼 등불 노랑을 깐다.
+ * 글자 안의 Text에는 아래쪽만 칠할 수 없어서, 낱말을 한 줄에 늘어놓고 강조 낱말 뒤에 노란 띠를 깐다.
+ * 강조 낱말과 바로 붙는 조사("4곳" + "이")는 한 덩어리로 묶어 줄이 그 사이에서 넘어가지 않게 한다.
+ */
+function MarkedHeadline({ before, mark, after }: { before: string; mark: string; after: string }) {
+  const night = useNight();
+  const rest = tokens(after);
+  const glued = mark && after && !/^\s/.test(after) ? rest.shift() : undefined;
+  return (
+    <View accessible accessibilityRole="header" accessibilityLabel={before + mark + after} style={styles.heroTitle}>
+      {tokens(before).map((w, i) => (
+        <Text key={`b${i}`} variant="hero" style={styles.heroWord}>
+          {w}
+        </Text>
+      ))}
+      {mark ? (
+        <View style={styles.markGroup}>
+          <View>
+            <View style={[styles.highlight, night && styles.highlightNight]} />
+            <Text variant="hero" style={styles.heroWord}>
+              {mark}
+            </Text>
+          </View>
+          {glued ? (
+            <Text variant="hero" style={styles.heroWord}>
+              {glued}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {rest.map((w, i) => (
+        <Text key={`a${i}`} variant="hero" style={styles.heroWord}>
+          {w}
+        </Text>
+      ))}
+    </View>
+  );
+}
 
 export function TonightScreen({ browse = false }: { browse?: boolean }) {
   const t = useT();
@@ -32,6 +71,8 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
   const clock = useNow();
   const { data, error, isPending, isRefetching, refetch } = useEvents();
   const meta = useMeta();
+  // 밤 테마 시간(18시~다음 날 6시)에는 야경 카드도 밤하늘로 그린다. 화면 바탕과 글자색은 화면 틀(Screen)이 바꾼다
+  const night = useNightTheme();
 
   const events = data?.events ?? [];
   const counts = data?.counts ?? { NOW: 0, SOON: 0, WEEK: 0 };
@@ -65,24 +106,24 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
         ),
       }}
     >
-      {browse ? null : <Onboarding />}
+      {browse ? null : (
+        <Day>
+          <Onboarding />
+        </Day>
+      )}
 
       {/* 서울 야경 카드: 해 질 무렵의 하늘 아래에 직접 그린 서울 풍경을 깐다. 하늘의 색 변화는 이 카드에만 쓴다 */}
-      <View style={styles.hero}>
+      <View style={[styles.hero, night && styles.heroNight]}>
         <View style={styles.heroBody}>
           <Text variant="label" weight="medium" color="ink700" style={styles.weekday}>
             {formatWeekday(clock, locale)}
             {weather ? ` · ${weather}` : ''}
             {weather && weatherStale ? t('live.notRealtimeParen') : ''}
           </Text>
-          <Text variant="hero" accessibilityRole="header" style={styles.heroTitle}>
-            {headA}
-            {headMark ? <Text variant="hero" style={styles.mark}>{headMark}</Text> : null}
-            {headB}
-          </Text>
+          <MarkedHeadline before={headA} mark={headMark} after={headB} />
         </View>
         <View style={styles.skyline}>
-          <Skyline height={120} perch={data ? perch : undefined} />
+          <Skyline height={120} night={night} perch={data ? perch : undefined} />
         </View>
       </View>
 
@@ -101,36 +142,6 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
       {/* 데이터 기준과 출처. 샘플 스냅샷이면 "샘플, 실시간 아님"이 붙는다. 글을 줄일 때도 빼지 않는다 */}
       <DataStampLine stamp={meta.data?.dataStamp} show={['realtime']} style={styles.stamp} />
 
-      {browse ? null : (
-        <>
-          <SectionTitle style={styles.sectionTitle}>{t('home.join.title')}</SectionTitle>
-          <Card flush>
-            {JOIN.map((row, i) => (
-              <View key={row.title}>
-                {i > 0 ? <Divider inset={16} /> : null}
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`${t(row.title)}, ${t(row.desc)}`}
-                  onPress={() => router.push(row.href)}
-                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                >
-                  <Text variant="label" weight="medium" color="ink600" style={styles.rowTitle}>
-                    {t(row.title)}
-                  </Text>
-                  <Text variant="lead" weight="semibold" style={styles.rowDesc}>
-                    {t(row.desc)}
-                  </Text>
-                  <Icon name="chevron" size={18} color="ink300" />
-                </Pressable>
-              </View>
-            ))}
-          </Card>
-
-          <Card flush style={styles.guide}>
-            <RowLink icon="flag" title={t('guide.title')} sub={t('guide.desc')} onPress={() => router.push('/guide')} />
-          </Card>
-        </>
-      )}
     </Screen>
   );
 }
@@ -141,18 +152,17 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundImage: 'linear-gradient(180deg, #E3E8FF 0%, #EFE6F6 52%, #FFE4BD 100%)',
   },
+  heroNight: { backgroundImage: 'linear-gradient(180deg, #232762 0%, #3A3180 55%, #A4607F 100%)' },
+  // 밤 화면에서는 반투명 노랑이 탁해 보여서 얇은 노란 밑줄로 그린다
+  highlightNight: { height: 5, bottom: 2, backgroundColor: colors.lamp400 },
   heroBody: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 132 },
   weekday: { fontSize: 14 },
-  heroTitle: { marginTop: 6, fontSize: 30, lineHeight: 38 },
-  // 형광펜: 글자 뒤에 등불 노랑을 깐다(글자 안의 Text라 아래쪽만 칠할 수 없어서 옅은 면 전체로 칠한다)
-  mark: { fontSize: 30, lineHeight: 38, backgroundColor: colors.lamp300 },
+  heroTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 6 },
+  heroWord: { fontSize: 30, lineHeight: 38 },
+  markGroup: { flexDirection: 'row', alignItems: 'flex-end' },
+  // 형광펜 밑줄: 글자 아래쪽 38%에 등불 노랑을 깐다
+  highlight: { position: 'absolute', left: -2, right: -2, bottom: 4, height: '38%', borderRadius: 3, backgroundColor: colors.lamp300 },
   skyline: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   error: { marginTop: 12 },
   stamp: { marginTop: 16 },
-  sectionTitle: { marginTop: 36 },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  rowPressed: { backgroundColor: tint(0.04) },
-  rowTitle: { width: 96 },
-  rowDesc: { flex: 1 },
-  guide: { marginTop: 12 },
 });

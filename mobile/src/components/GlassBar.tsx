@@ -33,10 +33,12 @@ export interface GlassBarProps {
   /** 모서리 반지름. 알약 모양이면 높이의 절반을 준다 */
   radius: number;
   style?: StyleProp<ViewStyle>;
+  /** 밤 화면 위의 바: 어두운 유리 */
+  dark?: boolean;
   children?: ReactNode;
 }
 
-export function GlassBar({ radius, style, children }: GlassBarProps) {
+export function GlassBar({ radius, style, dark = false, children }: GlassBarProps) {
   const reduce = useReduceTransparency();
   const shape = { borderRadius: radius };
 
@@ -46,7 +48,7 @@ export function GlassBar({ radius, style, children }: GlassBarProps) {
 
   if (HAS_LIQUID_GLASS) {
     return (
-      <GlassView glassEffectStyle="regular" colorScheme="light" style={[styles.base, shape, style]}>
+      <GlassView glassEffectStyle="regular" colorScheme={dark ? 'dark' : 'light'} style={[styles.base, shape, style]}>
         {children}
       </GlassView>
     );
@@ -55,8 +57,8 @@ export function GlassBar({ radius, style, children }: GlassBarProps) {
   if (Platform.OS === 'ios') {
     return (
       <View style={[styles.base, styles.shadow, shape, style]}>
-        <BlurView intensity={50} tint="light" style={[StyleSheet.absoluteFill, styles.clip, shape]} />
-        <View style={[StyleSheet.absoluteFill, styles.frost, shape]} />
+        <BlurView intensity={50} tint={dark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, styles.clip, shape]} />
+        <View style={[StyleSheet.absoluteFill, styles.frost, dark && styles.frostDark, shape]} />
         {children}
       </View>
     );
@@ -70,6 +72,7 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   shadow: { boxShadow: shadow.glass },
   frost: { backgroundColor: 'rgba(255, 255, 255, 0.66)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255, 255, 255, 0.7)' },
+  frostDark: { backgroundColor: 'rgba(30, 33, 87, 0.55)' },
   android: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderWidth: StyleSheet.hairlineWidth,

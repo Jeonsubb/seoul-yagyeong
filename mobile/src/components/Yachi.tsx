@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { colors, radius } from '@/theme';
+import { Day } from './Night';
 import { Text } from './Text';
 
 export type YachiExpression = PaminiExpression;
@@ -58,7 +59,9 @@ export function YachiSays({
       <Yachi expression={expression} glow={glow} size={size} />
       <View style={styles.bubbleWrap}>
         <View style={styles.tail} />
-        <View style={styles.bubble}>{typeof children === 'string' ? <Text variant="lead">{children}</Text> : children}</View>
+        <View style={styles.bubble}>
+          <Day>{typeof children === 'string' ? <Text variant="lead">{children}</Text> : children}</Day>
+        </View>
       </View>
     </View>
   );

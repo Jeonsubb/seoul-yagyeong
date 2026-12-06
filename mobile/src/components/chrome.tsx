@@ -13,6 +13,7 @@ import { useT } from '@/i18n';
 import { colors, layout, radius } from '@/theme';
 import { GlassBar } from './GlassBar';
 import { Icon, type IconName } from './Icon';
+import { Day, NightContext, useNightTheme } from './Night';
 import { Text } from './Text';
 
 /**
@@ -113,9 +114,11 @@ export function BarButton({ icon, label, onPress }: { icon: IconName; label: str
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const night = useNightTheme();
   return (
+    <NightContext.Provider value={night}>
     <View pointerEvents="box-none" style={[styles.tabWrap, { bottom: tabBarBottom(insets.bottom) }]}>
-      <GlassBar radius={layout.tabBarHeight / 2} style={styles.tabBar}>
+      <GlassBar radius={layout.tabBarHeight / 2} style={styles.tabBar} dark={night}>
         <View accessibilityRole="tablist" accessibilityLabel={t('nav.aria')} style={styles.tabRow}>
           {state.routes.map((route, index) => {
             const focused = index === state.index;
@@ -136,8 +139,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                 style={styles.tabItem}
               >
                 <View style={[styles.tabPill, focused && styles.tabPillOn]}>
-                  {options?.tabBarIcon?.({ focused, color: focused ? colors.ink900 : colors.ink700, size: 20 }) ?? (
-                    <Icon name="list" size={20} strokeWidth={focused ? 2.2 : 1.8} color={focused ? 'ink900' : 'ink700'} />
+                  {/* 고른 탭의 아이콘은 노란 알약 위라서 밤 화면에서도 남색으로 그린다 */}
+                  {focused ? (
+                    <Day>{options?.tabBarIcon?.({ focused, color: colors.ink900, size: 20 }) ?? <Icon name="list" size={20} strokeWidth={2.2} color="ink900" />}</Day>
+                  ) : (
+                    (options?.tabBarIcon?.({ focused, color: colors.ink700, size: 20 }) ?? <Icon name="list" size={20} strokeWidth={1.8} color="ink700" />)
                   )}
                   {badge !== undefined ? (
                     <View style={styles.badge}>
@@ -164,6 +170,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
         </View>
       </GlassBar>
     </View>
+    </NightContext.Provider>
   );
 }
 

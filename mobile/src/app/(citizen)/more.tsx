@@ -20,9 +20,6 @@ export default function MoreTab() {
         <Text variant="lead" weight="bold" accessibilityRole="header">
           {t('m.more.join.title')}
         </Text>
-        <Text variant="body" color="ink700" style={styles.joinBody}>
-          {t('m.more.join.body')}
-        </Text>
         {locale !== 'ko' ? (
           <Text variant="label" color="ink600" style={styles.joinNote}>
             {t('m.more.join.koreanOnly')}

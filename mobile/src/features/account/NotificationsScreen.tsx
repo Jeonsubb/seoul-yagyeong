@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { formatKstDateTime } from '@shared/time';
 import { ROLE_HOME, useAppRole } from '@/auth/roles';
-import { Button, Card, Icon, Screen, Text, YachiNote } from '@/components';
+import { Button, Card, Icon, Screen, Text, YachiNote, NIGHT, useNight } from '@/components';
 import { markAllNotificationsRead, notificationsQuery, type NotificationItem } from '@/features/manage/api';
 import { announce, errorText } from '@/features/manage/format';
 import { ErrorBlock, LoadingBlock, ResultLine } from '@/features/manage/ui';
@@ -86,6 +86,7 @@ export function NotificationsScreen() {
 }
 
 function NotificationRow({ item: n, onPress }: { item: NotificationItem; onPress?: () => void }) {
+  const night = useNight();
   const isUnread = !n.readAt;
   const when = formatKstDateTime(new Date(n.createdAt));
   const body = (
@@ -108,13 +109,13 @@ function NotificationRow({ item: n, onPress }: { item: NotificationItem; onPress
   const label = `${isUnread ? '안 읽음, ' : ''}${n.title}. ${n.body} ${when}`;
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={label} style={[styles.row, isUnread && styles.rowUnread]}>
+      <View accessible accessibilityLabel={label} style={[styles.row, night && styles.rowNight, isUnread && styles.rowUnread]}>
         {body}
       </View>
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint="누르면 관련 화면으로 가요" onPress={onPress} style={({ pressed }) => [styles.row, isUnread && styles.rowUnread, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint="누르면 관련 화면으로 가요" onPress={onPress} style={({ pressed }) => [styles.row, night && styles.rowNight, isUnread && styles.rowUnread, pressed && styles.pressed]}>
       {body}
     </Pressable>
   );
@@ -123,6 +124,7 @@ function NotificationRow({ item: n, onPress }: { item: NotificationItem; onPress
 const styles = StyleSheet.create({
   list: { gap: 10 },
   pressed: { opacity: 0.75 },
+  rowNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
   row: { borderRadius: 18, borderWidth: 1, borderColor: tint(0.09), backgroundColor: colors.surface, paddingHorizontal: 18, paddingVertical: 14 },
   // 안 읽은 알림은 옅은 남색 면으로 띄우고, 점과 굵은 제목을 함께 쓴다(색만으로 구분하지 않는다)
   rowUnread: { backgroundColor: tint(0.06), borderColor: 'transparent' },

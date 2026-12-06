@@ -104,9 +104,6 @@ export default function ScoreDetailScreen() {
         </View>
       </Card>
 
-      {/* 점수가 높아도 매출을 보장하지 않는다는 안내는 줄이지 않는다 */}
-      <Notice style={styles.gap12}>{t('m.score.caveat')}</Notice>
-
       {c.flags.noSales ? (
         <Notice tone="warn" style={styles.gap12}>
           {t('m.score.flag.noSales', { cat: catLabel })}

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayOptions } from '@shared/time';
-import { Icon, Text } from '@/components';
+import { Icon, Text, Day } from '@/components';
 import { colors, layout, radius, tint } from '@/theme';
 
 const CHIP_W = 54;
@@ -146,18 +146,20 @@ export function SelectField({ label, value, options, onChange, placeholder = 'ê³
         </Text>
       ) : null}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <SafeAreaProvider>
-          <OptionSheet
-            title={label}
-            value={value}
-            options={options}
-            onPick={(v) => {
-              onChange(v);
-              setOpen(false);
-            }}
-            onClose={() => setOpen(false)}
-          />
-        </SafeAreaProvider>
+        <Day>
+          <SafeAreaProvider>
+            <OptionSheet
+              title={label}
+              value={value}
+              options={options}
+              onPick={(v) => {
+                onChange(v);
+                setOpen(false);
+              }}
+              onClose={() => setOpen(false)}
+            />
+          </SafeAreaProvider>
+        </Day>
       </Modal>
     </View>
   );

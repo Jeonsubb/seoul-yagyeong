@@ -32,6 +32,8 @@ export interface SkylineProps {
   height?: number;
   /** footer의 실루엣 색 */
   color?: string;
+  /** 밤 테마: 해 대신 달, 더 어두운 실루엣 */
+  night?: boolean;
   /** 주면 야치를 풍경 속 왼쪽 빌딩 지붕 위에 앉힌다 */
   perch?: { expression: YachiExpression; glow: YachiGlow };
 }
@@ -39,9 +41,9 @@ export interface SkylineProps {
 /** 야치가 앉는 자리: 왼쪽 빌딩(가로 88~110) 지붕(세로 62)의 가운데. 야치 그림(120×120)에서 발은 (51.7, 95.7)쯤이다 */
 const PERCH = { x: 99, y: 62, size: 72, footX: 51.7, footY: 95.7 };
 
-export function Skyline({ variant = 'hero', height = 120, color = colors.ink200, perch }: SkylineProps) {
+export function Skyline({ variant = 'hero', height = 120, color = colors.ink200, perch, night = false }: SkylineProps) {
   const hero = variant === 'hero';
-  const near = hero ? NIGHT : color;
+  const near = hero ? (night ? '#0D0F2B' : NIGHT) : color;
   const o = hero ? 1 : 0.5;
   // 풍경은 높이를 맞추고 좌우를 자르므로(slice), 폭을 재서 풍경 좌표를 화면 좌표로 옮긴다
   const [width, setWidth] = useState(0);
@@ -61,12 +63,21 @@ export function Skyline({ variant = 'hero', height = 120, color = colors.ink200,
       {hero ? (
         <>
           {/* 해: 지평선에 걸린 모닝옐로우 */}
-          <Circle cx={286} cy={78} r={46} fill={MORNING} opacity={0.16} />
-          <Circle cx={286} cy={78} r={30} fill={MORNING} opacity={0.9} />
+          {night ? (
+            <>
+              <Circle cx={300} cy={30} r={22} fill="#FFE58A" opacity={0.15} />
+              <Circle cx={300} cy={30} r={11} fill="#FFE58A" />
+            </>
+          ) : (
+            <>
+              <Circle cx={286} cy={78} r={46} fill={MORNING} opacity={0.16} />
+              <Circle cx={286} cy={78} r={30} fill={MORNING} opacity={0.9} />
+            </>
+          )}
           {/* 먼 빌딩 */}
           <Path
-            fill={FAR}
-            opacity={0.55}
+            fill={night ? '#3B3F86' : FAR}
+            opacity={night ? 0.6 : 0.55}
             d="M0 92h14V70h12v22h10V60h16v32h12V76h10v16h18V64h14v28h16V72h12v20h20V58h14v34h14V74h12v18h22V66h14v26h16V78h12v14h24V62h16v30h14V80h10v12h20V120H0z"
           />
         </>
@@ -84,10 +95,10 @@ export function Skyline({ variant = 'hero', height = 120, color = colors.ink200,
       {hero ? (
         <>
           {/* 한강과 다리, 물에 비친 불빛 */}
-          <Path fill="#C7CFFC" opacity={0.7} d="M0 101h390v19H0z" />
+          <Path fill={night ? '#1A1D4A' : '#C7CFFC'} opacity={night ? 1 : 0.7} d="M0 101h390v19H0z" />
           <Path
             fill="none"
-            stroke={NIGHT}
+            stroke={night ? '#6A70A8' : NIGHT}
             strokeWidth={1.6}
             opacity={0.55}
             d="M20 111h130M20 111v9M46 111v9M72 111v9M98 111v9M124 111v9M150 111v9M20 111a13 6 0 0 1 26 0a13 6 0 0 1 26 0a13 6 0 0 1 26 0a13 6 0 0 1 26 0a13 6 0 0 1 26 0"

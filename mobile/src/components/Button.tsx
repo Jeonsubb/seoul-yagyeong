@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, dangerTint, layout, radius, tint, type ColorName } from '@/theme';
+import { Day, NIGHT, useNight } from './Night';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -31,6 +32,13 @@ const FG: Record<ButtonVariant, ColorName> = { primary: 'ink900', secondary: 'in
 
 export function Button({ title, variant = 'primary', small = false, loading = false, disabled, icon, block = true, style, ...rest }: ButtonProps) {
   const off = disabled || loading;
+  const night = useNight();
+  // 밤 화면: 노란 버튼의 글자는 남색 그대로, 보조 버튼은 흰 기운의 면에 흰 글자
+  const label = (
+    <Text variant={small ? 'body' : 'lead'} weight="semibold" color={FG[variant]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
+      {title}
+    </Text>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,7 +48,7 @@ export function Button({ title, variant = 'primary', small = false, loading = fa
       style={({ pressed }) => [
         styles.base,
         small ? styles.small : styles.large,
-        { backgroundColor: BG[variant] },
+        { backgroundColor: night && variant === 'secondary' ? NIGHT.fill : BG[variant] },
         !block && styles.inline,
         off && !loading && styles.disabled,
         pressed && styles.pressed,
@@ -51,10 +59,17 @@ export function Button({ title, variant = 'primary', small = false, loading = fa
         <ActivityIndicator color={colors[FG[variant]]} />
       ) : (
         <View style={styles.row}>
-          {icon}
-          <Text variant={small ? 'body' : 'lead'} weight="semibold" color={FG[variant]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
-            {title}
-          </Text>
+          {variant === 'primary' ? (
+            <Day>
+              {icon}
+              {label}
+            </Day>
+          ) : (
+            <>
+              {icon}
+              {label}
+            </>
+          )}
         </View>
       )}
     </Pressable>

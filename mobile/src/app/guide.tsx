@@ -3,7 +3,7 @@
 // 화면 끝에 "서울시 공식 서비스가 아니며…" 고지를 붙인다.
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Divider, Screen, Text } from '@/components';
+import { Button, Card, Divider, Screen, Text, Day } from '@/components';
 import { replayOnboarding } from '@/features/citizen/onboardingStore';
 import { RowLink, YachiTalk } from '@/features/citizen/ui';
 import { useT } from '@/i18n';
@@ -15,7 +15,7 @@ export default function GuideScreen() {
   const t = useT();
   const router = useRouter();
   return (
-    <Screen title={t('guide.title')} subtitle={t('guide.desc')} backLabel={t('nav.tonight')} disclaimer>
+    <Screen title={t('guide.title')} backLabel={t('nav.tonight')} disclaimer>
       <YachiTalk expression="guide" size={76} label={t('pamini.guiding')}>
         {t('guide.citizen.say')}
       </YachiTalk>
@@ -26,9 +26,11 @@ export default function GuideScreen() {
             {i > 0 ? <Divider inset={16} /> : null}
             <View style={styles.step} accessible accessibilityLabel={`${n}. ${t(`guide.citizen.s${n}.title`)}. ${t(`guide.citizen.s${n}.body`)}`}>
               <View style={styles.no}>
-                <Text variant="label" weight="bold" tabular>
-                  {n}
-                </Text>
+                <Day>
+                  <Text variant="label" weight="bold" tabular>
+                    {n}
+                  </Text>
+                </Day>
               </View>
               <View style={styles.stepText}>
                 <Text variant="lead" weight="bold">

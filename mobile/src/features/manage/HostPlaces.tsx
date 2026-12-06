@@ -2,6 +2,7 @@
 // 누르면 거점 화면(/manage/places/[id])이 탭 위에 쌓인다. 지금 할 일은 홈 탭(HostHome.tsx)에 있다.
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { PLACE_CATEGORY_LABEL } from '@shared/domain/place-categories';
 import { Button, Card, Chip, Icon, SampleBadge, Screen, Text, YachiNote } from '@/components';
@@ -13,14 +14,18 @@ export function HostPlaces() {
   const router = useRouter();
   const { data, error, isPending, refetch, isRefetching } = useQuery(homeQuery());
   const label = data?.kind === 'PRIVATE_SPACE' ? '공간' : '거점';
+  const [showHidden, setShowHidden] = useState(false);
+  // 공개 중인 곳을 슬롯이 많은 순으로 먼저 보이고, 숨김 처리된 곳은 따로 모은다
+  const shown = (data?.places ?? []).filter((p) => p.status !== 'HIDDEN').sort((a, b) => b.slotCount - a.slotCount);
+  const hidden = (data?.places ?? []).filter((p) => p.status === 'HIDDEN');
 
   return (
     <Screen
       title={`내 ${label}`}
       titleAccessory={
-        data?.places.length ? (
+        shown.length ? (
           <Text variant="section" color="ink600" tabular>
-            {data.places.length}
+            {shown.length}
           </Text>
         ) : null
       }
@@ -39,9 +44,16 @@ export function HostPlaces() {
             </Card>
           ) : (
             <View style={styles.places}>
-              {data.places.map((p) => (
+              {shown.map((p) => (
                 <PlaceCard key={p.id} place={p} onPress={() => router.push({ pathname: '/manage/places/[id]', params: { id: p.id } })} />
               ))}
+              {/* 숨김 처리된 곳은 목록을 차지하지 않게 접어 둔다 */}
+              {hidden.length ? (
+                <Button small variant="secondary" title={showHidden ? '숨김 처리된 곳 접기' : `숨김 처리된 ${label} ${hidden.length}곳 보기`} onPress={() => setShowHidden(!showHidden)} />
+              ) : null}
+              {showHidden
+                ? hidden.map((p) => <PlaceCard key={p.id} place={p} onPress={() => router.push({ pathname: '/manage/places/[id]', params: { id: p.id } })} />)
+                : null}
             </View>
           )}
           {data.canCreatePlace ? <Button title={`${label} 등록`} onPress={() => router.push('/manage/places/new')} style={styles.create} /> : null}

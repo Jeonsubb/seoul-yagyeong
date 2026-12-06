@@ -6,7 +6,7 @@ import type { Locale } from '@shared/i18n/config';
 import { formatKstDate, fromKst } from '@shared/time';
 import { useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { NightArt, SampleBadge, Text, type NightArtKind } from '@/components';
+import { Day, NIGHT, NightArt, SampleBadge, Text, useNight, type NightArtKind } from '@/components';
 import { useLocale, useT, type AppTranslate } from '@/i18n';
 import { colors, radius, tint } from '@/theme';
 import type { OutsideItem } from './api';
@@ -30,6 +30,7 @@ export function OutsideCard({ item, day, width = 200 }: { item: OutsideItem; day
   const locale = useLocale();
   const router = useRouter();
   const period = periodText(item, day, locale, t);
+  const night = useNight();
   // 야경명소는 이름이 곧 장소라 자치구만, 문화행사는 장소와 자치구
   const where = item.source === 'NIGHT_VIEW' ? (item.district ?? '') : item.district && !item.placeName.includes(item.district) ? `${item.placeName} · ${item.district}` : item.placeName;
   return (
@@ -37,14 +38,16 @@ export function OutsideCard({ item, day, width = 200 }: { item: OutsideItem; day
       accessibilityRole="button"
       accessibilityLabel={[t(`m.outside.badge.${item.source}`), item.title, where, period, item.timeText, item.sample ? t('sample.badge') : null].filter(Boolean).join(', ')}
       onPress={() => router.push(`/outside/${item.id}`)}
-      style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, night && styles.cardNight, { width }, pressed && styles.pressed]}
     >
       <View style={styles.art}>
         {item.imageUrl ? <Image source={{ uri: item.imageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <NightArt type={outsideArt(item)} style={StyleSheet.absoluteFill} />}
         <View style={styles.badge}>
-          <Text variant="caption" weight="bold" numberOfLines={1} style={styles.badgeText}>
-            {t(`m.outside.badge.${item.source}`)}
-          </Text>
+          <Day>
+            <Text variant="caption" weight="bold" numberOfLines={1} style={styles.badgeText}>
+              {t(`m.outside.badge.${item.source}`)}
+            </Text>
+          </Day>
         </View>
       </View>
       <View style={styles.body}>
@@ -109,6 +112,7 @@ export function OutsideRow({ item, sub }: { item: OutsideItem; sub: string }) {
 const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   card: { overflow: 'hidden', borderRadius: radius.xl, borderWidth: 1, borderColor: tint(0.14), backgroundColor: colors.surface },
+  cardNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
   art: { height: 116 },
   // 출처 배지: 흰 알약. 그림·사진 어느 위에서도 읽힌다
   badge: { position: 'absolute', left: 8, top: 8, maxWidth: '90%', borderRadius: radius.pill, backgroundColor: 'rgba(255, 255, 255, 0.94)', paddingHorizontal: 8, paddingVertical: 3 },

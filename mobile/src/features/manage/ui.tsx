@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 import { SLOT_FLOW, SLOT_STATUS_LABEL, type SlotStatusKey } from '@shared/domain/slot-status';
 import { isApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
-import { Button, Card, Icon, Notice, Screen, Text, YachiNote } from '@/components';
+import { Button, Card, Icon, Notice, Screen, Text, YachiNote, Day, NIGHT, useNight } from '@/components';
 import { colors, dangerTint, radius, tint } from '@/theme';
 import { errorText } from './format';
 
@@ -70,11 +70,16 @@ const STATUS_BORDER: Record<SlotStatusKey, string> = {
 };
 
 export function StatusBadge({ status }: { status: SlotStatusKey }) {
+  const night = useNight();
+  const light = status === 'RECRUITING' || status === 'CONFIRMED';
+  const text = (
+    <Text variant="caption" weight="bold" color={STATUS_FG[status]} style={styles.badgeText}>
+      {SLOT_STATUS_LABEL[status]}
+    </Text>
+  );
   return (
-    <View style={[styles.badge, { backgroundColor: STATUS_BG[status], borderColor: STATUS_BORDER[status] }]}>
-      <Text variant="caption" weight="bold" color={STATUS_FG[status]} style={styles.badgeText}>
-        {SLOT_STATUS_LABEL[status]}
-      </Text>
+    <View style={[styles.badge, { backgroundColor: night && status === 'REVIEWING' ? '#3D44A3' : night && status === 'COMPLETED' ? NIGHT.fill : STATUS_BG[status], borderColor: night && status === 'SETTLED' ? NIGHT.line : STATUS_BORDER[status] }]}>
+      {light ? <Day>{text}</Day> : text}
     </View>
   );
 }
@@ -86,9 +91,18 @@ export function StatusStepper({ status }: { status: SlotStatusKey }) {
     <View accessible accessibilityLabel={`진행 단계: ${SLOT_STATUS_LABEL[status]} (${step + 1}/${SLOT_FLOW.length})`} style={styles.stepper}>
       {SLOT_FLOW.map((s, i) => (
         <View key={s} style={[styles.step, i < step ? styles.stepDone : i === step ? styles.stepNow : styles.stepNext]}>
-          <Text variant="caption" weight={i === step ? 'bold' : 'semibold'} color={i === step ? 'ink900' : i < step ? 'ink800' : 'ink500'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {SLOT_STATUS_LABEL[s]}
-          </Text>
+          {i === step ? (
+            // 지금 단계는 노란 면이라 밤 화면에서도 남색 글자로 둔다
+            <Day>
+              <Text variant="caption" weight="bold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {SLOT_STATUS_LABEL[s]}
+              </Text>
+            </Day>
+          ) : (
+            <Text variant="caption" weight="semibold" color={i < step ? 'ink800' : 'ink500'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {SLOT_STATUS_LABEL[s]}
+            </Text>
+          )}
         </View>
       ))}
     </View>

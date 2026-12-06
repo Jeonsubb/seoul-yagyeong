@@ -2,7 +2,7 @@
 // 장식이 아니라 실제 일정이다. 값은 화면에 이미 있는 콘텐츠의 시작·종료 시각뿐이다(웹의 NightTimeline과 같은 계산).
 import { addDaysKst, fromKst, kstDateStr, kstTimeStr, nightDayStr } from '@shared/time';
 import { StyleSheet, View } from 'react-native';
-import { Card, Text } from '@/components';
+import { Card, NIGHT, Text, useNight } from '@/components';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
@@ -14,6 +14,7 @@ const COMPACT_TICKS = ['18', '24', '06'];
  */
 export function NightTimeline({ events, now, compact = false }: { events: { startAt: string; endAt: string; bucket: 'NOW' | 'SOON' | 'WEEK' | null }[]; now: Date; compact?: boolean }) {
   const t = useT();
+  const night = useNight();
   const tonight = events.filter((e) => e.bucket === 'NOW' || e.bucket === 'SOON');
 
   // 시간표의 구간: 그 밤의 18시부터 다음 날 6시까지.
@@ -45,9 +46,9 @@ export function NightTimeline({ events, now, compact = false }: { events: { star
 
   const track = (
     <View style={[styles.trackWrap, compact && styles.trackCompact]}>
-      <View style={styles.track}>
+      <View style={[styles.track, night && { backgroundColor: NIGHT.fill }]}>
         {merged.map((b, i) => (
-          <View key={i} style={[styles.band, { left: `${b.left}%`, width: `${Math.max(1.5, b.right - b.left)}%` }]} />
+          <View key={i} style={[styles.band, night && { backgroundColor: '#B9C2FF' }, { left: `${b.left}%`, width: `${Math.max(1.5, b.right - b.left)}%` }]} />
         ))}
       </View>
       {nowIn ? <View style={[styles.now, { left: `${nowPct}%` }]} /> : null}

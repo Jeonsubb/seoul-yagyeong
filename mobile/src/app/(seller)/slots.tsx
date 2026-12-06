@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Icon, Screen, Text, TypeIcon, YachiNote, type TypeIconKey } from '@/components';
+import { Button, Card, Chip, Icon, Screen, Text, TypeIcon, YachiNote, type TypeIconKey, Day, NIGHT, useNight } from '@/components';
 import { NO_FILTERS, fetchSlots, metaQuery, type SlotFilters } from '@/features/operator/api';
 import { DayChips, SelectField } from '@/features/operator/pickers';
 import { SlotCard } from '@/features/operator/SlotCard';
@@ -205,8 +205,9 @@ function FilterLabel({ children }: { children: string }) {
   );
 }
 
-/** 유형 아이콘 바의 한 칸: 선 아이콘과 이름. 고른 항목은 남색 밑줄로 표시한다. */
+/** 유형 칩: 시민의 오늘 밤과 같은 알약 모양. 고른 칩은 남색 면에 흰 글자다. */
 function TypeItem({ type, label, selected, disabled, onPress }: { type: TypeIconKey; label: string; selected: boolean; disabled?: boolean; onPress: () => void }) {
+  const night = useNight();
   return (
     <Pressable
       accessibilityRole="tab"
@@ -214,24 +215,37 @@ function TypeItem({ type, label, selected, disabled, onPress }: { type: TypeIcon
       accessibilityState={{ selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.typeItem, disabled && styles.typeDisabled, pressed && styles.pressed]}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={({ pressed }) => [styles.typeItem, night && styles.typeItemNight, selected && (night ? styles.typeItemOnNight : styles.typeItemOn), disabled && styles.typeDisabled, pressed && styles.pressed]}
     >
-      <TypeIcon type={type} size={24} color={selected ? 'night900' : 'ink600'} />
-      <Text variant="caption" weight={selected ? 'bold' : 'medium'} color={selected ? 'ink900' : 'ink600'} numberOfLines={1}>
-        {label}
-      </Text>
-      <View style={[styles.typeLine, selected && styles.typeLineOn]} />
+      {selected && night ? (
+        <Day>
+          {type === 'ALL' ? null : <TypeIcon type={type} size={16} color="ink900" />}
+          <Text variant="label" weight="bold" numberOfLines={1} style={styles.typeText}>
+            {label}
+          </Text>
+        </Day>
+      ) : (
+        <>
+          {type === 'ALL' ? null : <TypeIcon type={type} size={16} color={selected ? 'surface' : 'ink700'} />}
+          <Text variant="label" weight="bold" color={selected ? 'surface' : 'ink700'} numberOfLines={1} style={styles.typeText}>
+            {label}
+          </Text>
+        </>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   typeScroll: { marginHorizontal: -layout.gutter, marginTop: -4, flexGrow: 0 },
-  typeRow: { paddingHorizontal: layout.gutter - 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tint(0.14), minWidth: '100%' },
-  typeItem: { minWidth: 62, minHeight: 64, alignItems: 'center', justifyContent: 'flex-end', gap: 4, paddingHorizontal: 8, paddingTop: 8 },
+  typeRow: { paddingHorizontal: layout.gutter, gap: 8, alignItems: 'center' },
+  typeItem: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 19, backgroundColor: tint(0.08), paddingHorizontal: 14 },
+  typeItemOn: { backgroundColor: colors.night900 },
+  typeItemNight: { backgroundColor: NIGHT.fill },
+  typeItemOnNight: { backgroundColor: colors.lamp400 },
+  typeText: { fontSize: 14 },
   typeDisabled: { opacity: 0.4 },
-  typeLine: { alignSelf: 'stretch', height: 3, borderRadius: 2, marginTop: 4, backgroundColor: 'transparent' },
-  typeLineOn: { backgroundColor: colors.night900 },
   pressed: { opacity: 0.7 },
 
   filterCard: { marginTop: 14 },

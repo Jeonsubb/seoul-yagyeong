@@ -4,7 +4,7 @@
 //      "지도로 보기"를 누르면 그 자리에 지도를 편다(거점마다 핀 하나, 추천이 있으면 밝은 핀).
 //   3) 서울의 다른 밤: 서울시 공공데이터의 오늘 밤 문화행사와 야경 명소(이 플랫폼의 일정이 아니다. 출처 배지를 붙인다).
 //      플랫폼 일정이 하나도 없어도 이 구역은 보인다. 유형 칩을 고르면 그 유형에 맞는 행사만 남고 야경 명소는 숨긴다.
-//   4) 이번 주: 썸네일이 붙은 줄 목록. 5개를 먼저 보여 주고 나머지는 "모두 보기"로 편다.
+//   4) 이번 주: 날짜를 고르는 타임라인(WeekTimeline).
 import { CONTENT_TYPES, type ContentTypeKey } from '@shared/domain/content-types';
 import { outsideTypeOf } from '@shared/domain/outside';
 import { fitsAge } from '@shared/domain/fees';
@@ -13,18 +13,18 @@ import { congestText } from '@shared/i18n/labels';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Divider, SampleBadge, Text, TypeIcon, YachiNote, type TypeIconKey } from '@/components';
+import { Card, Divider, SampleBadge, Text, TypeIcon, YachiNote, type TypeIconKey, Day, NIGHT, useNight } from '@/components';
 import { useLocale, useT } from '@/i18n';
 import { usePrefs } from '@/stores';
 import { colors, layout, tint } from '@/theme';
 import { useOutside, type EventItem, type OutsideItem } from './api';
-import { EventRow, EventTile, whenLine } from './EventCard';
+import { EventTile, SOON_NEAR_MS, whenLine } from './EventCard';
 import { MapBox, type MapPin } from './MapBox';
+import { buildCourses, CourseCard } from './Course';
 import { OutsideCard } from './outside';
+import { WeekTimeline } from './WeekTimeline';
 import { RowLink } from './ui';
 
-/** "이번 주"를 먼저 보여 주는 개수 */
-const WEEK_PREVIEW = 5;
 /** 오늘 밤 열리는 곳이 없을 때 큰 카드로 대신 보여 주는 이번 주 일정 수 */
 const HEAD_FALLBACK = 5;
 const TILE_WIDTH = 248;
@@ -77,7 +77,6 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   const [ageOnly, setAgeOnly] = useState(false);
   const [type, setType] = useState<ContentTypeKey | 'ALL'>('ALL');
   const [showMap, setShowMap] = useState(false);
-  const [weekAll, setWeekAll] = useState(false);
   const [placeId, setPlaceId] = useState<string | null>(null);
 
   const events = allEvents.filter((e) => (type === 'ALL' || e.typeKey === type) && (!age || !ageOnly || fitsAge(e.ages, age)));
@@ -85,9 +84,9 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   for (const e of events) if (e.bucket) grouped[e.bucket].push(e);
   const tonight = [...grouped.NOW, ...grouped.SOON];
   const head = tonight.length ? tonight : grouped.WEEK.slice(0, HEAD_FALLBACK);
-  const headTitle = grouped.NOW.length ? t('m.tonight.openNow') : grouped.SOON.length ? t('m.tonight.soon') : t('m.tonight.next');
-  const week = tonight.length ? grouped.WEEK : grouped.WEEK.slice(HEAD_FALLBACK);
-  const weekShown = weekAll ? week : week.slice(0, WEEK_PREVIEW);
+  // 곧 시작은 두 시간 안에 시작하는 곳이 있을 때만 그렇게 부르고, 더 남았으면 "오늘 밤"이라고 한다
+  const soonNear = grouped.SOON.some((e) => new Date(e.startAt).getTime() - now.getTime() <= SOON_NEAR_MS);
+  const headTitle = grouped.NOW.length ? t('m.tonight.openNow') : grouped.SOON.length ? (soonNear ? t('m.tonight.soon') : t('m.tonight.tonight')) : t('m.tonight.next');
   const shown = events.filter((e) => e.bucket);
 
   // 지도: 거점마다 핀 하나. 그 거점에 추천 콘텐츠가 있으면 밝은 핀이다
@@ -120,6 +119,7 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   const outsideDay = outside?.day ?? '';
   const outEvents = (outside?.events ?? []).filter((o) => type === 'ALL' || outsideTypeOf(o.category) === type);
   const outSpots = type === 'ALL' ? dailyShuffle(outside?.spots ?? [], outsideDay) : [];
+  const courses = type === 'ALL' ? buildCourses(tonight, outside?.events ?? []) : [];
   const outsidePins: MapPin[] = [...outEvents, ...outSpots].map((o: OutsideItem) => ({
     id: `o:${o.id}`,
     lat: o.lat,
@@ -133,7 +133,6 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   const pickType = (k: ContentTypeKey | 'ALL') => {
     setType(k);
     setPlaceId(null);
-    setWeekAll(false);
   };
 
   return (
@@ -171,10 +170,8 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
 
           {showMap ? (
             <View style={styles.map}>
+              <Day>
               <MapBox ariaLabel={t('tonight.mapAria')} pins={[...outsidePins, ...pins]} height={300} showLocate />
-              <Text variant="caption" color="ink500" style={styles.mapHint}>
-                {t('tonight.mapHint')}
-              </Text>
               {picked ? (
                 <Card flush style={styles.picked}>
                   <View style={styles.pickedHead}>
@@ -210,6 +207,7 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
                   ) : null}
                 </Card>
               ) : null}
+              </Day>
             </View>
           ) : null}
 
@@ -226,21 +224,22 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
             ))}
           </ScrollView>
 
-          <OutsideSection events={outEvents} spots={outSpots} day={outsideDay} />
-
-          {week.length ? (
+          {/* 오늘 밤 코스: 걸어서 이을 수 있는 자리 묶음. 묶을 곳이 없으면 구역을 그리지 않는다 */}
+          {courses.length ? (
             <>
-              <Head title={t('m.tonight.week')} count={week.length} />
-              <View>
-                {weekShown.map((e) => (
-                  <EventRow key={e.id} event={e} now={now} />
+              <Head title={t('m.course.title')} />
+              <View style={styles.courses}>
+                {courses.map((c, i) => (
+                  <CourseCard key={c.stops.map((s) => (s.kind === 'event' ? s.e.id : s.o.id)).join()} course={c} compact={i > 0} />
                 ))}
               </View>
-              {week.length > WEEK_PREVIEW ? (
-                <Button variant="secondary" small title={weekAll ? t('m.tonight.fold') : t('m.tonight.seeAll', { n: week.length })} onPress={() => setWeekAll(!weekAll)} style={styles.more} />
-              ) : null}
             </>
           ) : null}
+
+          <OutsideSection events={outEvents} spots={outSpots} day={outsideDay} />
+
+          <Head title={t('m.tonight.week')} />
+          <WeekTimeline events={shown} now={now} skipToday={tonight.length > 0} />
         </>
       )}
     </View>
@@ -254,9 +253,6 @@ function OutsideSection({ events, spots, day }: { events: OutsideItem[]; spots: 
   return (
     <View>
       <Head title={t('m.outside.title')} />
-      <Text variant="label" color="ink600" style={styles.outsideDesc}>
-        {t('m.outside.desc')}
-      </Text>
       {events.length ? (
         <>
           <Text variant="body" weight="bold" color="ink800" style={styles.subhead}>
@@ -293,6 +289,16 @@ function OutsideSection({ events, spots, day }: { events: OutsideItem[]; spots: 
 
 /** 유형 칩(높이 38, 터치 영역은 위아래로 넓힌다) */
 function TypeChip({ label, type, on, onPress }: { label: string; type?: ContentTypeKey; on: boolean; onPress: () => void }) {
+  const night = useNight();
+  // 밤 화면: 고르지 않은 칩은 흰 기운의 면, 고른 칩은 노란 면에 남색 글자
+  const inner = (
+    <>
+      {type ? <TypeIcon type={type} size={16} color={on ? (night ? 'ink900' : 'surface') : 'ink700'} /> : null}
+      <Text variant="label" weight="bold" color={on ? (night ? 'ink900' : 'surface') : 'ink700'} numberOfLines={1} style={styles.chipText}>
+        {label}
+      </Text>
+    </>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -300,12 +306,9 @@ function TypeChip({ label, type, on, onPress }: { label: string; type?: ContentT
       accessibilityLabel={label}
       hitSlop={{ top: 4, bottom: 4 }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.chip, night && styles.chipNight, on && (night ? styles.chipOnNight : styles.chipOn), pressed && styles.pressed]}
     >
-      {type ? <TypeIcon type={type} size={16} color={on ? 'surface' : 'ink700'} /> : null}
-      <Text variant="label" weight="bold" color={on ? 'surface' : 'ink700'} numberOfLines={1} style={styles.chipText}>
-        {label}
-      </Text>
+      {on && night ? <Day>{inner}</Day> : inner}
     </Pressable>
   );
 }
@@ -317,20 +320,20 @@ const styles = StyleSheet.create({
   chipRow: { paddingHorizontal: layout.gutter, gap: 8, alignItems: 'center' },
   chip: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 19, backgroundColor: tint(0.08), paddingHorizontal: 14 },
   chipOn: { backgroundColor: colors.night900 },
+  chipNight: { backgroundColor: NIGHT.fill },
+  chipOnNight: { backgroundColor: colors.lamp400 },
   chipText: { fontSize: 14 },
   pressed: { opacity: 0.6 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 28, marginBottom: 12 },
   headTitle: { flexShrink: 1 },
   quiet: { marginTop: 20 },
   map: { marginBottom: 14 },
-  mapHint: { marginTop: 6 },
   picked: { marginTop: 10 },
   pickedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   pickedName: { flexShrink: 1 },
   pickedMore: { paddingHorizontal: 16, paddingBottom: 12 },
   tiles: { paddingHorizontal: layout.gutter, gap: TILE_GAP },
-  more: { marginTop: 8 },
-  outsideDesc: { marginTop: -6, marginBottom: 14 },
+  courses: { gap: 14 },
   subhead: { marginBottom: 10 },
   subheadGap: { marginTop: 20 },
   outsideRow: { paddingHorizontal: layout.gutter, gap: 10, alignItems: 'flex-start' },

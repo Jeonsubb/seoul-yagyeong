@@ -3,7 +3,7 @@ import { TRAIL_GOAL, type Stamp } from '@shared/domain/trail';
 import { kstTimeStr } from '@shared/time';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, SampleBadge, Text } from '@/components';
+import { Icon, SampleBadge, Text, Day } from '@/components';
 import { useT } from '@/i18n';
 import { colors, tint } from '@/theme';
 
@@ -33,9 +33,11 @@ export function StampRow({ stamp, index }: { stamp: Stamp; index?: number }) {
     >
       {index != null ? (
         <View style={styles.order}>
-          <Text variant="label" weight="bold" tabular>
-            {index + 1}
-          </Text>
+          <Day>
+            <Text variant="label" weight="bold" tabular>
+              {index + 1}
+            </Text>
+          </Day>
         </View>
       ) : null}
       <View style={styles.rowText}>
@@ -64,9 +66,17 @@ export function TrailStep({ stamp, index, last, pending }: { stamp?: Stamp; inde
   const dot = (
     <View style={styles.stepLeft}>
       <View style={[styles.stepDot, pending && styles.stepDotNext]}>
-        <Text variant="label" weight="heavy" color={pending ? 'ink500' : 'ink900'} tabular>
-          {index + 1}
-        </Text>
+        {pending ? (
+          <Text variant="label" weight="heavy" color="ink500" tabular>
+            {index + 1}
+          </Text>
+        ) : (
+          <Day>
+            <Text variant="label" weight="heavy" tabular>
+              {index + 1}
+            </Text>
+          </Day>
+        )}
       </View>
       {last ? null : <View style={styles.stepLine} />}
     </View>
@@ -115,7 +125,7 @@ const styles = StyleSheet.create({
   stepPressed: { opacity: 0.6 },
   stepLeft: { width: 28, alignItems: 'center' },
   stepDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lamp400 },
-  stepDotNext: { backgroundColor: colors.surface, borderWidth: 2, borderStyle: 'dashed', borderColor: tint(0.45) },
+  stepDotNext: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: tint(0.45) },
   stepLine: { flex: 1, width: 2, marginVertical: 3, borderRadius: 1, backgroundColor: tint(0.22) },
   stepText: { flex: 1, gap: 1, paddingTop: 3, paddingBottom: 12 },
   lamps: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -5,7 +5,7 @@ import type { Locale } from '@shared/i18n/config';
 import { kstTimeStr } from '@shared/time';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, NightArt, SampleBadge, Text, Yachi } from '@/components';
+import { Day, Icon, NightArt, SampleBadge, Text, Yachi, NIGHT, useNight } from '@/components';
 import { useLocale, useT, type AppTranslate } from '@/i18n';
 import { relativeDay } from '@/lib/dates';
 import { useFavorites, usePrefs } from '@/stores';
@@ -54,22 +54,25 @@ export function EventCard({ event, now, dimmed = false }: { event: EventItem; no
   const typeLabel = t(`contentType.${event.typeKey}`);
   const where = `${event.place.name} · ${event.place.district}`;
   const ageFit = age != null && event.ages.includes(age);
+  const night = useNight();
 
   return (
-    <View style={[styles.card, event.recommended && styles.cardRecommended, dimmed && styles.dimmed]}>
+    <View style={[styles.card, night && styles.cardNight, event.recommended && styles.cardRecommended, dimmed && styles.dimmed]}>
       {event.recommended ? (
         <View style={styles.pick}>
-          <Yachi expression="excited" size={22} />
-          <Text variant="label" weight="semibold" style={styles.pickText}>
-            {t('event.paminiPick', { reason: event.recommendReasonKey ? t(event.recommendReasonKey) : '' })}
-          </Text>
+          <Day>
+            <Yachi expression="excited" size={22} />
+            <Text variant="label" weight="semibold" style={styles.pickText}>
+              {t('event.paminiPick', { reason: event.recommendReasonKey ? t(event.recommendReasonKey) : '' })}
+            </Text>
+          </Day>
         </View>
       ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[when.live ? `${when.main} ${when.tail}` : `${when.main}${when.tail}`, event.title, typeLabel, where, event.sample ? t('sample.badge') : null].filter(Boolean).join(', ')}
         onPress={() => router.push(`/events/${event.id}`)}
-        style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
+        style={({ pressed }) => [styles.body, pressed && !night && styles.bodyPressed]}
       >
         <View style={styles.whenRow}>
           {when.live ? <View style={styles.liveDot} /> : null}
@@ -87,9 +90,11 @@ export function EventCard({ event, now, dimmed = false }: { event: EventItem; no
           {event.sample ? <SampleBadge label={t('sample.short')} /> : null}
           {ageFit ? (
             <View style={styles.ageBadge}>
-              <Text variant="caption" weight="bold" style={styles.ageText}>
-                {t('age.recommended', { age: t(`age.${age}`) })}
-              </Text>
+              <Day>
+                <Text variant="caption" weight="bold" style={styles.ageText}>
+                  {t('age.recommended', { age: t(`age.${age}`) })}
+                </Text>
+              </Day>
             </View>
           ) : null}
         </View>
@@ -112,10 +117,14 @@ export function EventCard({ event, now, dimmed = false }: { event: EventItem; no
   );
 }
 
+/** "곧 시작"이라고 부를 수 있는 남은 시간(2시간) */
+export const SOON_NEAR_MS = 2 * 3_600_000;
+
 /** 큰 그림 카드의 왼쪽 위 상태 한 줄: 진행 중이면 "진행 중 ~22:00", 곧 시작이면 "40분 뒤", 그 밖에는 "내일 19:00" */
 function tileStatus(e: EventItem, now: Date, locale: Locale, t: AppTranslate): { live: boolean; text: string } {
   if (e.bucket === 'NOW') return { live: true, text: `${t('event.nowShort')} ~${kstTimeStr(new Date(e.endAt))}` };
-  if (e.bucket === 'SOON') return { live: false, text: startsInLabel(now, new Date(e.startAt), locale) };
+  // 곧 시작: 두 시간 안이면 "40분 뒤 시작", 더 남았으면 "오늘 18:00"처럼 시각으로 적는다
+  if (e.bucket === 'SOON' && new Date(e.startAt).getTime() - now.getTime() <= SOON_NEAR_MS) return { live: false, text: startsInLabel(now, new Date(e.startAt), locale) };
   return { live: false, text: `${relativeDay(now, new Date(e.startAt), locale)} ${kstTimeStr(new Date(e.startAt))}` };
 }
 
@@ -147,9 +156,11 @@ export function EventTile({ event, now, width = 248 }: { event: EventItem; now: 
           </View>
           {event.recommended ? (
             <View style={styles.tilePick}>
-              <Text variant="caption" weight="bold" numberOfLines={1}>
-                {t('event.paminiPick', { reason: event.recommendReasonKey ? t(event.recommendReasonKey) : '' })}
-              </Text>
+              <Day>
+                <Text variant="caption" weight="bold" numberOfLines={1}>
+                  {t('event.paminiPick', { reason: event.recommendReasonKey ? t(event.recommendReasonKey) : '' })}
+                </Text>
+              </Day>
             </View>
           ) : null}
         </View>
@@ -164,7 +175,9 @@ export function EventTile({ event, now, width = 248 }: { event: EventItem; now: 
         </View>
       </Pressable>
       <View style={styles.tileHeart}>
-        <FavoriteButton id={event.id} title={event.title} compact />
+        <Day>
+          <FavoriteButton id={event.id} title={event.title} compact />
+        </Day>
       </View>
     </View>
   );
@@ -202,9 +215,11 @@ export function EventRow({ event, now }: { event: EventItem; now: Date }) {
           {event.sample ? <SampleBadge label={t('sample.short')} /> : null}
           {ageFit ? (
             <View style={styles.ageBadge}>
-              <Text variant="caption" weight="bold" style={styles.ageText}>
-                {t('age.recommended', { age: t(`age.${age}`) })}
-              </Text>
+              <Day>
+                <Text variant="caption" weight="bold" style={styles.ageText}>
+                  {t('age.recommended', { age: t(`age.${age}`) })}
+                </Text>
+              </Day>
             </View>
           ) : null}
         </View>
@@ -230,6 +245,7 @@ const styles = StyleSheet.create({
   rowTitle: { marginTop: 1 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: tint(0.09), boxShadow: shadow.card, overflow: 'hidden' },
+  cardNight: { backgroundColor: NIGHT.surface, borderColor: NIGHT.line },
   cardRecommended: { borderColor: colors.lamp500 },
   dimmed: { opacity: 0.7 },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.lamp200, paddingHorizontal: 16, paddingVertical: 6 },

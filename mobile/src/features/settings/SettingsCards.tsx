@@ -33,9 +33,6 @@ export function SettingsCards() {
             <Chip key={a.key} label={t(`age.${a.key}`)} selected={prefs.age === a.key} onPress={() => setAge(a.key)} />
           ))}
         </View>
-        <Text variant="label" color="ink600" style={styles.hint}>
-          {t('age.pickHint')}
-        </Text>
       </Card>
 
       <Card>
@@ -43,9 +40,6 @@ export function SettingsCards() {
           <View style={styles.switchText}>
             <Text variant="lead" weight="semibold">
               {t('prefs.bigText')}
-            </Text>
-            <Text variant="label" color="ink600">
-              {t('prefs.bigTextHint')}
             </Text>
           </View>
           <Switch

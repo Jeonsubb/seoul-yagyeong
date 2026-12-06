@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, { Circle, Marker, Polyline, type Region } from 'react-native-maps';
-import { Icon, Text } from '@/components';
+import { Icon, Text, Day } from '@/components';
 import { useT } from '@/i18n';
 import { colors, radius, shadow } from '@/theme';
 
@@ -178,10 +178,12 @@ export function MapBox({ ariaLabel, pins = [], circles = [], path, height = 300,
             onPress={() => void locate()}
             style={({ pressed }) => [styles.locate, pressed && styles.pressed]}
           >
-            <Icon name="pin" size={18} color="ink800" />
-            <Text fixed weight="semibold" color="ink800" style={styles.locateText}>
-              {t('map.me')}
-            </Text>
+            <Day>
+              <Icon name="pin" size={18} color="ink800" />
+              <Text fixed weight="semibold" color="ink800" style={styles.locateText}>
+                {t('map.me')}
+              </Text>
+            </Day>
           </Pressable>
         ) : null}
       </View>

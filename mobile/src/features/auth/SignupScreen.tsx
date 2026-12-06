@@ -10,7 +10,7 @@ import type { SessionUser } from '@/api/auth';
 import { isApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { appRoleOf, useGoHome } from '@/auth/roles';
-import { Button, Notice, Screen, Text, TextField, Yachi } from '@/components';
+import { Button, Notice, Screen, Text, TextField, Yachi, NIGHT, useNightTheme } from '@/components';
 import { colors, radius, tint } from '@/theme';
 import { useKeyboardReveal } from '@/features/operator/keyboard';
 import { dropSession, signup, type SignupInput, type SignupRole } from './api';
@@ -23,6 +23,8 @@ const FIELD_NAME: Record<string, string> = { role: '역할', name: '이름', org
 const REQUIRED = '필수 항목이에요.';
 
 export function SignupScreen() {
+  // 화면 틀(Screen)의 바깥이라 밤 여부를 시간으로 직접 본다
+  const night = useNightTheme();
   const router = useRouter();
   const { signIn } = useAuth();
   const goHome = useGoHome();
@@ -132,7 +134,7 @@ export function SignupScreen() {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${r.label}, ${r.desc}`}
                   onPress={() => patch({ role: r.key })}
-                  style={({ pressed }) => [styles.role, on && styles.roleOn, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.role, on && (night ? styles.roleOnNight : styles.roleOn), pressed && styles.pressed]}
                 >
                   <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
                   <View style={styles.roleText}>
@@ -213,6 +215,7 @@ const styles = StyleSheet.create({
   roles: { gap: 8 },
   role: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: tint(0.06), borderRadius: radius.lg, borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: 16, paddingVertical: 12 },
   roleOn: { backgroundColor: colors.surface, borderColor: colors.night700 },
+  roleOnNight: { backgroundColor: NIGHT.raised, borderColor: colors.lamp400 },
   roleText: { flex: 1, gap: 1 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.ink300, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   radioOn: { borderColor: colors.night900 },

@@ -4,7 +4,7 @@ import { dayOptions, kstDateStr } from '@shared/time';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Text } from '@/components';
+import { Icon, Text, Day } from '@/components';
 import { colors, layout, radius, tint } from '@/theme';
 
 // ── 날짜 칩 ──
@@ -128,42 +128,44 @@ export function SelectField({ label, value, options, onChange, title, error, sty
       ) : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
-        <View style={styles.modalRoot}>
-          <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setOpen(false)} style={styles.backdrop} />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-            <View style={styles.grabber} />
-            <View style={styles.sheetHeader}>
-              <Text variant="section" accessibilityRole="header" style={styles.sheetTitle}>
-                {title ?? label}
-              </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} onPress={() => setOpen(false)} style={styles.close}>
-                <Icon name="close" size={20} color="ink700" />
-              </Pressable>
+        <Day>
+          <View style={styles.modalRoot}>
+            <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setOpen(false)} style={styles.backdrop} />
+            <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+              <View style={styles.grabber} />
+              <View style={styles.sheetHeader}>
+                <Text variant="section" accessibilityRole="header" style={styles.sheetTitle}>
+                  {title ?? label}
+                </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} onPress={() => setOpen(false)} style={styles.close}>
+                  <Icon name="close" size={20} color="ink700" />
+                </Pressable>
+              </View>
+              <ScrollView accessibilityRole="radiogroup" style={styles.options} contentContainerStyle={styles.optionsInner} contentOffset={{ x: 0, y: Math.max(0, selectedIndex - 2) * OPTION_HEIGHT }}>
+                {options.map((o) => {
+                  const on = o.value === value;
+                  return (
+                    <Pressable
+                      key={o.value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      onPress={() => {
+                        onChange(o.value);
+                        setOpen(false);
+                      }}
+                      style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && styles.pressed]}
+                    >
+                      <Text variant="lead" weight={on ? 'bold' : 'regular'} style={styles.selectText}>
+                        {o.label}
+                      </Text>
+                      {on ? <Icon name="check" size={20} strokeWidth={2.4} color="night700" /> : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             </View>
-            <ScrollView accessibilityRole="radiogroup" style={styles.options} contentContainerStyle={styles.optionsInner} contentOffset={{ x: 0, y: Math.max(0, selectedIndex - 2) * OPTION_HEIGHT }}>
-              {options.map((o) => {
-                const on = o.value === value;
-                return (
-                  <Pressable
-                    key={o.value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    onPress={() => {
-                      onChange(o.value);
-                      setOpen(false);
-                    }}
-                    style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && styles.pressed]}
-                  >
-                    <Text variant="lead" weight={on ? 'bold' : 'regular'} style={styles.selectText}>
-                      {o.label}
-                    </Text>
-                    {on ? <Icon name="check" size={20} strokeWidth={2.4} color="night700" /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
           </View>
-        </View>
+        </Day>
       </Modal>
     </View>
   );

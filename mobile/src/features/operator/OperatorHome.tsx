@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Icon, NightArt, Notice, SampleBadge, Screen, Text, Yachi, YachiNote, YachiSays } from '@/components';
+import { Button, Card, Chip, Icon, NightArt, Notice, SampleBadge, Screen, Text, Yachi, YachiNote, YachiSays, Day } from '@/components';
 import { HomeHeader, HomeSection, MiniStats, TodoCard, type TodoRowProps } from '@/features/home/parts';
 import { useNow } from '@/features/citizen/ui';
 import { useT } from '@/i18n';
@@ -360,9 +360,11 @@ function NextRunCard({ a, now, t }: { a: ApplicationItem; now: Date; t: ReturnTy
       </Text>
       <View style={styles.nextActions}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${a.place.name} 길 찾기`} onPress={() => void openMapSearch(`${a.place.name} ${a.place.district}`)} style={({ pressed }) => [styles.nextAct, styles.nextActPrimary, pressed && styles.pressed]}>
-          <Text variant="body" weight="bold">
-            길 찾기
-          </Text>
+          <Day>
+            <Text variant="body" weight="bold">
+              길 찾기
+            </Text>
+          </Day>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="자리 정보와 운영 규칙" onPress={() => router.push({ pathname: '/slots/[id]', params: { id: a.slotId } })} style={({ pressed }) => [styles.nextAct, pressed && styles.pressed]}>
           <Text variant="body" weight="bold" color="surface">

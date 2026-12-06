@@ -5,6 +5,7 @@
 import { Text as RNText, StyleSheet, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { prefsStore } from '@/stores/prefs';
 import { BIG_TEXT_SCALE, colors, fontSize, type ColorName } from '@/theme';
+import { NIGHT_INK, useNight } from './Night';
 
 export type TextVariant =
   /** 첫 화면의 가장 큰 제목 32/800 */
@@ -54,9 +55,10 @@ export function useTextScale(): number {
 
 export function Text({ variant = 'body', color = 'ink900', weight, align, tabular, fixed, style, ...rest }: TextProps) {
   const scale = useTextScale();
+  const night = useNight();
   const flat = (StyleSheet.flatten([
     VARIANT[variant],
-    { color: colors[color] },
+    { color: night ? (NIGHT_INK[color] ?? colors[color]) : colors[color] },
     weight ? { fontWeight: WEIGHT[weight] } : null,
     align ? { textAlign: align } : null,
     tabular ? { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] } : null,

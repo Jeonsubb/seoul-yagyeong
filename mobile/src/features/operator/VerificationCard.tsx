@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Chip, Icon, Notice, Text, TextField } from '@/components';
+import { Button, Chip, Icon, Notice, Text, TextField, Day } from '@/components';
 import { colors, dangerTint, radius, tint } from '@/theme';
 import { fetchVerificationImage, uploadVerification, type PickedImage, type VerificationState } from './api';
 import { errorText } from './ui';
@@ -157,38 +157,40 @@ function DocumentViewer({ id, title, onClose }: { id: string; title: string; onC
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen">
-      <View style={[styles.viewer, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <View style={styles.viewerHead}>
-          <Text variant="section" accessibilityRole="header" style={styles.viewerTitle}>
-            {title} 서류
-          </Text>
+      <Day>
+        <View style={[styles.viewer, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View style={styles.viewerHead}>
+            <Text variant="section" accessibilityRole="header" style={styles.viewerTitle}>
+              {title} 서류
+            </Text>
+          </View>
+          <View style={styles.viewerBody}>
+            {uri ? (
+              <Image source={{ uri }} style={styles.viewerImage} resizeMode="contain" accessibilityLabel={`${title} 서류 사진`} onError={() => setError('서류 사진을 표시하지 못했어요.')} />
+            ) : error ? null : (
+              <ActivityIndicator color={colors.night700} accessibilityLabel="불러오는 중" />
+            )}
+            {error ? (
+              <View style={styles.viewerError}>
+                <Notice tone="warn">{error}</Notice>
+                <Button
+                  small
+                  variant="secondary"
+                  block={false}
+                  title="다시 시도"
+                  onPress={() => {
+                    setError(null);
+                    setUri(null);
+                    setAttempt((n) => n + 1);
+                  }}
+                  style={styles.retry}
+                />
+              </View>
+            ) : null}
+          </View>
+          <Button variant="secondary" title="닫기" onPress={onClose} style={styles.viewerClose} />
         </View>
-        <View style={styles.viewerBody}>
-          {uri ? (
-            <Image source={{ uri }} style={styles.viewerImage} resizeMode="contain" accessibilityLabel={`${title} 서류 사진`} onError={() => setError('서류 사진을 표시하지 못했어요.')} />
-          ) : error ? null : (
-            <ActivityIndicator color={colors.night700} accessibilityLabel="불러오는 중" />
-          )}
-          {error ? (
-            <View style={styles.viewerError}>
-              <Notice tone="warn">{error}</Notice>
-              <Button
-                small
-                variant="secondary"
-                block={false}
-                title="다시 시도"
-                onPress={() => {
-                  setError(null);
-                  setUri(null);
-                  setAttempt((n) => n + 1);
-                }}
-                style={styles.retry}
-              />
-            </View>
-          ) : null}
-        </View>
-        <Button variant="secondary" title="닫기" onPress={onClose} style={styles.viewerClose} />
-      </View>
+      </Day>
     </Modal>
   );
 }

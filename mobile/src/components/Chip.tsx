@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radius, tint } from '@/theme';
+import { Day, NIGHT, useNight } from './Night';
 import { Text } from './Text';
 
 export interface ChipProps {
@@ -21,13 +22,17 @@ const TONE_BG = { default: tint(0.12), night: colors.night900, lamp: colors.lamp
 const TONE_FG = { default: 'ink700', night: 'surface', lamp: 'ink900', success: 'mint600', danger: 'danger' } as const;
 
 export function Chip({ label, selected = false, onPress, icon, tone = 'default', style }: ChipProps) {
+  const night = useNight();
   if (!onPress) {
+    const text = (
+      <Text variant="caption" weight="semibold" color={TONE_FG[tone]} style={styles.badgeText}>
+        {label}
+      </Text>
+    );
     return (
-      <View style={[styles.badge, { backgroundColor: TONE_BG[tone] }, style]}>
+      <View style={[styles.badge, { backgroundColor: night && tone === 'default' ? NIGHT.fill : night && tone === 'night' ? '#343A8C' : TONE_BG[tone] }, style]}>
         {icon}
-        <Text variant="caption" weight="semibold" color={TONE_FG[tone]} style={styles.badgeText}>
-          {label}
-        </Text>
+        {tone === 'lamp' ? <Day>{text}</Day> : text}
       </View>
     );
   }
@@ -36,12 +41,21 @@ export function Chip({ label, selected = false, onPress, icon, tone = 'default',
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, selected ? styles.choiceOn : styles.choiceOff, pressed && styles.pressed, style]}
+      style={({ pressed }) => [styles.choice, selected ? (night ? styles.choiceOnNight : styles.choiceOn) : night ? styles.choiceOffNight : styles.choiceOff, pressed && styles.pressed, style]}
     >
       {icon}
-      <Text variant="body" weight="semibold" color={selected ? 'surface' : 'ink800'}>
-        {label}
-      </Text>
+      {selected && night ? (
+        // 밤 화면에서 고른 칩은 노란 면에 남색 글자
+        <Day>
+          <Text variant="body" weight="semibold">
+            {label}
+          </Text>
+        </Day>
+      ) : (
+        <Text variant="body" weight="semibold" color={selected ? 'surface' : 'ink800'}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -52,5 +66,7 @@ const styles = StyleSheet.create({
   choice: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
   choiceOff: { backgroundColor: tint(0.1) },
   choiceOn: { backgroundColor: colors.night900 },
+  choiceOffNight: { backgroundColor: NIGHT.fill },
+  choiceOnNight: { backgroundColor: colors.lamp400 },
   pressed: { opacity: 0.8 },
 });

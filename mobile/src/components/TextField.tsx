@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { colors, fontSize, layout, radius, tint } from '@/theme';
+import { NIGHT, useNight } from './Night';
 import { Text, useTextScale } from './Text';
 
 export interface TextFieldProps extends TextInputProps {
@@ -15,6 +16,7 @@ export interface TextFieldProps extends TextInputProps {
 
 export function TextField({ label, hint, error, containerStyle, style, onFocus, onBlur, multiline, ...rest }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const night = useNight();
   const scale = useTextScale();
   return (
     <View style={containerStyle}>
@@ -25,7 +27,7 @@ export function TextField({ label, hint, error, containerStyle, style, onFocus, 
       ) : null}
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={colors.ink500}
+        placeholderTextColor={night ? '#9197CC' : colors.ink500}
         selectionColor={colors.night700}
         cursorColor={colors.night700}
         multiline={multiline}
@@ -42,7 +44,8 @@ export function TextField({ label, hint, error, containerStyle, style, onFocus, 
           styles.input,
           { fontSize: fontSize.lg * scale },
           multiline && styles.multiline,
-          focused && styles.focused,
+          night && styles.inputNight,
+          focused && (night ? styles.focusedNight : styles.focused),
           !!error && styles.invalid,
           style,
         ]}
@@ -74,6 +77,8 @@ const styles = StyleSheet.create({
   },
   multiline: { minHeight: 120, textAlignVertical: 'top' },
   focused: { backgroundColor: colors.surface, borderColor: colors.night700 },
+  inputNight: { backgroundColor: NIGHT.fill, color: '#FFFFFF' },
+  focusedNight: { backgroundColor: NIGHT.raised, borderColor: '#B9C2FF' },
   invalid: { borderColor: colors.danger },
   below: { marginTop: 6 },
 });
