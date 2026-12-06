@@ -14,9 +14,11 @@ import { BarButton, Card, Day, Screen, Skyline, Text, useNight, useNightTheme } 
 import { useEvents, useMeta } from '@/features/citizen/api';
 import { NightTimeline } from '@/features/citizen/NightTimeline';
 import { Onboarding } from '@/features/citizen/Onboarding';
+import { SearchEntry } from '@/features/citizen/Search';
 import { TonightView } from '@/features/citizen/TonightView';
 import { DataStampLine, ErrorNote, Loading, useNow } from '@/features/citizen/ui';
 import { useLocale, useT } from '@/i18n';
+import { useArea } from '@/stores';
 import { colors, radius } from '@/theme';
 
 /** 낱말 단위로 나눈다(뒤 공백 포함). 공백이 없는 글(일본어)은 글자 단위로 나눠 줄이 자연스럽게 넘어가게 한다 */
@@ -74,8 +76,12 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
   // 밤 테마 시간(18시~다음 날 6시)에는 야경 카드도 밤하늘로 그린다. 화면 바탕과 글자색은 화면 틀(Screen)이 바꾼다
   const night = useNightTheme();
 
-  const events = data?.events ?? [];
-  const counts = data?.counts ?? { NOW: 0, SOON: 0, WEEK: 0 };
+  // 검색에서 고른 동네(자치구)의 콘텐츠만 보여 준다. 둘러보기(셀러·호스트)에서는 고를 곳이 없으므로 거르지 않는다
+  const { area: pickedArea, setArea } = useArea();
+  const area = browse ? null : pickedArea;
+  const allEvents = data?.events ?? [];
+  const events = area ? allEvents.filter((e) => e.place.district === area) : allEvents;
+  const counts = area || !data ? { NOW: events.filter((e) => e.bucket === 'NOW').length, SOON: events.filter((e) => e.bucket === 'SOON').length, WEEK: events.filter((e) => e.bucket === 'WEEK').length } : data.counts;
   const weather = data?.weather ? weatherText(data.weather, t) : '';
   const weatherStale = data?.weather ? data.weather.source === 'SAMPLE' || data.weather.stale : false;
   // 헤드라인: 묻는 말 대신 지금의 상태. 곧 시작이면 가장 이른 시작 시각을 적는다
@@ -87,6 +93,7 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
   return (
     <Screen
       backLabel={browse ? t('m.common.back') : undefined}
+      barLeft={browse ? undefined : <SearchEntry />}
       disclaimer
       barRight={
         browse ? null : (
@@ -130,7 +137,7 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
       {data ? <NightTimeline events={events} now={clock} compact /> : null}
 
       {data ? (
-        <TonightView events={events} now={clock} />
+        <TonightView events={events} now={clock} area={area} onClearArea={() => setArea(null)} />
       ) : isPending ? (
         <Loading />
       ) : (

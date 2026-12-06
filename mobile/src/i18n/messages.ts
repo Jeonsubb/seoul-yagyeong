@@ -218,6 +218,15 @@ export const mobileKo = {
   'm.course.start': '코스 시작',
   'm.week.count': '{n}곳',
   'm.week.none': '이날은 일정이 없어요',
+  'm.area.all': '서울 전체',
+  'm.search.placeholder': '동네, 콘텐츠 검색',
+  'm.search.areas': '동네',
+  'm.search.events': '콘텐츠',
+  'm.search.none': '찾는 결과가 없어요',
+  'm.search.clear': '지우기',
+  'm.search.clearArea': '{area} 선택 풀기',
+  'm.area.empty': '{area}에는 이번 주 자리가 없어요',
+  'm.area.showAll': '서울 전체 보기',
 
   // 서울의 다른 밤(서울시 공공데이터)
   'm.outside.title': '서울의 다른 밤',
@@ -454,6 +463,15 @@ export const mobileEn: MobileMessages = {
   'm.course.start': 'Start course',
   'm.week.count': '{n} {n:spot|spots}',
   'm.week.none': 'Nothing on this day',
+  'm.area.all': 'All of Seoul',
+  'm.search.placeholder': 'Search areas and events',
+  'm.search.areas': 'Areas',
+  'm.search.events': 'Events',
+  'm.search.none': 'No results',
+  'm.search.clear': 'Clear',
+  'm.search.clearArea': 'Clear {area}',
+  'm.area.empty': 'Nothing in {area} this week',
+  'm.area.showAll': 'All of Seoul',
 
   // More of Seoul at night (Seoul public data)
   'm.outside.title': 'More of Seoul at night',
@@ -687,6 +705,15 @@ export const mobileJa: MobileMessages = {
   'm.course.start': 'コースを始める',
   'm.week.count': '{n}か所',
   'm.week.none': 'この日は予定がありません',
+  'm.area.all': 'ソウル全体',
+  'm.search.placeholder': 'エリア・イベントを検索',
+  'm.search.areas': 'エリア',
+  'm.search.events': 'イベント',
+  'm.search.none': '見つかりませんでした',
+  'm.search.clear': '消去',
+  'm.search.clearArea': '{area}の選択を解除',
+  'm.area.empty': '{area}は今週の予定がありません',
+  'm.area.showAll': 'ソウル全体を見る',
 
   // ソウルのほかの夜（ソウル市の公共データ）
   'm.outside.title': 'ソウルのほかの夜',

@@ -16,6 +16,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Card, Divider, SampleBadge, Text, TypeIcon, YachiNote, type TypeIconKey, Day, NIGHT, useNight } from '@/components';
 import { useLocale, useT } from '@/i18n';
 import { usePrefs } from '@/stores';
+import { SmallPrimary } from '@/features/home/parts';
 import { colors, layout, tint } from '@/theme';
 import { useOutside, type EventItem, type OutsideItem } from './api';
 import { EventTile, SOON_NEAR_MS, whenLine } from './EventCard';
@@ -68,7 +69,7 @@ function Head({ title, count, action, onAction }: { title: string; count?: numbe
   );
 }
 
-export function TonightView({ events: allEvents, now }: { events: EventItem[]; now: Date }) {
+export function TonightView({ events: allEvents, now, area = null, onClearArea }: { events: EventItem[]; now: Date; /** 고른 동네. 서울의 다른 밤도 이 동네로 거른다 */ area?: string | null; /** 고른 동네에 자리가 없을 때 서울 전체로 돌아가는 버튼 */ onClearArea?: () => void }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -114,12 +115,14 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   });
   const picked = placeId ? byPlace.get(placeId) : undefined;
 
+  const night = useNight();
   // 서울의 다른 밤: 유형 칩을 고르면 그 유형으로 볼 수 있는 행사만 남기고 야경 명소는 숨긴다
   const outside = useOutside().data;
   const outsideDay = outside?.day ?? '';
-  const outEvents = (outside?.events ?? []).filter((o) => type === 'ALL' || outsideTypeOf(o.category) === type);
-  const outSpots = type === 'ALL' ? dailyShuffle(outside?.spots ?? [], outsideDay) : [];
-  const courses = type === 'ALL' ? buildCourses(tonight, outside?.events ?? []) : [];
+  const inArea = (o: OutsideItem) => !area || o.district === area;
+  const outEvents = (outside?.events ?? []).filter((o) => inArea(o) && (type === 'ALL' || outsideTypeOf(o.category) === type));
+  const outSpots = type === 'ALL' ? dailyShuffle((outside?.spots ?? []).filter(inArea), outsideDay) : [];
+  const courses = type === 'ALL' ? buildCourses(tonight, (outside?.events ?? []).filter(inArea)) : [];
   const outsidePins: MapPin[] = [...outEvents, ...outSpots].map((o: OutsideItem) => ({
     id: `o:${o.id}`,
     lat: o.lat,
@@ -156,12 +159,22 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
 
       {shown.length === 0 ? (
         <View style={styles.quiet}>
-          <YachiNote
-            expression="sleepy"
-            title={type !== 'ALL' && allEvents.some((e) => e.bucket) ? t('m.tonight.noneOfType') : age && ageOnly && allEvents.length ? t('age.noMatch') : t('tonight.quiet.title')}
-            body={t('tonight.quiet.body')}
-            label={t('pamini.sleepy')}
-          />
+          {area && onClearArea && !allEvents.some((e) => e.bucket) ? (
+            // 고른 동네에 자리가 없을 때: 위쪽 그림이 이미 조용한 밤을 알리므로 한 줄과 돌아가는 버튼만 둔다
+            <View style={[styles.areaEmpty, night && styles.areaEmptyNight]}>
+              <Text variant="body" weight="bold" style={styles.areaEmptyText}>
+                {t('m.area.empty', { area })}
+              </Text>
+              <SmallPrimary soft label={t('m.area.showAll')} onPress={onClearArea} />
+            </View>
+          ) : (
+            <YachiNote
+              expression="sleepy"
+              title={type !== 'ALL' && allEvents.some((e) => e.bucket) ? t('m.tonight.noneOfType') : age && ageOnly && allEvents.length ? t('age.noMatch') : t('tonight.quiet.title')}
+              body={t('tonight.quiet.body')}
+              label={t('pamini.sleepy')}
+            />
+          )}
           <OutsideSection events={outEvents} spots={outSpots} day={outsideDay} />
         </View>
       ) : (
@@ -327,6 +340,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 28, marginBottom: 12 },
   headTitle: { flexShrink: 1 },
   quiet: { marginTop: 20 },
+  areaEmpty: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: tint(0.05), paddingLeft: 16, paddingRight: 12, paddingVertical: 12 },
+  areaEmptyNight: { backgroundColor: NIGHT.fill },
+  areaEmptyText: { flex: 1 },
   map: { marginBottom: 14 },
   picked: { marginTop: 10 },
   pickedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },

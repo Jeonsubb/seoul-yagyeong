@@ -32,6 +32,8 @@ export interface ScreenProps {
   backLabel?: string;
   /** 상단 바 오른쪽에 놓을 요소. null을 주면 비운다 */
   barRight?: ReactNode;
+  /** 상단 바 왼쪽의 브랜드 글자 대신 놓을 요소 */
+  barLeft?: ReactNode;
   /**
    * 아래에서 올라오는 시트(Stack의 presentation: 'modal')로 띄우는 화면이면 true. bar는 'none'으로 둔다.
    * iOS의 시트는 화면 위쪽(노치)에서 떨어져 있어서 위 여백을 작게 잡는다. Android에서는 전체 화면이라 상태 표시줄만큼 띄운다.
@@ -83,6 +85,7 @@ export function Screen({
   bar,
   backLabel,
   barRight,
+  barLeft,
   sheet = false,
   footer,
   scroll = true,
@@ -155,7 +158,7 @@ export function Screen({
       {kind !== 'none' ? <View pointerEvents="none" style={[styles.fadeTop, { height: pad.top + 8, backgroundImage: `linear-gradient(to bottom, ${bg} 0%, ${bg} ${Math.round(((pad.top - 16) / (pad.top + 8)) * 100)}%, ${clear} 100%)` }]} /> : null}
       {pad.bottom > 40 || footer ? <View pointerEvents="none" style={[styles.fadeBottom, { height: bottomPad + 8 }, night && { backgroundImage: `linear-gradient(to top, ${bg} 0%, ${bg} 30%, ${clear} 100%)` }]} /> : null}
 
-      {kind !== 'none' ? <TopBar backLabel={kind === 'back' ? (backLabel ?? '') : undefined} right={barRight} /> : null}
+      {kind !== 'none' ? <TopBar backLabel={kind === 'back' ? (backLabel ?? '') : undefined} right={barRight} left={barLeft} /> : null}
       {overlay}
       {footer ? (
         <View style={[styles.footer, { bottom: footerBottom }]}>

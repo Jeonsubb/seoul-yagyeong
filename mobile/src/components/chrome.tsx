@@ -13,8 +13,9 @@ import { useT } from '@/i18n';
 import { colors, layout, radius } from '@/theme';
 import { GlassBar } from './GlassBar';
 import { Icon, type IconName } from './Icon';
-import { Day, NightContext, useNightTheme } from './Night';
+import { Day, NightContext, useNight, useNightTheme } from './Night';
 import { Text } from './Text';
+import { Yachi } from './Yachi';
 
 /**
  * 탭 바가 차지하는 높이(탭 화면 안에서만 0보다 크다). Screen이 이 값만큼 아래 여백을 둔다.
@@ -45,9 +46,11 @@ export interface TopBarProps {
   backLabel?: string;
   /** 오른쪽에 놓을 요소. 비우면 탭 화면에서는 맞춤 설정 버튼이 놓인다 */
   right?: ReactNode;
+  /** 왼쪽의 브랜드 글자 대신 놓을 요소(시민 첫 화면의 동네 고르기) */
+  left?: ReactNode;
 }
 
-export function TopBar({ backLabel, right }: TopBarProps) {
+export function TopBar({ backLabel, right, left }: TopBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const t = useT();
@@ -55,6 +58,7 @@ export function TopBar({ backLabel, right }: TopBarProps) {
   const home = useRoleHome();
   const goHome = useGoHome();
   const isBack = backLabel !== undefined;
+  const night = useNight();
 
   return (
     <View pointerEvents="box-none" style={[styles.topWrap, { top: topBarTop(insets.top) }]}>
@@ -72,6 +76,8 @@ export function TopBar({ backLabel, right }: TopBarProps) {
               {backLabel || t('m.common.back')}
             </Text>
           </Pressable>
+        ) : left ? (
+          left
         ) : (
           <Pressable
             accessibilityRole="link"
@@ -79,9 +85,8 @@ export function TopBar({ backLabel, right }: TopBarProps) {
             onPress={() => router.navigate(home)}
             style={({ pressed }) => [styles.brand, pressed && styles.pressed]}
           >
-            <Text fixed weight="heavy" style={styles.brandText} numberOfLines={1}>
-              {t('brand')}
-            </Text>
+            {/* 브랜드 글자 대신 야치. 밤에는 초롱을 더 밝게 켠다 */}
+            <Yachi size={50} glow={night ? 3 : 1} />
           </Pressable>
         )}
         <View style={styles.topRight}>
@@ -183,8 +188,7 @@ const styles = StyleSheet.create({
   // 본문 최대 폭(태블릿)에 맞춰 가운데에 두고, 글자는 본문 좌우 여백(20)에 맞춘다. 오른쪽 아이콘 버튼은 터치 영역(44)의 여백만큼 바깥으로 낸다
   topWrap: { position: 'absolute', left: 0, right: 0, zIndex: 20, alignItems: 'center' },
   topBar: { width: '100%', maxWidth: layout.maxWidth, height: layout.topBarHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: layout.gutter, paddingRight: layout.gutter - 11 },
-  brand: { minHeight: 44, flexDirection: 'row', alignItems: 'center' },
-  brandText: { fontSize: 22, lineHeight: 28, letterSpacing: -0.6 },
+  brand: { height: 52, flexDirection: 'row', alignItems: 'center' },
   back: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 12, marginLeft: -6 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   barButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },

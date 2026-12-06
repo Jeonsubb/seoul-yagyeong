@@ -5,3 +5,4 @@ export { prefsStore, usePrefs, type Prefs } from './prefs';
 export { favoritesStore, useFavorites } from './favorites';
 export { stampsStore, useStamps, recordStamp } from './stamps';
 export { checkinStore, checkinTokenFor, markCheckinDone, useCheckin, type CheckinRecord } from './checkin';
+export { areaStore, useArea } from './area';
