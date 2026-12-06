@@ -24,10 +24,17 @@ async function expectNoKorean(page: Page, headings: ReturnType<Page['getByRole']
   for (const text of titles) expect(text, `제목: ${text}`).not.toMatch(HANGUL);
 }
 
+// 첫 화면 제목은 지금의 상태에 따라 세 문장 중 하나다(진행 중 / 곧 시작 / 조용함)
+const HEAD = {
+  ko: /불이 켜졌어요|부터 열려요|아직 조용해요/,
+  en: /lit up right now|tonight$|still quiet tonight/,
+  ja: /明かりがついています|から開きます|まだ静かです/,
+};
+
 test('쿠키가 없으면 한국어이고, 하단 고지에서 언어를 바꾸면 새로 고쳐도 유지된다', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
-  await expect(page.getByRole('heading', { level: 1, name: '오늘 밤, 어디 갈까?' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEAD.ko })).toBeVisible();
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('button', { name: '한국어', exact: true })).toHaveAttribute('aria-current', 'true');
   await expect(footer.getByRole('button', { name: 'English', exact: true })).not.toHaveAttribute('aria-current');
@@ -35,7 +42,7 @@ test('쿠키가 없으면 한국어이고, 하단 고지에서 언어를 바꾸�
   // 영어
   await switchTo(page, 'English', 'en');
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Tonight, where to?' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEAD.en })).toBeVisible();
   const tabsEn = page.getByRole('navigation', { name: 'Main menu' });
   for (const label of ['Tonight', 'Find spots', 'Scores', 'Saved', 'My activity']) {
     await expect(tabsEn.getByRole('link', { name: label, exact: true })).toBeVisible();
@@ -46,7 +53,7 @@ test('쿠키가 없으면 한국어이고, 하단 고지에서 언어를 바꾸�
 
   // 일본어
   await switchTo(page, '日本語', 'ja');
-  await expect(page.getByRole('heading', { level: 1, name: '今夜はどこへ？' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEAD.ja })).toBeVisible();
   const tabsJa = page.getByRole('navigation', { name: 'メインメニュー' });
   for (const label of ['今夜', '場所探し', '立地スコア', 'お気に入り', 'マイページ']) {
     await expect(tabsJa.getByRole('link', { name: label, exact: true })).toBeVisible();
@@ -56,7 +63,7 @@ test('쿠키가 없으면 한국어이고, 하단 고지에서 언어를 바꾸�
   // 새로 고쳐도 유지된다(쿠키: 1년, 경로 /, SameSite=Lax)
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-  await expect(page.getByRole('heading', { level: 1, name: '今夜はどこへ？' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEAD.ja })).toBeVisible();
   await expect(page.getByRole('contentinfo').getByRole('button', { name: '日本語', exact: true })).toHaveAttribute('aria-current', 'true');
   const saved = (await context.cookies()).find((c) => c.name === 'bamjari_lang');
   expect(saved).toMatchObject({ value: 'ja', path: '/', sameSite: 'Lax' });
@@ -64,7 +71,7 @@ test('쿠키가 없으면 한국어이고, 하단 고지에서 언어를 바꾸�
 
   // 다시 한국어로: 글자가 예전 그대로다.
   await switchTo(page, '한국어', 'ko');
-  await expect(page.getByRole('heading', { level: 1, name: '오늘 밤, 어디 갈까?' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEAD.ko })).toBeVisible();
   await expect(page.getByText('서울시 공식 서비스가 아니며')).toBeVisible();
   for (const label of ['오늘 밤', '자리 찾기', '입지 점수', '찜', '내 활동']) {
     await expect(page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('link', { name: label, exact: true })).toBeVisible();
@@ -108,6 +115,6 @@ test('모르는 쿠키 값이면 한국어로 보여 준다', async ({ page, con
   await context.addCookies([{ name: 'bamjari_lang', value: 'fr', url: baseURL! }]);
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
-  await expect(page.getByRole('heading', { level: 1, name: '오늘 밤, 어디 갈까?' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEAD.ko })).toBeVisible();
   await expect(page.getByText('서울시 공식 서비스가 아니며')).toBeVisible();
 });
