@@ -22,6 +22,7 @@ export interface PlaceFormValues {
   ruleClosing: string;
   ruleCleanliness: string;
   ruleEtc: string;
+  emergencyContact: string;
   kitchenReady: boolean;
   kitchenNote: string;
 }
@@ -39,6 +40,7 @@ export const EMPTY_PLACE: PlaceFormValues = {
   ruleClosing: '',
   ruleCleanliness: '',
   ruleEtc: '',
+  emergencyContact: '',
   kitchenReady: false,
   kitchenNote: '',
 };
@@ -57,6 +59,7 @@ export function placeValuesOf(p: ManagedPlace): PlaceFormValues {
     ruleClosing: p.rules.closing,
     ruleCleanliness: p.rules.cleanliness,
     ruleEtc: p.rules.etc ?? '',
+    emergencyContact: p.emergencyContact ?? '',
     kitchenReady: p.kitchenReady,
     kitchenNote: p.kitchenNote ?? '',
   };
@@ -77,6 +80,7 @@ export function toPlaceInput(v: PlaceFormValues): PlaceInput {
     ruleClosing: v.ruleClosing.trim(),
     ruleCleanliness: v.ruleCleanliness.trim(),
     ruleEtc: v.ruleEtc.trim() || null,
+    emergencyContact: v.emergencyContact.trim() || null,
     kitchenReady: v.kitchenReady,
     kitchenNote: v.kitchenNote.trim() || null,
   };
@@ -146,6 +150,15 @@ export function PlaceFormFields({ values: v, onChange, errors, kind = 'HUB' }: P
         style={styles.short}
       />
       <TextField label="기타 (선택)" value={v.ruleEtc} onChangeText={(ruleEtc) => onChange({ ruleEtc })} multiline maxLength={500} error={errors.ruleEtc} style={styles.short} />
+      <TextField
+        label="현장 비상 연락처 (선택)"
+        value={v.emergencyContact}
+        onChangeText={(emergencyContact) => onChange({ emergencyContact })}
+        maxLength={80}
+        placeholder="예: 상인회 사무실 02-123-4567"
+        hint="확정된 셀러에게만 보여요"
+        error={errors.emergencyContact}
+      />
 
       <SectionTitle inForm title="음식 판매 (선택)" />
       <Check label="공유주방으로 등록됐거나, 영업신고한 푸드트럭이 들어올 수 있는 구역이에요" checked={v.kitchenReady} onChange={(kitchenReady) => onChange({ kitchenReady })} />

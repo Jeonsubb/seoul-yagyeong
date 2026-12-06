@@ -7,13 +7,16 @@ import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { CONTENT_TYPE_LABEL } from '@shared/domain/content-types';
 import { feeLabel, shareDetail } from '@shared/domain/fees';
+import { RAIN_PLAN_LABEL } from '@shared/domain/run-safety';
 import { formatKstDateTime, formatKstRange } from '@shared/time';
 import { Button, Card, Chip, Divider, Notice, SampleBadge, Screen, Text } from '@/components';
 import { slotQuery, type Candidate, type ManageSlotData, type ReviewRecord } from '@/features/manage/api';
 import { RunSummaryView } from '@/features/manage/OutcomeViews';
 import { QrCard } from '@/features/manage/QrCard';
-import { CancelSlot, CandidateCard, OutcomeForm, ReviewForm, RevenueSplitView, SettleForm, SlotEventButton, type OpenForm } from '@/features/manage/SlotParts';
+import { CancelSlot, CandidateCard, NoShowControl, OutcomeForm, ReviewForm, RevenueSplitView, SettleForm, SlotEventButton, type OpenForm } from '@/features/manage/SlotParts';
 import { Disclosure, ErrorBlock, LoadingBlock, ManageGate, SectionTitle, Stars, StatusBadge, StatusStepper, Well } from '@/features/manage/ui';
+import { ATTENDANCE_TEXT } from '@/features/safety/Attendance';
+import { WeatherAlertBanner } from '@/features/safety/WeatherAlert';
 import { colors } from '@/theme';
 
 const APP_LABEL: Record<Candidate['status'], string> = { SUBMITTED: '접수', ACCEPTED: '수락', REJECTED: '거절', WITHDRAWN: '지원 취소' };
@@ -87,11 +90,14 @@ function SlotReview({ data, refreshing, onRefresh }: { data: ManageSlotData; ref
         </Notice>
       ) : null}
 
+      {data.weatherAlert ? <WeatherAlertBanner alert={data.weatherAlert} rainPlan={slot.rainPlan} style={styles.block} /> : null}
+
       <Card style={styles.block}>
         <View style={styles.conditions}>
           <Condition label="면적·설비" value={`${slot.areaSqm}m² · 전기 ${slot.hasPower ? '가능' : '없음'} · 수도 ${slot.hasWater ? '가능' : '없음'}`} />
           <Condition label="모집 마감" value={formatKstDateTime(new Date(slot.applyDeadline))} />
           <Condition label="허용 콘텐츠" value={slot.allowedTypes.map((t) => CONTENT_TYPE_LABEL[t] ?? t).join(' · ')} />
+          {slot.rainPlan ? <Condition label="비·눈이 올 때" value={RAIN_PLAN_LABEL[slot.rainPlan]} /> : null}
         </View>
         {slot.note ? (
           <>
@@ -134,6 +140,24 @@ function SlotReview({ data, refreshing, onRefresh }: { data: ManageSlotData; ref
             <Text variant="body" color="ink800" style={styles.plan}>
               {accepted.plan}
             </Text>
+            {/* 출석: 참석 확인, 도착 확인(안전 점검), 노쇼 기록 */}
+            {data.attendance && ATTENDANCE_TEXT[data.attendance.state] ? (
+              <>
+                <View style={styles.divider}>
+                  <Divider />
+                </View>
+                <Text variant="body" weight="semibold">
+                  출석
+                </Text>
+                <Text variant="label" weight="semibold" color={data.attendance.state === 'NO_SHOW' || data.attendance.state === 'MISSED' ? 'danger' : data.attendance.state === 'ARRIVED' || data.attendance.state === 'RECONFIRMED' ? 'mint600' : 'ink700'} tabular style={styles.sub}>
+                  {ATTENDANCE_TEXT[data.attendance.state]}
+                  {attendanceDetail(data.attendance.state, accepted)}
+                </Text>
+                <View style={styles.noShow}>
+                  <NoShowControl slotId={slot.id} marked={!!accepted.noShowAt} canMark={data.attendance.canMarkNoShow} />
+                </View>
+              </>
+            ) : null}
             {data.agreements.length ? (
               <>
                 <View style={styles.divider}>
@@ -298,6 +322,16 @@ function SlotReview({ data, refreshing, onRefresh }: { data: ManageSlotData; ref
   );
 }
 
+/** 출석 상태 옆에 적는 시각: 노쇼는 기록한 시각, 도착은 도착한 시각(안전 점검 포함), 그 밖에는 참석 확인 여부 */
+function attendanceDetail(state: NonNullable<ManageSlotData['attendance']>['state'], a: Candidate): string {
+  const at = (iso: string) => formatKstDateTime(new Date(iso));
+  if (state === 'NO_SHOW') return a.noShowAt ? ` · ${at(a.noShowAt)}` : '';
+  if (state === 'ARRIVED') return a.arrivedAt ? ` · ${at(a.arrivedAt)} · 안전 점검 완료` : '';
+  if (state === 'RECONFIRMED') return a.reconfirmedAt ? ` · ${at(a.reconfirmedAt)}` : '';
+  if (state === 'ARRIVE_DUE' || state === 'MISSED') return a.reconfirmedAt ? ' · 참석 확인함' : ' · 참석 확인 없음';
+  return '';
+}
+
 function Condition({ label, value }: { label: string; value: string }) {
   return (
     <View accessible accessibilityLabel={`${label} ${value}`}>
@@ -337,6 +371,7 @@ const styles = StyleSheet.create({
   cardLead: { marginBottom: 14 },
   cardTitle: { marginBottom: 14 },
   sub: { marginTop: 4 },
+  noShow: { marginTop: 10 },
   plan: { marginTop: 10 },
   linkButton: { marginTop: 4 },
   list: { gap: 12 },

@@ -85,7 +85,7 @@ export async function loadOperatorHome(user: { id: string; isSample: boolean }) 
     prisma.operatorProfile.findUnique({ where: { userId: user.id } }),
     prisma.application.findMany({
       where: { operatorId: user.id },
-      include: { slot: { include: { place: { select: { id: true, name: true, district: true, isSample: true } }, reviews: { where: { direction: 'OPERATOR_TO_PLACE' } }, settlement: true } } },
+      include: { slot: { include: { place: { select: { id: true, name: true, district: true, isSample: true, hotspotCd: true, emergencyContact: true } }, reviews: { where: { direction: 'OPERATOR_TO_PLACE' } }, settlement: true } } },
       orderBy: { createdAt: 'desc' },
       take: 60,
     }),

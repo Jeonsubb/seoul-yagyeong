@@ -8,7 +8,7 @@ try {
 
 async function main() {
   const { prisma } = await import('../src/lib/db');
-  const { DEMO_ACCOUNTS, DEMO_PASSWORD, ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSchedule, seedAbuseReport, seedBase, seedDemoTimeseries, seedReviewingSlots } = await import(
+  const { DEMO_ACCOUNTS, DEMO_PASSWORD, ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSafety, ensureDemoSchedule, seedAbuseReport, seedBase, seedDemoTimeseries, seedReviewingSlots } = await import(
     '../src/lib/seed/demo'
   );
   const log = (m: string) => console.log(`[seed] ${m}`);
@@ -27,6 +27,7 @@ async function main() {
   await seedDemoTimeseries(now, log);
   // 지원서와 슬롯이 다 만들어진 뒤에 수익 배분·추천 연령대·조리 설비 예시를 채운다
   await ensureDemoBusiness(log);
+  await ensureDemoSafety(log);
   log('역할별 데모 계정 (비밀번호는 모두 같음):');
   for (const a of DEMO_ACCOUNTS.filter((x) => !/operator[3-6]/.test(x.email))) log(`  ${a.role.padEnd(14)} ${a.email}`);
   log(`  비밀번호: ${DEMO_PASSWORD}`);

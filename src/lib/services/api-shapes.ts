@@ -43,7 +43,7 @@ export function liveShape(s: LiveStatus | undefined): LiveShape | null {
 
 type SlotRow = Pick<
   Slot,
-  'id' | 'placeId' | 'title' | 'status' | 'startAt' | 'endAt' | 'applyDeadline' | 'allowedTypes' | 'areaSqm' | 'hasPower' | 'hasWater' | 'feeType' | 'amount' | 'sharePct' | 'note' | 'cancelReason' | 'depositAmount' | 'isSample'
+  'id' | 'placeId' | 'title' | 'status' | 'startAt' | 'endAt' | 'applyDeadline' | 'allowedTypes' | 'areaSqm' | 'hasPower' | 'hasWater' | 'feeType' | 'amount' | 'sharePct' | 'note' | 'cancelReason' | 'depositAmount' | 'isSample' | 'rainPlan'
 >;
 
 /** 슬롯의 조건. 수익 배분이면 sharePct가 거점 몫(%)이고 플랫폼 수수료 platformFeePct가 따로 붙는다. */
@@ -65,6 +65,8 @@ export function slotShape(slot: SlotRow, place: { isSample: boolean }) {
     sharePct: slot.sharePct,
     platformFeePct: slot.feeType === 'REVENUE_SHARE' ? PLATFORM_FEE_PCT : null,
     note: slot.note,
+    /** 비·눈이 올 때의 계획: PROCEED 그대로 연다, POSTPONE 미룬다, CANCEL 취소한다. 정하지 않은 옛 슬롯은 null */
+    rainPlan: slot.rainPlan,
     cancelReason: slot.cancelReason,
     depositAmount: slot.depositAmount,
     isSample: slot.isSample,

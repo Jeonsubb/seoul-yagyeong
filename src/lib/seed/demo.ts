@@ -133,11 +133,22 @@ const PLACES: PlaceSeed[] = [
   },
 ];
 
+/** 예시 거점의 비상 연락처. 실제 번호가 아니다 */
+const SAMPLE_EMERGENCY_CONTACT = '(예시) 상인회 사무실 02-000-0000';
+
+/** 예시 슬롯의 우천 계획: 예시 키에서 고르게 정한다 */
+function sampleRainPlan(key: string): 'PROCEED' | 'POSTPONE' | 'CANCEL' {
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (['PROCEED', 'POSTPONE', 'CANCEL'] as const)[h % 3];
+}
+
 const RULES = {
   ruleNoise: '앰프는 소형 1대까지, 21시 이후에는 음량을 낮춰 주세요. 주거지 방향으로 스피커를 두지 않아요.',
   ruleClosing: '22시 30분까지 운영을 마치고 23시까지 철수를 끝내 주세요.',
   ruleCleanliness: '쓰레기는 모두 되가져가고, 바닥 테이프와 설치물은 흔적 없이 치워 주세요.',
   ruleEtc: '통행로 폭 2m를 항상 비워 두고, 화기 사용은 금지예요.',
+  emergencyContact: SAMPLE_EMERGENCY_CONTACT,
 };
 
 const TIME_BANDS: [string, string][] = [
@@ -286,6 +297,7 @@ async function createSampleSlot(opts: {
         applyDeadline: opts.applyDeadline,
         status: opts.status,
         note: opts.note ?? null,
+        rainPlan: sampleRainPlan(opts.sampleKey),
         isSample: true,
         sampleKey: opts.sampleKey,
       },
@@ -442,7 +454,7 @@ export async function ensureDemoSchedule(now = new Date(), log: (m: string) => v
         amount: (n + index) % 3 === 0 ? 70000 : (n + index) % 3 === 1 ? 0 : 15000,
         applyDeadline: deadline,
         status: 'RECRUITING',
-        note: '우천 시 일정이 바뀔 수 있어요. 설치는 시작 30분 전부터 가능해요.',
+        note: '설치는 시작 30분 전부터 가능해요.',
         applications: applicants.map((content, i) => ({ content, status: 'SUBMITTED' as const, appliedAt: new Date(now.getTime() - (i + 1) * 3600000) })),
         ids,
       });
@@ -636,6 +648,28 @@ const SAMPLE_AGES: Record<string, ('A10' | 'A20' | 'A30' | 'A40' | 'A50')[]> = {
  *  - 예시 거점 한 곳(건대 맛의거리)을 "조리 설비 있음"으로 표시한다.
  * 모두 예시 슬롯·예시 거점에만 적용되고 화면에 "예시 데이터"로 표시된다.
  */
+/**
+ * 예시 데이터에 운영 안전장치 값을 채운다(이 기능이 생기기 전에 만든 예시에도):
+ * 예시 거점의 비상 연락처, 예시 슬롯의 우천 계획, 끝난 예시 운영의 출석 기록(참석 확인과 도착 확인).
+ */
+export async function ensureDemoSafety(log: (m: string) => void = () => {}): Promise<void> {
+  const places = await prisma.place.updateMany({ where: { isSample: true, emergencyContact: null }, data: { emergencyContact: SAMPLE_EMERGENCY_CONTACT } });
+  const slots = await prisma.slot.findMany({ where: { isSample: true, rainPlan: null }, select: { id: true, sampleKey: true } });
+  for (const plan of ['PROCEED', 'POSTPONE', 'CANCEL'] as const) {
+    const ids = slots.filter((x) => sampleRainPlan(x.sampleKey ?? x.id) === plan).map((x) => x.id);
+    if (ids.length) await prisma.slot.updateMany({ where: { id: { in: ids } }, data: { rainPlan: plan } });
+  }
+  // 끝난 예시 운영: 시작 20시간 전에 참석을 확인하고 40분 전에 도착한 것으로 둔다
+  const ran = await prisma.application.findMany({
+    where: { isSample: true, status: 'ACCEPTED', arrivedAt: null, noShowAt: null, slot: { status: { in: ['COMPLETED', 'SETTLED'] } } },
+    select: { id: true, slot: { select: { startAt: true } } },
+  });
+  for (const a of ran) {
+    await prisma.application.update({ where: { id: a.id }, data: { reconfirmedAt: new Date(a.slot.startAt.getTime() - 20 * 3_600_000), arrivedAt: new Date(a.slot.startAt.getTime() - 40 * 60_000) } });
+  }
+  if (places.count || slots.length || ran.length) log(`예시 안전장치 보충: 비상 연락처 ${places.count}곳, 우천 계획 ${slots.length}건, 출석 기록 ${ran.length}건`);
+}
+
 export async function ensureDemoBusiness(log: (m: string) => void = () => {}): Promise<void> {
   const { PLATFORM_FEE_PCT, DEFAULT_PLACE_SHARE_PCT, splitRevenue } = await import('../domain/fees');
 

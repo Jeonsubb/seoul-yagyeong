@@ -2,6 +2,7 @@
 import type { ContentTypeKey } from '@shared/domain/content-types';
 import type { AgeBandKey } from '@shared/domain/fees';
 import type { NextActionKey, VisitReasonKey } from '@shared/domain/outcome';
+import type { RainPlanKey, WeatherAlert } from '@shared/domain/run-safety';
 import type { ScoreBand, ScoreCategory } from '@shared/domain/score';
 import type { TonightBucket } from '@shared/domain/tonight';
 import { useQuery } from '@tanstack/react-query';
@@ -96,6 +97,10 @@ export interface EventDetail {
   operatorRating: { avg: number | null; count: number };
   place: EventPlace & { rules: PlaceRules };
   live: Live | null;
+  /** 비·눈이 올 때의 계획. 정하지 않았으면 null */
+  rainPlan: RainPlanKey | null;
+  /** 운영 시간에 걸친 비·눈·한파 예보(실제 수집 예보가 있을 때만) */
+  weatherAlert: WeatherAlert | null;
 }
 
 export interface PlaceDetail {

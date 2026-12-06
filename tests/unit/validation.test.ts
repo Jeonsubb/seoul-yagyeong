@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abuseSchema, applicationSchema, checkinSchema, formToObject, outcomeSchema, parseForm, placeSchema, profileSchema, reviewSchema, signupSchema, slotSchema } from '@/lib/validation';
+import { abuseSchema, applicationSchema, attendanceSchema, checkinSchema, formToObject, noShowSchema, outcomeSchema, parseForm, parseJson, placeSchema, profileSchema, reviewSchema, signupSchema, slotSchema } from '@/lib/validation';
 
 function form(entries: [string, string][]): FormData {
   const fd = new FormData();
@@ -21,6 +21,7 @@ const slotBase: [string, string][] = [
   ['amount', '60000'],
   ['deadlineDate', '2026-12-05'],
   ['deadlineTime', '23:59'],
+  ['rainPlan', 'POSTPONE'],
 ];
 
 describe('폼 → 객체', () => {
@@ -43,6 +44,13 @@ describe('슬롯 입력 검증', () => {
     const r = parseForm(slotSchema, form(slotBase.filter(([k]) => k !== 'allowedTypes')));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.state.fieldErrors?.allowedTypes).toContain('하나 이상');
+  });
+  it('우천 계획을 고르지 않으면 거부한다', () => {
+    const r = parseForm(slotSchema, form(slotBase.filter(([k]) => k !== 'rainPlan')));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.state.fieldErrors?.rainPlan).toBeTruthy();
+    const ok = parseForm(slotSchema, form(slotBase));
+    if (ok.ok) expect(ok.data.rainPlan).toBe('POSTPONE');
   });
   it('유료·지원금 슬롯은 금액이 있어야 한다', () => {
     const r = parseForm(slotSchema, form(slotBase.map(([k, v]) => (k === 'amount' ? [k, '0'] : [k, v]) as [string, string])));
@@ -146,5 +154,22 @@ describe('방문 확인과 현장 기록 입력 검증', () => {
     expect(parseForm(outcomeSchema, form([['headcount', '-3']])).ok).toBe(false);
     expect(parseForm(outcomeSchema, form([['headcount', '1.5']])).ok).toBe(false);
     expect(parseForm(outcomeSchema, form([['complaintCount', '1000']])).ok).toBe(false);
+  });
+});
+
+describe('출석 입력 검증(JSON)', () => {
+  it('도착 확인은 안전 점검 표시를 불리언으로 받는다', () => {
+    const r = parseJson(attendanceSchema, { action: 'ARRIVE', safetyChecked: true });
+    expect(r.ok && r.data).toEqual({ action: 'ARRIVE', safetyChecked: true });
+    const none = parseJson(attendanceSchema, { action: 'ARRIVE' });
+    expect(none.ok && none.data.safetyChecked).toBe(false);
+    expect(parseJson(attendanceSchema, { action: 'NOPE' }).ok).toBe(false);
+  });
+  it('노쇼 여부는 빠뜨릴 수 없다', () => {
+    const yes = parseJson(noShowSchema, { noShow: true });
+    expect(yes.ok && yes.data.noShow).toBe(true);
+    const no = parseJson(noShowSchema, { noShow: false });
+    expect(no.ok && no.data.noShow).toBe(false);
+    expect(parseJson(noShowSchema, {}).ok).toBe(false);
   });
 });

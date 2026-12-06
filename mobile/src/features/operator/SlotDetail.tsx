@@ -3,6 +3,7 @@
 import { CONTENT_TYPE_LABEL, type ContentTypeKey } from '@shared/domain/content-types';
 import { AGE_BANDS, type AgeBandKey } from '@shared/domain/fees';
 import { PLACE_CATEGORY_LABEL } from '@shared/domain/place-categories';
+import { RAIN_PLAN_LABEL } from '@shared/domain/run-safety';
 import { formatKstDateTime } from '@shared/time';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
@@ -11,6 +12,8 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { useGoHome } from '@/auth/roles';
 import { Button, Card, Chip, Divider, Icon, Notice, SampleBadge, Screen, Text, TextField, TypeIcon, YachiSays } from '@/components';
+import { ATTENDANCE_TEXT, AttendanceAction, EmergencyContact } from '@/features/safety/Attendance';
+import { WeatherAlertBanner } from '@/features/safety/WeatherAlert';
 import { colors, radius, tint } from '@/theme';
 import { applyToSlot, operatorHomeKey, type ApplicationStatus, type ApplyInput, type SlotDetail } from './api';
 import { Celebration } from './Celebration';
@@ -49,11 +52,15 @@ const APPLIED_TEXT: Record<ApplicationStatus, { title: string; body: string }> =
 };
 
 export function SlotDetailView({ data, slotId }: { data: SlotDetail; slotId: string }) {
-  const { slot, place, terms, viewer, myApplication } = data;
+  const { slot, place, terms, viewer, myApplication, attendance } = data;
   const router = useRouter();
   const goHome = useGoHome();
   const qc = useQueryClient();
   const { user } = useAuth();
+  /** 출석을 남긴 뒤 이 화면과 홈을 다시 받는다 */
+  const refreshSlot = async () => {
+    await Promise.all([qc.invalidateQueries({ queryKey: ['slot', slotId] }), qc.invalidateQueries({ queryKey: operatorHomeKey })]);
+  };
 
   const types = slot.allowedTypesEnabled;
   const [form, setForm] = useState<ApplyInput>(() => ({
@@ -231,6 +238,11 @@ export function SlotDetailView({ data, slotId }: { data: SlotDetail; slotId: str
             {formatKstDateTime(new Date(slot.applyDeadline))} · 지금까지 {slot.applicantCount}건 지원
           </Text>
         </Row>
+        {slot.rainPlan ? (
+          <Row label="비·눈이 올 때">
+            <Text weight="semibold">{RAIN_PLAN_LABEL[slot.rainPlan]}</Text>
+          </Row>
+        ) : null}
         {slot.note ? (
           <>
             <View style={styles.dividerGap}>
@@ -240,6 +252,19 @@ export function SlotDetailView({ data, slotId }: { data: SlotDetail; slotId: str
           </>
         ) : null}
       </Card>
+
+      {/* 확정된 내 일정: 날씨 경고, 출석(참석 확인·도착 확인), 현장 비상 연락처 */}
+      {data.weatherAlert ? <WeatherAlertBanner alert={data.weatherAlert} rainPlan={slot.rainPlan} style={styles.safety} /> : null}
+      {attendance ? (
+        <>
+          <SectionTitle title="출석" style={styles.section} />
+          <Card>
+            {ATTENDANCE_TEXT[attendance.state] ? <Text weight="semibold">{ATTENDANCE_TEXT[attendance.state]}</Text> : <Text color="ink700">시작 24시간 전부터 참석 확인을 받아요.</Text>}
+            <AttendanceAction slotId={slotId} attendance={attendance} onDone={refreshSlot} style={styles.attend} />
+            {attendance.emergencyContact ? <EmergencyContact contact={attendance.emergencyContact} style={styles.attend} /> : null}
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle title="운영 규칙" style={styles.section} />
       <Card>
@@ -454,6 +479,8 @@ const styles = StyleSheet.create({
   permitText: { flexShrink: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   section: { marginTop: 28 },
+  safety: { marginTop: 12 },
+  attend: { marginTop: 12 },
   rules: { gap: 12 },
   extraTitle: { marginTop: 16, marginBottom: 4 },
   appliedSub: { marginTop: 2 },

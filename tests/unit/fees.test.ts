@@ -49,6 +49,7 @@ describe('수익 배분 입력 검증', () => {
     ['deadlineDate', '2026-12-07'],
     ['deadlineTime', '23:59'],
     ['amount', '0'],
+    ['rainPlan', 'PROCEED'],
   ];
 
   it('수익 배분 슬롯은 금액 없이 비율만으로 통과한다', () => {

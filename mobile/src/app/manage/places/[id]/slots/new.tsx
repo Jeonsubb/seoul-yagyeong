@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CONTENT_TYPES, type ContentTypeKey } from '@shared/domain/content-types';
 import { DEFAULT_PLACE_SHARE_PCT, MAX_PLACE_SHARE_PCT, PLATFORM_FEE_PCT, splitRevenue, type FeeTypeKey } from '@shared/domain/fees';
+import { RAIN_PLAN_LABEL, RAIN_PLANS, type RainPlanKey } from '@shared/domain/run-safety';
 import { isApproved } from '@shared/domain/verification';
 import { addDaysKst, kstDateStr } from '@shared/time';
 import { Notice, Screen, Text, TextField } from '@/components';
@@ -76,6 +77,8 @@ function NewSlot({ data, foodFlag }: { data: PlaceDetailData; foodFlag: boolean 
   const [deadlineDate, setDeadlineDate] = useState(() => addDaysKst(today, 4));
   const [deadlineTime, setDeadlineTime] = useState('23:59');
   const [note, setNote] = useState('');
+  // 비·눈이 올 때의 계획. 미리 골라 두지 않는다(호스트가 직접 정해야 한다)
+  const [rainPlan, setRainPlan] = useState<RainPlanKey | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -96,6 +99,12 @@ function NewSlot({ data, foodFlag }: { data: PlaceDetailData; foodFlag: boolean 
   };
 
   const submit = async () => {
+    if (!rainPlan) {
+      setErrors((prev) => ({ ...prev, rainPlan: '비가 올 때의 계획을 골라 주세요.' }));
+      setFormError('비가 올 때의 계획을 골라 주세요.');
+      announce('비가 올 때의 계획을 골라 주세요.');
+      return;
+    }
     const input: SlotInput = {
       title: title.trim(),
       date,
@@ -111,6 +120,7 @@ function NewSlot({ data, foodFlag }: { data: PlaceDetailData; foodFlag: boolean 
       deadlineDate,
       deadlineTime,
       note: note.trim() || null,
+      rainPlan,
     };
     setBusy(true);
     setFormError(null);
@@ -293,7 +303,26 @@ function NewSlot({ data, foodFlag }: { data: PlaceDetailData; foodFlag: boolean 
           />
         </View>
 
-        <TextField label="안내 사항 (선택)" value={note} onChangeText={setNote} multiline maxLength={500} hint="설치 시간, 우천 시 계획 등" error={errors.note} style={styles.note} />
+        <FieldGroup label="비·눈이 올 때" error={errors.rainPlan}>
+          <View accessibilityRole="radiogroup">
+            <ChoiceGrid>
+              {RAIN_PLANS.map((k) => (
+                <ChoiceTile
+                  key={k}
+                  role="radio"
+                  label={RAIN_PLAN_LABEL[k]}
+                  selected={rainPlan === k}
+                  onPress={() => {
+                    setRainPlan(k);
+                    clear('rainPlan');
+                  }}
+                />
+              ))}
+            </ChoiceGrid>
+          </View>
+        </FieldGroup>
+
+        <TextField label="안내 사항 (선택)" value={note} onChangeText={setNote} multiline maxLength={500} hint="설치 시간 등" error={errors.note} style={styles.note} />
       </View>
       <FooterErrorSpace show={!!formError} />
     </Screen>

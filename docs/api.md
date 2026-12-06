@@ -206,6 +206,7 @@ Authorization: Bearer {token}
   "sharePct": 7,                                  // REVENUE_SHARE일 때 거점 몫(매출의 %). 그 밖에는 null
   "platformFeePct": 3,                            // REVENUE_SHARE일 때 플랫폼 수수료(매출의 %). 그 밖에는 null. 셀러가 내는 비율은 sharePct + platformFeePct
   "note": "설치는 시작 30분 전부터 가능해요.", "cancelReason": null,
+  "rainPlan": "POSTPONE",                         // 비·눈이 올 때: PROCEED 그대로 연다 | POSTPONE 다른 날로 미룬다 | CANCEL 취소한다. 이 값이 생기기 전의 슬롯은 null
   "depositAmount": null,                          // 2단계(민간 공간) 전용
   "isSample": false, "sample": false
 }
@@ -251,8 +252,37 @@ Authorization: Bearer {token}
   "contentType": "PERFORMANCE", "title": "어쿠스틱 듀오 라이브",
   "intro": "퇴근길에 잠깐 멈춰 듣기 좋은 어쿠스틱 무대예요.", "plan": "40분 공연을 두 번 하고 소형 앰프 한 대만 써요.",
   "portfolioUrl": null, "targetAges": ["A20", "A30"],
-  "decidedAt": null, "decisionNote": null, "isSample": false, "createdAt": "2026-12-02T10:42:49.769Z" }
+  "decidedAt": null, "decisionNote": null,
+  "reconfirmedAt": null, "arrivedAt": null, "noShowAt": null,   // 출석 기록: 참석 확인, 현장 도착 확인, 호스트가 남긴 노쇼 표시
+  "isSample": false, "createdAt": "2026-12-02T10:42:49.769Z" }
 ```
+
+### 날씨 경고 (WeatherAlert)
+
+확정됐고 24시간 안에 시작하는(또는 지금 열려 있는) 슬롯의 운영 시간(시작 1시간 전 설치부터 종료까지)에 걸친 예보다. 서울시 실시간 도시데이터의 24시간 예보를 쓰고, 거점에 연결된 실시간 장소의 실제 수집 예보(3시간 이내)가 있을 때만 값이 있다. 샘플 스냅샷으로는 경고를 내지 않는다.
+
+```jsonc
+{ "kind": "RAIN",                                 // RAIN 비(강수형태가 있거나 강수확률 60% 이상) | SNOW 눈 | COLD 한파(영하 5℃ 이하)
+  "at": "2026-12-08T10:00:00.000Z",               // 운영 시간 안에서 가장 나쁜 칸의 시각
+  "rainChance": 70,                               // 운영 시간 안의 가장 높은 강수확률(%). 예보에 없으면 null
+  "temp": 4 }                                     // 운영 시간 안의 가장 낮은 기온(℃). 예보에 없으면 null
+```
+
+`GET /events/{slotId}`, `GET /slots/{id}`, `GET /operator/home`(확정 일정), `GET /manage/home`(오늘 밤 운영), `GET /manage/slots/{id}`의 `weatherAlert`에 실린다. 경고가 없으면 null이다.
+
+### 출석 상태 (attendance state)
+
+확정된 셀러의 출석을 한 값으로 나타낸다.
+
+| 값 | 뜻 |
+| --- | --- |
+| `NONE` | 아직 할 일이 없다(시작 24시간 전까지, 또는 취소된 슬롯) |
+| `RECONFIRM_DUE` | 참석 확인을 받을 때(시작 24시간 전부터) |
+| `RECONFIRMED` | 참석 확인을 마쳤다 |
+| `ARRIVE_DUE` | 도착 확인을 받을 때(시작 2시간 전부터 끝날 때까지) |
+| `ARRIVED` | 도착 확인을 마쳤다(현장 안전 점검 포함) |
+| `MISSED` | 도착 확인 없이 끝났다 |
+| `NO_SHOW` | 호스트가 노쇼로 기록했다 |
 
 ### 정산 (Settlement)
 
@@ -359,6 +389,8 @@ Authorization: Bearer {token}
   "portfolioUrl": null, "ages": ["A10", "A20"],
   "startAt": "2026-12-02T09:00:00.000Z", "endAt": "2026-12-02T12:00:00.000Z",
   "status": "CONFIRMED", "bucket": "NOW", "ended": false,
+  "rainPlan": "PROCEED",                          // 비·눈이 올 때의 계획(슬롯 조건과 같은 값). 정하지 않았으면 null
+  "weatherAlert": null,                           // 운영 시간에 비·눈·한파 예보가 있으면 "날씨 경고"
   "isSample": true, "sample": true,
   "operatorId": "cmx4m0o690007nw50nf24tuv6", "operatorName": "심야 타로 테이블",
   "operatorRating": { "avg": 4.8, "count": 9 },   // 거점들에게 받은 별점. 없으면 avg가 null
@@ -600,6 +632,9 @@ Authorization: Bearer {token}
   },
   "viewer": { "loggedIn": true, "hasProfile": true, "portfolioUrl": null },   // portfolioUrl: 내 프로필의 값(지원서의 기본값으로 쓴다)
   "myApplication": null,                          // 지원했으면 Application
+  "weatherAlert": null,                           // 운영 시간에 비·눈·한파 예보가 있으면 "날씨 경고"
+  "attendance": null,                             // 내가 확정된 셀러일 때: { "state": "RECONFIRM_DUE", "safetyItems": ["통행로와 비상구를 막지 않았어요", …], "emergencyContact": "상인회 사무실 02-…" }
+                                                  // safetyItems는 도착 확인 때 점검할 항목, emergencyContact는 현장 비상 연락처(확정된 셀러에게만 보인다)
   "canApply": true,
   "cannotApplyReason": null                       // 지원할 수 없으면 이유(한국어 문장)
 } }
@@ -668,6 +703,8 @@ Authorization: Bearer {token}
   "contentType": "PERFORMANCE", "title": "어쿠스틱 듀오 라이브", "intro": "…", "plan": "…", "portfolioUrl": null, "targetAges": ["A20", "A30"],
   "decidedAt": "2026-12-02T10:42:49.921Z", "decisionNote": "잘 부탁드려요.", "isSample": false, "createdAt": "2026-12-02T10:42:49.769Z",
   "canWithdraw": false,                           // 지금 지원을 취소할 수 있는가
+  "attendance": { "state": "ARRIVED", "safetyItems": ["통행로와 비상구를 막지 않았어요", …], "emergencyContact": null },   // 확정된 일정의 출석("출석 상태"). 확정되지 않은 지원서는 null
+  "weatherAlert": null,                           // 운영 시간에 비·눈·한파 예보가 있으면 "날씨 경고"
   "slot": { …Slot },                              // "title": "금요일 골목 입구 자리", "status": "COMPLETED", "feeType": "REVENUE_SHARE", "sharePct": 7, "platformFeePct": 3, …
   "place": { "id": "cmx5zytwz005io201y90sawye", "name": "문서용 달빛 골목 208169", "district": "마포구", "isSample": false },
   "settlement": { "status": "PENDING", "feeType": "REVENUE_SHARE", "amount": 25000, "method": "MANUAL", "memo": null, "settledAt": null,
@@ -705,6 +742,26 @@ Authorization: Bearer {token}
 { "ok": true, "data": { "sales": 250000, "placeShare": 17500, "platformFee": 7500, "operatorNet": 225000 } }
 // 409
 { "ok": false, "message": "운영이 끝난 뒤에 신고할 수 있어요." }
+```
+
+### POST /operator/slots/{id}/attendance
+
+확정된 셀러 본인이 출석을 남긴다. 본문:
+
+| 항목 | 형식 | |
+| --- | --- | --- |
+| `action` | `RECONFIRM` \| `ARRIVE` | 참석 확인(시작 24시간 전부터) 또는 현장 도착 확인(시작 2시간 전부터 끝날 때까지) |
+| `safetyChecked` | boolean | `ARRIVE`일 때 필수. `GET /slots/{id}`의 `attendance.safetyItems`를 모두 확인했으면 true |
+
+참석 확인은 호스트에게 알림이 가고, 도착 확인은 점검한 항목의 원문을 동의 기록으로 남기고 호스트에게 알린다. 이미 남겼으면 그 시각을 그대로 돌려준다.
+
+```jsonc
+// 200
+{ "ok": true, "data": { "reconfirmedAt": "2026-12-07T10:12:00.000Z" } }   // ARRIVE면 { "arrivedAt": … }
+// 409
+{ "ok": false, "message": "참석 확인은 시작 24시간 전부터 할 수 있어요." }
+// 400
+{ "ok": false, "message": "안전 점검 항목을 모두 확인해 주세요." }
 ```
 
 ### POST /slots/{id}/reviews
@@ -750,7 +807,8 @@ Authorization: Bearer {token}
       "slotId": "…", "title": "금요일 중앙 무대 앞 자리", "status": "CONFIRMED",
       "startAt": "…", "endAt": "…", "placeId": "…", "placeName": "사당오락 달빛야장", "checkins": 21, "sample": true
     } ],
-    "next": null                                  // 오늘 밤 운영이 없으면 다음 확정 일정 { slotId, title, startAt, endAt, placeName, sample }
+    "next": null                                  // 오늘 밤 운영이 없으면 다음 확정 일정 { slotId, title, startAt, endAt, placeName, sample, attendance, weatherAlert, rainPlan }
+                                                  // slots와 next의 attendance는 확정된 셀러의 출석 상태, weatherAlert는 "날씨 경고", rainPlan은 우천 계획이다
   },
   "places": [ {
     "id": "cmx4m0o6q000onw50036hcvn6", "kind": "HUB", "category": "NIGHT_MARKET",
@@ -775,6 +833,7 @@ Authorization: Bearer {token}
 | `lat`, `lng` | number | 서울 안의 좌표 |
 | `ruleNoise`, `ruleClosing`, `ruleCleanliness` | string | 운영 규칙(소음, 마감 시간, 청결·원상복구). 각 2~300자 |
 | `ruleEtc` | string? | 500자 이하 |
+| `emergencyContact` | string? | 현장 비상 연락처(이름과 전화번호). 80자 이하. 확정된 셀러에게만 보인다 |
 | `category` | string | `NIGHT_MARKET` \| `SHOPPING_STREET` \| `PUBLIC_SPACE` (거점). `CLOSED_SHOP`은 2단계의 공간 제공자만 |
 | `permitBasis` | string | 운영 근거. 2~200자 |
 | `kitchenReady` | boolean? | 조리 설비와 영업신고가 있는 곳인가(호스트가 적는 값. 음식 유형을 여는 조건은 `PLACE_KITCHEN` 서류 확인이다) |
@@ -857,6 +916,7 @@ Authorization: Bearer {token}
 | `sharePct` | number | `REVENUE_SHARE`일 때 필수. 거점 몫 0~`meta.fees.maxPlaceSharePct`(%) |
 | `deadlineDate`, `deadlineTime` | `YYYY-MM-DD`, `HH:MM` | 모집 마감 |
 | `note` | string? | 500자 이하 |
+| `rainPlan` | `PROCEED` \| `POSTPONE` \| `CANCEL` | 비·눈이 올 때의 계획. 필수 |
 
 운영 시간은 30분~12시간, 시작은 지금보다 뒤, 모집 마감은 지금보다 뒤이고 시작보다 앞이어야 한다(어긋나면 400과 `message`).
 
@@ -886,7 +946,10 @@ Authorization: Bearer {token}
   "accepted": {                                   // 확정된 셀러. 없으면 null
     …Application,                                 // "id": "cmx5zytyh005po201jns7r1iz", "status": "ACCEPTED", "title": "어쿠스틱 듀오 라이브", "decisionNote": "잘 부탁드려요.", …
     "operatorId": "cmx4m0o680005nw501qng723f", "operatorName": "달빛 버스킹", "operatorBio": "통기타와 젬베로 골목을 채우는 2인조 버스킹 팀이에요. …",
-    "rating": { "avg": 4.6, "count": 10 }, "verified": { "business": false, "food": false }, "history": null },
+    "rating": { "avg": 4.6, "count": 10 }, "verified": { "business": false, "food": false }, "history": null,
+    "reliability": { "runs": 13, "noShows": 0 } },   // 출석 기록: 끝난 운영 수와 그 가운데 노쇼 수(지원자도 같다). 이 슬롯과 같은 종류(예시/실제)의 운영만 센다
+  "attendance": { "state": "RECONFIRMED", "canMarkNoShow": false },   // 확정된 셀러의 출석 상태와, 지금 노쇼로 기록할 수 있는지. 확정 전이면 null
+  "weatherAlert": null,                           // 운영 시간에 비·눈·한파 예보가 있으면 "날씨 경고"
   "others": [ { …Application, "status": "REJECTED", "decisionNote": "이번에는 공연 위주로 구성했어요.", "operatorName": "밤손 공방", … } ],   // 거절됐거나 지원을 취소한 지원서(지원자와 같은 모양)
   "agreements": [ { "userName": "정버스킹", "role": "OPERATOR", "agreedAt": "2026-12-02T10:42:49.924Z" } ],   // 확정 시점의 운영 규칙 동의 기록. 셀러와 호스트 두 건
   "agreementText": "소음: 앰프는 소형 1대까지 쓸 수 있어요.\n마감 시간: …",   // 그때 동의한 규칙 원문. 확정 전이면 null
@@ -967,6 +1030,17 @@ Authorization: Bearer {token}
 
 ```jsonc
 { "ok": true, "data": { "slotId": "cmx5zytxu005no201o4rlbtzm", "headcount": 40, "merchantReaction": "HELPED", "complaintCount": 0 } }
+```
+
+### POST /manage/slots/{id}/no-show
+
+확정된 셀러를 노쇼로 기록하거나 기록을 지운다. 본문: `{ "noShow": true }` 또는 `{ "noShow": false }`. 시작하고 30분이 지났는데 도착 확인이 없을 때만 기록할 수 있고(`GET /manage/slots/{id}`의 `attendance.canMarkNoShow`), 셀러에게 알림이 간다. 노쇼 기록은 그 셀러의 출석 기록(`reliability.noShows`)으로 다른 호스트의 심사 화면에 보인다.
+
+```jsonc
+// 200
+{ "ok": true, "data": { "noShowAt": "2026-12-08T09:40:00.000Z" } }   // 지웠으면 null
+// 409
+{ "ok": false, "message": "시작하고 30분이 지났는데 도착 확인이 없을 때만 노쇼로 기록할 수 있어요." }
 ```
 
 ### POST /manage/slots/{id}/reviews
@@ -1106,6 +1180,7 @@ Authorization: Bearer {token}
 | `POST /slots/{id}/applications`, `POST /applications/{id}/withdraw` | 셀러 | 지원, 지원 취소 |
 | `GET /operator/home`, `PUT /operator/profile` | 셀러 | 내 활동, 프로필 |
 | `POST /operator/slots/{id}/sales`, `POST /slots/{id}/reviews` | 셀러 | 매출 신고, 거점 리뷰 |
+| `POST /operator/slots/{id}/attendance` | 셀러 | 참석 확인, 현장 도착 확인 |
 | `GET /manage/home` | 호스트 | 관리 홈 |
 | `POST /manage/places`, `GET·PUT /manage/places/{id}` | 호스트 | 자리 등록·상세·수정 |
 | `POST /manage/places/{id}/photos`, `DELETE /manage/photos/{photoId}` | 호스트 | 사진 |
@@ -1113,6 +1188,7 @@ Authorization: Bearer {token}
 | `GET /manage/slots/{id}` | 호스트 | 심사 화면 |
 | `POST /manage/slots/{id}/events`, `POST /manage/applications/{id}/decision` | 호스트 | 상태 변경, 수락·거절 |
 | `PUT /manage/slots/{id}/outcome`, `POST /manage/slots/{id}/reviews`, `POST /manage/slots/{id}/settle` | 호스트 | 현장 기록, 셀러 리뷰, 정산 |
+| `POST /manage/slots/{id}/no-show` | 호스트 | 노쇼 기록·취소 |
 | `GET /manage/places/{id}/report` | 호스트 | 효과 리포트 |
 
 요청에서 지정한 목록에 없지만 웹 화면에 있어서 함께 만든 것은 `POST /reports`(신고), `POST /manage/slots/{id}/reviews`(호스트의 리뷰), `DELETE /manage/photos/{photoId}`(사진 지우기), `GET /events?ids=`(찜 목록)다.

@@ -15,6 +15,7 @@ import { FavoriteButton } from '@/features/citizen/EventCard';
 import { MapBox } from '@/features/citizen/MapBox';
 import { ReportSheet } from '@/features/citizen/ReportSheet';
 import { Collapsible, DataStampLine, ErrorNote, LiveLine, Loading, Stars, useNow } from '@/features/citizen/ui';
+import { WeatherAlertBanner } from '@/features/safety/WeatherAlert';
 import { useLocale, useT } from '@/i18n';
 import { durationText } from '@/lib/dates';
 import { openDirections } from '@/lib/maps';
@@ -221,6 +222,9 @@ export default function EventScreen() {
         ) : null}
       </View>
 
+      {/* 운영 시간에 비·눈·한파 예보가 있으면 우천 계획과 함께 알린다 */}
+      {e.weatherAlert && !e.ended ? <WeatherAlertBanner alert={e.weatherAlert} rainPlan={e.rainPlan} style={styles.alert} /> : null}
+
       {/* 소개·위치·이용 안내는 접어 둔다(화면에 글을 늘어놓지 않는다) */}
       <View style={styles.more}>
         <Collapsible title={t('m.event.more')}>
@@ -233,7 +237,7 @@ export default function EventScreen() {
           {e.portfolioUrl ? <Button small block={false} variant="secondary" title={t('event.portfolio')} onPress={() => void Linking.openURL(e.portfolioUrl!).catch(() => undefined)} /> : null}
           <MapBox ariaLabel={t('event.mapAria', { place: e.place.name })} pins={[{ id: e.place.id, lat: e.place.lat, lng: e.place.lng, title: e.place.name, description: e.place.address }]} height={180} singleDelta={0.012} />
           <View style={styles.rules}>
-            {[t('event.rule.closing', { text: e.place.rules.closing }), t('event.rule.noise', { text: e.place.rules.noise })].map((line) => (
+            {[t('event.rule.closing', { text: e.place.rules.closing }), t('event.rule.noise', { text: e.place.rules.noise }), ...(e.rainPlan ? [t(`rain.${e.rainPlan}`)] : [])].map((line) => (
               <View key={line} style={styles.rule}>
                 <View style={styles.bullet} />
                 <Text variant="label" color="ink700" style={styles.ruleText}>
@@ -276,6 +280,7 @@ const styles = StyleSheet.create({
   shareNote: { marginTop: 6 },
   pressed: { opacity: 0.6 },
   facts: { marginTop: 22, gap: 16 },
+  alert: { marginTop: 18 },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   factLabel: { width: 34, paddingTop: 5 },
   factBody: { flex: 1, gap: 1 },

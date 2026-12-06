@@ -27,6 +27,7 @@ test('조리 설비가 있는 거점에서는 음식 유형과 수익 배분으�
   await page.getByLabel('자리 이름').fill(title);
   await page.locator(`[data-picker=\"date\"] [data-date=\"${kstDate(5)}\"]`).click();
   await page.locator(`[data-picker=\"deadlineDate\"] [data-date=\"${kstDate(2)}\"]`).click();
+  await page.getByRole('radio', { name: '다른 날로 미뤄요' }).check();
   // 이 예시 거점은 조리 설비가 있는 곳으로 표시돼 있어 음식 유형을 고를 수 있다
   await expect(page.getByRole('checkbox', { name: /음식/ })).toBeEnabled();
   await page.getByRole('checkbox', { name: /음식/ }).check();

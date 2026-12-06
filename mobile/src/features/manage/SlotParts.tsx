@@ -6,7 +6,7 @@ import { CONTENT_TYPE_LABEL } from '@shared/domain/content-types';
 import { MERCHANT_REACTION_LABEL, type MerchantReactionKey } from '@shared/domain/outcome';
 import { formatKstDate } from '@shared/time';
 import { Button, Card, Chip, SampleBadge, Text, TextField } from '@/components';
-import { decideApplication, saveOutcome, sendSlotEvent, settleSlot, writeReview, type Candidate, type OutcomeRecord, type RevenueSplitRecord, type SlotEventKey } from './api';
+import { decideApplication, saveOutcome, sendNoShow, sendSlotEvent, settleSlot, writeReview, type Candidate, type OutcomeRecord, type RevenueSplitRecord, type SlotEventKey } from './api';
 import { announce, errorText, fieldErrorsOf, numberOrRaw, won } from './format';
 import { CumulativeSummaryView } from './OutcomeViews';
 import { Check, Disclosure, FieldGroup, ResultLine, Rows, StarPicker, Stars } from './ui';
@@ -95,6 +95,7 @@ export function CandidateCard({ candidate: a, canAccept, open, onOpen }: { candi
         </View>
       ) : null}
       {a.history ? <CumulativeSummaryView summary={a.history} /> : null}
+      <ReliabilityLine reliability={a.reliability} />
 
       <Labeled label="콘텐츠">{`${CONTENT_TYPE_LABEL[a.contentType] ?? a.contentType} · ${a.title}`}</Labeled>
       <Labeled label="소개">{a.intro}</Labeled>
@@ -225,6 +226,34 @@ export function RevenueSplitView({ split }: { split: RevenueSplitRecord }) {
         { label: '셀러 몫', value: won(split.operatorNet) },
       ]}
     />
+  );
+}
+
+// ── 출석 ──
+
+/** 지난 운영의 출석 기록 한 줄: "지난 운영 13회 · 노쇼 없음". 운영 이력이 없으면 그리지 않는다 */
+export function ReliabilityLine({ reliability: r }: { reliability: { runs: number; noShows: number } }) {
+  if (r.runs === 0) return null;
+  return (
+    <Text variant="label" weight="semibold" color={r.noShows ? 'danger' : 'mint600'} tabular>
+      지난 운영 {r.runs}회 · {r.noShows ? `노쇼 ${r.noShows}회` : '노쇼 없음'}
+    </Text>
+  );
+}
+
+/** 노쇼 기록과 취소. 시작하고 30분이 지났는데 도착 확인이 없을 때만 기록할 수 있다(서버가 한 번 더 확인한다) */
+export function NoShowControl({ slotId, marked, canMark }: { slotId: string; marked: boolean; canMark: boolean }) {
+  const action = useAction();
+  if (!marked && !canMark) return null;
+  return (
+    <View style={styles.form}>
+      {marked ? (
+        <Button small variant="secondary" title="노쇼 기록 지우기" loading={action.busy} onPress={() => void action.run(() => sendNoShow(slotId, false), null, '기록을 지우지 못했어요.')} />
+      ) : (
+        <Button small variant="danger" title="오지 않았어요 (노쇼 기록)" loading={action.busy} onPress={() => void action.run(() => sendNoShow(slotId, true), null, '노쇼로 기록하지 못했어요.')} />
+      )}
+      {action.msg ? <ResultLine ok={action.msg.ok} text={action.msg.text} /> : null}
+    </View>
   );
 }
 

@@ -212,6 +212,7 @@ test('실제 슬롯은 시작 30분 전까지 방문 확인이 열리지 않는�
   await manager.getByLabel('자리 이름').fill(REAL_SLOT);
   await manager.locator(`[data-picker=\"date\"] [data-date=\"${kstDate(3)}\"]`).click();
   await manager.locator(`[data-picker=\"deadlineDate\"] [data-date=\"${kstDate(1)}\"]`).click();
+  await manager.getByRole('radio', { name: '다른 날로 미뤄요' }).check();
   await manager.getByRole('checkbox', { name: '공연' }).check();
   await manager.getByRole('button', { name: '슬롯 올리기' }).click();
   await closeCelebrate(manager, '저장했어!');

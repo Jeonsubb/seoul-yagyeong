@@ -9,6 +9,7 @@ import { Notice, PageHeader, SampleBadge, SlotStatusBadge } from '@/components/u
 import { IconBolt, IconClock, IconDrop, IconPin } from '@/components/ui/icons';
 import { getCurrentUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
+import { RAIN_PLAN_LABEL } from '@/lib/domain/run-safety';
 import { CONTENT_TYPE_LABEL, isContentTypeEnabled } from '@/lib/domain/content-types';
 import { feeLabel, shareDetail } from '@/lib/domain/fees';
 import { getFlags } from '@/lib/flags';
@@ -119,6 +120,7 @@ export default async function SlotDetailPage({ params }: { params: Params }) {
             </dd>
           </div>
         </dl>
+        {slot.rainPlan ? <p className="border-t border-tint/10 pt-3 text-sm text-ink-800">비·눈이 올 때: <strong className="text-ink-900">{RAIN_PLAN_LABEL[slot.rainPlan]}</strong></p> : null}
         {slot.note ? <p className="border-t border-tint/10 pt-3 text-sm leading-relaxed text-ink-800">{slot.note}</p> : null}
         {slot.place.kind === 'PRIVATE_SPACE' && slot.depositAmount ? (
           <p className="border-t border-tint/10 pt-3 text-sm text-ink-800">보증금 {slot.depositAmount.toLocaleString('ko-KR')}원 · 파손 책임 약관 동의가 필요해요.</p>

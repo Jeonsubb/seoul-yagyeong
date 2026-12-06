@@ -48,7 +48,11 @@ export async function loadTonightRuns(placeWhere: object, now = new Date()) {
   const to = fromKst(addDaysKst(day, 1), '06:00')!;
   const slots = await prisma.slot.findMany({
     where: { place: placeWhere, status: { in: ['CONFIRMED', 'COMPLETED', 'SETTLED'] }, startAt: { lt: to }, endAt: { gt: from } },
-    include: { place: { select: { id: true, name: true, isSample: true } }, checkins: { select: { createdAt: true } } },
+    include: {
+      place: { select: { id: true, name: true, isSample: true, hotspotCd: true } },
+      checkins: { select: { createdAt: true } },
+      applications: { where: { status: 'ACCEPTED' }, take: 1, select: { reconfirmedAt: true, arrivedAt: true, noShowAt: true } },
+    },
     orderBy: { startAt: 'asc' },
   });
   const hourly = Array.from({ length: NIGHT_HOURS }, () => 0);
@@ -61,7 +65,7 @@ export async function loadTonightRuns(placeWhere: object, now = new Date()) {
     ? null
     : await prisma.slot.findFirst({
         where: { place: placeWhere, status: 'CONFIRMED', startAt: { gte: to } },
-        include: { place: { select: { id: true, name: true, isSample: true } } },
+        include: { place: { select: { id: true, name: true, isSample: true, hotspotCd: true } }, applications: { where: { status: 'ACCEPTED' }, take: 1, select: { reconfirmedAt: true, arrivedAt: true, noShowAt: true } } },
         orderBy: { startAt: 'asc' },
       });
   return { from, to, slots, hourly, next };

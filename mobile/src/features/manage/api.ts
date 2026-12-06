@@ -4,6 +4,7 @@ import type { ContentTypeKey } from '@shared/domain/content-types';
 import type { FeeTypeKey } from '@shared/domain/fees';
 import type { CumulativeSummary, MerchantReactionKey, RunSummary } from '@shared/domain/outcome';
 import type { PlaceCategoryKey } from '@shared/domain/place-categories';
+import type { AttendanceState, RainPlanKey, WeatherAlert } from '@shared/domain/run-safety';
 import type { SlotStatusKey } from '@shared/domain/slot-status';
 import type { VerificationKindKey, VerificationStatusKey } from '@shared/domain/verification';
 import { api, apiUrl, ApiError, getAuthToken } from '@/api/client';
@@ -28,6 +29,8 @@ export interface Slot {
   sharePct: number | null;
   platformFeePct: number | null;
   note: string | null;
+  /** 비·눈이 올 때의 계획. 정하지 않은 옛 슬롯은 null */
+  rainPlan: RainPlanKey | null;
   cancelReason: string | null;
   isSample: boolean;
   /** slot.isSample || place.isSample. "예시 데이터" 표시는 이 값을 기준으로 한다 */
@@ -121,6 +124,10 @@ export interface TonightRun {
   placeName: string;
   checkins: number;
   sample: boolean;
+  /** 확정된 셀러의 출석 상태 */
+  attendance: AttendanceState | null;
+  weatherAlert: WeatherAlert | null;
+  rainPlan: RainPlanKey | null;
 }
 
 /** 오늘 밤 내 자리의 운영(그 밤 18시부터 다음 날 6시까지). hourly는 from부터 1시간씩 12칸의 방문 확인 수 */
@@ -132,7 +139,7 @@ export interface TonightRuns {
   sample: boolean;
   slots: TonightRun[];
   /** 오늘 밤 운영이 없을 때 다음 확정 일정 */
-  next: { slotId: string; title: string; startAt: string; endAt: string; placeName: string; sample: boolean } | null;
+  next: { slotId: string; title: string; startAt: string; endAt: string; placeName: string; sample: boolean; attendance: AttendanceState | null; weatherAlert: WeatherAlert | null; rainPlan: RainPlanKey | null } | null;
 }
 
 export interface ManageHomeData {
@@ -165,6 +172,8 @@ export interface ManagedPlace {
   lat: number;
   lng: number;
   rules: PlaceRules;
+  /** 현장 비상 연락처 */
+  emergencyContact: string | null;
   permitBasis: string | null;
   kitchenReady: boolean;
   kitchenNote: string | null;
@@ -192,6 +201,8 @@ export interface PlaceInput {
   ruleClosing: string;
   ruleCleanliness: string;
   ruleEtc: string | null;
+  /** 현장 비상 연락처. 확정된 셀러에게만 보인다 */
+  emergencyContact: string | null;
   category: PlaceCategoryKey;
   permitBasis: string;
   kitchenReady: boolean;
@@ -214,6 +225,8 @@ export interface SlotInput {
   deadlineDate: string;
   deadlineTime: string;
   note: string | null;
+  /** 비·눈이 올 때의 계획 */
+  rainPlan: RainPlanKey;
 }
 
 // ── 슬롯 심사 ──
@@ -230,6 +243,9 @@ export interface Application {
   targetAges: string[];
   decidedAt: string | null;
   decisionNote: string | null;
+  reconfirmedAt: string | null;
+  arrivedAt: string | null;
+  noShowAt: string | null;
   isSample: boolean;
   createdAt: string;
 }
@@ -242,6 +258,8 @@ export interface Candidate extends Application {
   verified: { business: boolean; food: boolean };
   /** 지난 운영의 누적 성과. 모집중·심사중일 때만 있다 */
   history: CumulativeSummary | null;
+  /** 출석 기록: 끝난 운영 수와 그 가운데 노쇼 수 */
+  reliability: { runs: number; noShows: number };
 }
 
 export interface ReviewRecord {
@@ -270,6 +288,10 @@ export interface ManageSlotData {
   canAccept: boolean;
   candidates: Candidate[];
   accepted: Candidate | null;
+  /** 확정된 셀러의 출석 상태와, 지금 노쇼로 기록할 수 있는지 */
+  attendance: { state: AttendanceState; canMarkNoShow: boolean } | null;
+  /** 운영 시간에 걸친 비·눈·한파 예보 */
+  weatherAlert: WeatherAlert | null;
   others: Candidate[];
   agreements: { userName: string; role: string; agreedAt: string }[];
   agreementText: string | null;
@@ -448,6 +470,13 @@ export async function updatePlace(id: string, input: PlaceInput) {
 
 export async function createSlot(placeId: string, input: SlotInput) {
   const res = await api.post<Slot>(`/manage/places/${placeId}/slots`, input);
+  await refreshManage();
+  return res;
+}
+
+/** 확정된 셀러를 노쇼로 기록하거나 기록을 지운다 */
+export async function sendNoShow(slotId: string, noShow: boolean) {
+  const res = await api.post<{ noShowAt: string | null }>(`/manage/slots/${slotId}/no-show`, { noShow });
   await refreshManage();
   return res;
 }

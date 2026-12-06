@@ -11,6 +11,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { RevenueSplitView } from '@/components/RevenueSplitView';
 import { Notice, PageHeader, SampleBadge, SlotStatusBadge, Stars } from '@/components/ui';
 import { requireManager } from '@/lib/auth/manage';
+import { RAIN_PLAN_LABEL } from '@/lib/domain/run-safety';
 import { CONTENT_TYPE_LABEL } from '@/lib/domain/content-types';
 import { feeLabel, shareDetail } from '@/lib/domain/fees';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
@@ -81,6 +82,12 @@ export default async function ManageSlotPage({ params }: { params: Promise<{ id:
           <p className="text-ink-600">허용 콘텐츠</p>
           <p className="font-semibold text-ink-900">{slot.allowedTypes.map((t) => CONTENT_TYPE_LABEL[t]).join(' · ')}</p>
         </div>
+        {slot.rainPlan ? (
+          <div className="col-span-2">
+            <p className="text-ink-600">비·눈이 올 때</p>
+            <p className="font-semibold text-ink-900">{RAIN_PLAN_LABEL[slot.rainPlan]}</p>
+          </div>
+        ) : null}
         {slot.note ? <p className="col-span-2 border-t border-tint/10 pt-2 text-ink-800">{slot.note}</p> : null}
       </section>
 

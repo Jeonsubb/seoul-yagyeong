@@ -150,7 +150,24 @@ export function SlotForm({ action, foodEnabled, foodBlockedLabel = '준비 중',
           </select>
         )}
       </Field>
-      <Field name="note" label="안내 사항" hint="설치 시간, 우천 시 계획 등">
+      {/* 비·눈이 올 때의 계획: 셀러와 시민이 미리 알 수 있게 등록할 때 정한다 */}
+      <FieldGroup name="rainPlan" legend="비·눈이 올 때" required>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              ['PROCEED', '그대로 열어요'],
+              ['POSTPONE', '다른 날로 미뤄요'],
+              ['CANCEL', '취소해요'],
+            ] as const
+          ).map(([k, label]) => (
+            <label key={k} className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-tint/12 bg-tint/4 px-2 py-2.5 text-sm font-semibold text-ink-800 has-[:checked]:border-ink-900 has-[:checked]:bg-lamp-200 has-[:checked]:text-ink-900">
+              <input type="radio" name="rainPlan" value={k} required className="h-4 w-4 accent-accent" />
+              {label}
+            </label>
+          ))}
+        </div>
+      </FieldGroup>
+      <Field name="note" label="안내 사항" hint="설치 시간 등">
         {(p) => <textarea {...p} className="input" rows={3} maxLength={500} />}
       </Field>
       <SubmitButton sticky>슬롯 올리기</SubmitButton>

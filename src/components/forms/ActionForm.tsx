@@ -159,12 +159,16 @@ export function Field({ name, label, hint, required, requiredText = ' (필수)',
 }
 
 /** 체크박스 묶음 등 여러 입력을 하나의 질문으로 묶는다. */
-export function FieldGroup({ name, legend, hint, children, className = '' }: { name: string; legend: string; hint?: string; children: ReactNode; className?: string }) {
+export function FieldGroup({ name, legend, hint, required, children, className = '' }: { name: string; legend: string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
   const { state } = useFormState();
   const error = state.fieldErrors?.[name];
   return (
     <fieldset className={className}>
-      <legend className="label">{legend}</legend>
+      <legend className="label">
+        {legend}
+        {required ? <span className="ml-0.5 text-danger" aria-hidden>*</span> : null}
+        {required ? <span className="sr-only"> (필수)</span> : null}
+      </legend>
       {children}
       {hint ? <p className="hint">{hint}</p> : null}
       {error ? <p className="field-error" role="alert">{error}</p> : null}

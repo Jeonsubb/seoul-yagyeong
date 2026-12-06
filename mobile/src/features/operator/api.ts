@@ -4,6 +4,7 @@ import type { ContentTypeKey } from '@shared/domain/content-types';
 import type { AgeBandKey, FeeTypeKey } from '@shared/domain/fees';
 import type { CumulativeSummary } from '@shared/domain/outcome';
 import type { PlaceCategoryKey } from '@shared/domain/place-categories';
+import type { AttendanceState, RainPlanKey, WeatherAlert } from '@shared/domain/run-safety';
 import type { SlotStatusKey } from '@shared/domain/slot-status';
 import type { VerificationKindKey, VerificationStatusKey } from '@shared/domain/verification';
 import type { SessionUser } from '@/api/auth';
@@ -31,6 +32,8 @@ export interface Slot {
   /** REVENUE_SHARE일 때 플랫폼 수수료(%) */
   platformFeePct: number | null;
   note: string | null;
+  /** 비·눈이 올 때의 계획. 정하지 않은 옛 슬롯은 null */
+  rainPlan: RainPlanKey | null;
   cancelReason: string | null;
   depositAmount: number | null;
   isSample: boolean;
@@ -52,8 +55,26 @@ export interface Application {
   targetAges: AgeBandKey[];
   decidedAt: string | null;
   decisionNote: string | null;
+  /** 출석 기록: 참석 확인, 현장 도착 확인, 호스트가 남긴 노쇼 표시 */
+  reconfirmedAt: string | null;
+  arrivedAt: string | null;
+  noShowAt: string | null;
   isSample: boolean;
   createdAt: string;
+}
+
+/** 확정된 셀러의 출석: 지금 상태, 도착 확인 때 점검할 항목, 현장 비상 연락처 */
+export interface Attendance {
+  state: AttendanceState;
+  safetyItems: string[];
+  emergencyContact: string | null;
+}
+
+export type { AttendanceState, RainPlanKey, WeatherAlert };
+
+/** 출석을 남긴다: RECONFIRM 참석 확인, ARRIVE 현장 도착 확인(안전 점검을 마쳤을 때) */
+export function postAttendance(slotId: string, action: 'RECONFIRM' | 'ARRIVE'): Promise<{ reconfirmedAt?: string; arrivedAt?: string }> {
+  return api.post(`/operator/slots/${encodeURIComponent(slotId)}/attendance`, action === 'ARRIVE' ? { action, safetyChecked: true } : { action });
 }
 
 export interface RevenueSplit {
@@ -141,6 +162,10 @@ export interface SlotDetail {
   terms: { rulesText: string; extraTerms: string | null };
   viewer: { loggedIn: boolean; hasProfile: boolean; portfolioUrl: string | null };
   myApplication: Application | null;
+  /** 운영 시간에 걸친 비·눈·한파 예보. 확정됐고 24시간 안에 시작하는 슬롯에만 있다 */
+  weatherAlert: WeatherAlert | null;
+  /** 내가 확정된 셀러일 때의 출석. 그 밖에는 null */
+  attendance: Attendance | null;
   canApply: boolean;
   cannotApplyReason: string | null;
 }
@@ -190,6 +215,9 @@ export interface Rating {
 /** 지원서에 슬롯과 정산을 붙인 것 */
 export interface ApplicationItem extends Application {
   canWithdraw: boolean;
+  /** 확정된 일정의 출석. 확정되지 않은 지원서는 null */
+  attendance: Attendance | null;
+  weatherAlert: WeatherAlert | null;
   slot: Slot;
   place: { id: string; name: string; district: string; isSample: boolean };
   settlement: Settlement | null;

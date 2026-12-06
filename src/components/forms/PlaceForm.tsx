@@ -18,6 +18,7 @@ export interface PlaceDefaults {
   ruleClosing: string;
   ruleCleanliness: string;
   ruleEtc: string | null;
+  emergencyContact?: string | null;
   daytimeBusiness?: string | null;
   depositAmount?: number | null;
   kitchenReady?: boolean;
@@ -134,6 +135,9 @@ export function PlaceForm({ action, defaults, privateSpace, isNew }: Props) {
         </Field>
         <Field name="ruleEtc" label="기타">
           {(p) => <textarea {...p} className="input" rows={2} maxLength={500} defaultValue={d?.ruleEtc ?? ''} />}
+        </Field>
+        <Field name="emergencyContact" label="현장 비상 연락처" hint="확정된 셀러에게만 보여요">
+          {(p) => <input {...p} className="input" maxLength={80} defaultValue={d?.emergencyContact ?? ''} placeholder="예: 상인회 사무실 02-123-4567" />}
         </Field>
       </fieldset>
 

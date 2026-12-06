@@ -97,6 +97,8 @@ export const placeSchema = z
     ruleClosing: trimmed(2, 300, '마감 시간 규칙'),
     ruleCleanliness: trimmed(2, 300, '청결 규칙'),
     ruleEtc: optionalText(500, '기타 규칙'),
+    // 현장 비상 연락처(이름과 전화번호). 확정된 셀러에게만 보인다
+    emergencyContact: optionalText(80, '비상 연락처'),
     // 2단계(민간 공간) 전용
     daytimeBusiness: optionalText(200, '낮 영업 안내'),
     landlordConsent: checkbox,
@@ -130,10 +132,18 @@ export const slotSchema = z
     deadlineDate: dateStr,
     deadlineTime: timeStr,
     note: optionalText(500, '안내 사항'),
+    // 비·눈이 올 때의 계획. 등록할 때 반드시 고른다
+    rainPlan: z.enum(['PROCEED', 'POSTPONE', 'CANCEL'], '비가 올 때의 계획을 골라 주세요.'),
     depositAmount: z.coerce.number().int().min(0).max(10_000_000).optional(),
   })
   .refine((v) => (v.feeType !== 'FEE' && v.feeType !== 'SUBSIDY') || v.amount > 0, { path: ['amount'], message: '금액을 입력해 주세요.' })
   .refine((v) => v.feeType !== 'REVENUE_SHARE' || v.sharePct != null, { path: ['sharePct'], message: '거점이 받을 비율을 입력해 주세요.' });
+
+/** 셀러의 출석: 참석 확인 또는 현장 도착 확인(안전 점검을 마쳤다는 표시와 함께) */
+export const attendanceSchema = z.object({ action: z.enum(['RECONFIRM', 'ARRIVE']), safetyChecked: checkbox });
+
+/** 호스트의 노쇼 기록·취소. JSON의 true·false는 문자열로 바뀌어 들어온다(jsonToObject). 빠뜨리면 거부한다 */
+export const noShowSchema = z.object({ noShow: z.enum(['true', 'false'], '노쇼 여부를 보내 주세요.').transform((v) => v === 'true') });
 
 /** 매출 신고(수익 배분 슬롯) */
 export const salesSchema = z.object({

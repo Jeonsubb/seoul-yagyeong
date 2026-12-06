@@ -35,6 +35,8 @@ export interface PlaceInput {
   ruleClosing: string;
   ruleCleanliness: string;
   ruleEtc: string | null;
+  /** 현장 비상 연락처 */
+  emergencyContact?: string | null;
   daytimeBusiness?: string | null;
   landlordConsent?: boolean;
   depositAmount?: number | null;
@@ -69,6 +71,7 @@ export async function createPlace(actor: Actor, kind: PlaceKindKey, input: Place
         ruleClosing: input.ruleClosing,
         ruleCleanliness: input.ruleCleanliness,
         ruleEtc: input.ruleEtc,
+        emergencyContact: input.emergencyContact ?? null,
         kitchenReady: !!input.kitchenReady,
         kitchenNote: input.kitchenReady ? (input.kitchenNote ?? null) : null,
         category: input.category,
@@ -120,6 +123,7 @@ export async function updatePlace(actor: Actor, placeId: string, input: PlaceInp
       ruleClosing: input.ruleClosing,
       ruleCleanliness: input.ruleCleanliness,
       ruleEtc: input.ruleEtc,
+      emergencyContact: input.emergencyContact ?? null,
       kitchenReady: !!input.kitchenReady,
       kitchenNote: input.kitchenReady ? (input.kitchenNote ?? null) : null,
       category: input.category,

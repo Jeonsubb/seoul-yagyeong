@@ -96,7 +96,7 @@ describe('원본 행 정규화', () => {
     AREA_NM: '광화문·덕수궁', AREA_CD: 'POI009',
     LIVE_PPLTN_STTS: [{ AREA_CONGEST_LVL: '여유', AREA_PPLTN_MIN: '3500', AREA_PPLTN_MAX: '4000', PPLTN_TIME: '2026-12-01 01:25' }],
     LIVE_CMRCL_STTS: { AREA_CMRCL_LVL: '한산한', AREA_SH_PAYMENT_CNT: '7', AREA_SH_PAYMENT_AMT_MIN: 70000, AREA_SH_PAYMENT_AMT_MAX: 80000, CMRCL_TIME: '20261201 0110' },
-    WEATHER_STTS: [{ WEATHER_TIME: '2026-12-01 01:50', TEMP: '12.5', PRECIPITATION: '-', PRECPT_TYPE: '없음', PCP_MSG: '비 또는 눈 소식이 없어요.', PM10_INDEX: '보통', FCST24HOURS: [{ SKY_STTS: '흐림' }] }],
+    WEATHER_STTS: [{ WEATHER_TIME: '2026-12-01 01:50', TEMP: '12.5', PRECIPITATION: '-', PRECPT_TYPE: '없음', PCP_MSG: '비 또는 눈 소식이 없어요.', PM10_INDEX: '보통', FCST24HOURS: [{ FCST_DT: '202612010300', TEMP: '11', PRECIPITATION: '-', PRECPT_TYPE: '없음', RAIN_CHANCE: '60', SKY_STTS: '흐림' }, { FCST_DT: '202612010400', TEMP: '10', PRECIPITATION: '빗방울', PRECPT_TYPE: '빗방울', RAIN_CHANCE: '60', SKY_STTS: '흐림' }, { TEMP: '9' }] }],
     BUS_STN_STTS: [{ BUS_STN_X: '126.976', BUS_STN_Y: '37.570' }, { BUS_STN_X: '126.978', BUS_STN_Y: '37.572' }],
     SUB_STTS: [{ SUB_STN_X: '126.977', SUB_STN_Y: '37.571' }],
   };
@@ -107,6 +107,11 @@ describe('원본 행 정규화', () => {
       payAmtMin: 70000, temp: 12.5, precipitation: null, precptType: '없음', skyStatus: '흐림', pm10Index: '보통',
     });
     expect(s.observedAt.toISOString()).toBe('2026-11-30T16:25:00.000Z');
+    // 24시간 예보: 시각을 읽을 수 없는 칸은 버린다
+    expect(s.forecast).toEqual([
+      { at: '2026-11-30T18:00:00.000Z', temp: 11, rainChance: 60, precptType: '없음', sky: '흐림' },
+      { at: '2026-11-30T19:00:00.000Z', temp: 10, rainChance: 60, precptType: '빗방울', sky: '흐림' },
+    ]);
     expect(s.cmrclAt!.toISOString()).toBe('2026-11-30T16:10:00.000Z');
     expect(s.lat).toBeCloseTo(37.571, 3);
     expect(s.coordSource).toBe('derived:bus2+subway1');

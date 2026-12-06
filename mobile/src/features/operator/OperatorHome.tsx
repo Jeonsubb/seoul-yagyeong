@@ -12,6 +12,8 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 import { Button, Card, Chip, Icon, NightArt, Notice, SampleBadge, Screen, Text, Yachi, YachiNote, YachiSays, Day } from '@/components';
 import { HomeHeader, HomeSection, MiniStats, TodoCard, type TodoRowProps } from '@/features/home/parts';
 import { useNow } from '@/features/citizen/ui';
+import { ATTENDANCE_TEXT, AttendanceAction } from '@/features/safety/Attendance';
+import { WeatherAlertBanner } from '@/features/safety/WeatherAlert';
 import { useT } from '@/i18n';
 import { durationText } from '@/lib/dates';
 import { openMapSearch } from '@/lib/maps';
@@ -210,7 +212,7 @@ function HomeBody({ data, reload }: { data: OperatorHomeData; reload: () => Prom
         accessory={profile?.isSample ? <SampleBadge label="예시" /> : null}
       />
 
-      {next ? <NextRunCard a={next} now={now} t={t} /> : null}
+      {next ? <NextRunCard a={next} now={now} t={t} reload={reload} /> : null}
 
       {todo.length ? (
         <>
@@ -332,7 +334,7 @@ function HomeBody({ data, reload }: { data: OperatorHomeData; reload: () => Prom
  * 다음 일정 카드(남색): 시작까지 남은 시간을 크게, 진행 중이면 끝나기까지 남은 시간.
  * 하루보다 많이 남았으면 "D-2"로 적는다. 길 찾기(노랑), 자리 정보, 시민에게 보이는 화면.
  */
-function NextRunCard({ a, now, t }: { a: ApplicationItem; now: Date; t: ReturnType<typeof useT> }) {
+function NextRunCard({ a, now, t, reload }: { a: ApplicationItem; now: Date; t: ReturnType<typeof useT>; reload: () => Promise<void> }) {
   const router = useRouter();
   const start = new Date(a.slot.startAt);
   const end = new Date(a.slot.endAt);
@@ -340,6 +342,10 @@ function NextRunCard({ a, now, t }: { a: ApplicationItem; now: Date; t: ReturnTy
   const left = live ? end.getTime() - now.getTime() : start.getTime() - now.getTime();
   const days = kstDayDiff(now, start);
   const big = live || left < 24 * 3_600_000 ? durationText(left, t) : `D-${days}`;
+  // 출석: 지금 할 일이 있으면(참석 확인, 도착 확인) 그 버튼이 이 카드의 노란 버튼이 되고, 길 찾기는 남색으로 물러난다
+  const state = a.attendance?.state ?? 'NONE';
+  const due = state === 'RECONFIRM_DUE' || state === 'ARRIVE_DUE';
+  const mark = due ? null : ATTENDANCE_TEXT[state];
   return (
     <View style={styles.next} accessible={false}>
       <Yachi expression={live ? 'excited' : 'guide'} glow={live ? 3 : 2} size={72} style={styles.nextYachi} />
@@ -358,13 +364,29 @@ function NextRunCard({ a, now, t }: { a: ApplicationItem; now: Date; t: ReturnTy
       <Text variant="label" tabular style={styles.nextSub}>
         {a.place.name} · {whenLine(a.slot)} · {feeText(a.slot)}
       </Text>
+      {mark ? (
+        <View style={styles.nextMark} accessible accessibilityLabel={mark}>
+          <Icon name={state === 'NO_SHOW' || state === 'MISSED' ? 'flag' : 'check'} size={14} strokeWidth={2.6} color="lamp300" />
+          <Text variant="label" weight="bold" color="lamp300">
+            {mark}
+          </Text>
+        </View>
+      ) : null}
+      {a.weatherAlert ? <WeatherAlertBanner alert={a.weatherAlert} rainPlan={a.slot.rainPlan} style={styles.nextAlert} /> : null}
+      {due && a.attendance ? <AttendanceAction slotId={a.slotId} attendance={a.attendance} onDone={reload} style={styles.nextAttend} /> : null}
       <View style={styles.nextActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${a.place.name} 길 찾기`} onPress={() => void openMapSearch(`${a.place.name} ${a.place.district}`)} style={({ pressed }) => [styles.nextAct, styles.nextActPrimary, pressed && styles.pressed]}>
-          <Day>
-            <Text variant="body" weight="bold">
+        <Pressable accessibilityRole="button" accessibilityLabel={`${a.place.name} 길 찾기`} onPress={() => void openMapSearch(`${a.place.name} ${a.place.district}`)} style={({ pressed }) => [styles.nextAct, !due && styles.nextActPrimary, pressed && styles.pressed]}>
+          {due ? (
+            <Text variant="body" weight="bold" color="surface">
               길 찾기
             </Text>
-          </Day>
+          ) : (
+            <Day>
+              <Text variant="body" weight="bold">
+                길 찾기
+              </Text>
+            </Day>
+          )}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="자리 정보와 운영 규칙" onPress={() => router.push({ pathname: '/slots/[id]', params: { id: a.slotId } })} style={({ pressed }) => [styles.nextAct, pressed && styles.pressed]}>
           <Text variant="body" weight="bold" color="surface">
@@ -423,6 +445,9 @@ const styles = StyleSheet.create({
   nextYachi: { position: 'absolute', right: 12, top: 10 },
   nextBig: { fontSize: 34, lineHeight: 42, letterSpacing: -1, marginTop: 2, marginBottom: 8 },
   nextSub: { marginTop: 2, color: 'rgba(255, 255, 255, 0.78)' },
+  nextMark: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8 },
+  nextAlert: { marginTop: 14 },
+  nextAttend: { marginTop: 14 },
   nextActions: { flexDirection: 'row', gap: 8, marginTop: 16 },
   nextAct: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#3D44A3' },
   nextActPrimary: { backgroundColor: colors.lamp400 },

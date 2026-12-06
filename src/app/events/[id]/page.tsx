@@ -155,6 +155,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <ul className="list-disc space-y-1 pl-5 text-sm text-ink-800">
           <li>{t('event.rule.closing', { text: slot.place.ruleClosing })}</li>
           <li>{t('event.rule.noise', { text: slot.place.ruleNoise })}</li>
+          {slot.rainPlan ? <li>{t(`rain.${slot.rainPlan}`)}</li> : null}
         </ul>
       </section>
 

@@ -16,7 +16,8 @@ async function main() {
   const { env } = await import('../lib/env');
   const { bootstrapFromSamples, collectorLog: log, runOutside, runQuarterly, runRealtime, runScores } = await import('../lib/collector/run');
   const { syncSlotStatuses } = await import('../lib/services/slots');
-  const { ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSchedule } = await import('../lib/seed/demo');
+  const { runOpsAlerts } = await import('../lib/services/run-safety');
+  const { ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSafety, ensureDemoSchedule } = await import('../lib/seed/demo');
 
   const args = new Set(process.argv.slice(2));
 
@@ -72,6 +73,9 @@ async function main() {
     try {
       const s = await syncSlotStatuses();
       if (s.closed || s.completed) log(`슬롯 상태 자동 전이: 모집 마감 ${s.closed}, 운영완료 ${s.completed}`);
+      // 운영 안전장치 알림: 날씨 경고, 참석 확인 요청, 참석 확인 누락
+      const o = await runOpsAlerts();
+      if (o.weather || o.reconfirm || o.missing) log(`운영 알림: 날씨 경고 ${o.weather}, 참석 확인 요청 ${o.reconfirm}, 참석 확인 누락 ${o.missing}`);
     } catch (e) {
       log(`슬롯 상태 전이 오류: ${(e as Error).message}`);
     } finally {
@@ -108,6 +112,7 @@ async function main() {
           await ensureDemoSchedule(new Date(), log);
           await ensureDemoOutcomes(log);
           await ensureDemoBusiness(log);
+          await ensureDemoSafety(log);
         }
         await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
       }

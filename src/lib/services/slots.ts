@@ -68,6 +68,8 @@ export interface SlotInput {
   sharePct?: number | null;
   applyDeadline: Date;
   note: string | null;
+  /** 비·눈이 올 때의 계획 */
+  rainPlan?: 'PROCEED' | 'POSTPONE' | 'CANCEL' | null;
   depositAmount?: number | null;
 }
 
@@ -87,6 +89,7 @@ export interface SlotFields {
   deadlineDate: string;
   deadlineTime: string;
   note: string | null;
+  rainPlan?: SlotInput['rainPlan'];
   depositAmount?: number;
 }
 
@@ -117,6 +120,7 @@ export function toSlotInput(d: SlotFields, depositBlank: boolean): { ok: true; i
       sharePct: d.sharePct,
       applyDeadline,
       note: d.note,
+      rainPlan: d.rainPlan ?? null,
       depositAmount: depositBlank ? null : (d.depositAmount ?? null),
     },
   };
@@ -152,6 +156,7 @@ export async function createSlot(actor: Actor, placeId: string, input: SlotInput
       sharePct: input.feeType === 'REVENUE_SHARE' ? (input.sharePct ?? 0) : null,
       applyDeadline: input.applyDeadline,
       note: input.note,
+      rainPlan: input.rainPlan ?? null,
       depositAmount: place.kind === 'PRIVATE_SPACE' ? (input.depositAmount ?? place.depositAmount ?? null) : null,
     },
     // 예시 거점에 올린 슬롯은 예시로 표시해야 하므로 거점의 예시 여부를 함께 돌려준다.

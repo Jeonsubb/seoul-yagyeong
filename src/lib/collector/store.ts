@@ -102,6 +102,8 @@ export async function storeRealtime(rt: RealtimeDataset, source: SnapshotSource)
       skyStatus: s.skyStatus,
       pm10Index: s.pm10Index,
       weatherAt: s.weatherAt,
+      // 예보는 실제 수집값만 저장한다(샘플 스냅샷의 예보로 경고를 내지 않는다)
+      ...(source === 'LIVE' && s.forecast?.length ? { forecast: s.forecast as unknown as Prisma.InputJsonValue } : {}),
     })),
     skipDuplicates: true,
   });

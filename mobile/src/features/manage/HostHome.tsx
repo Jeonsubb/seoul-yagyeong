@@ -11,6 +11,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Button, Card, Icon, SampleBadge, Screen, Text, YachiNote, useNight } from '@/components';
 import { HomeHeader, HomeSection, SmallPrimary, TodoCard, type TodoRowProps } from '@/features/home/parts';
 import { useNow } from '@/features/citizen/ui';
+import { ATTENDANCE_TEXT } from '@/features/safety/Attendance';
+import { WeatherAlertBanner } from '@/features/safety/WeatherAlert';
 import { colors, radius, tint } from '@/theme';
 import { homeQuery, type ManageHomeData, type TodoItem, type TonightRuns } from './api';
 import { ErrorBlock, LoadingBlock, PendingNotice } from './ui';
@@ -145,9 +147,12 @@ function TonightCard({ tonight }: { tonight: TonightRuns }) {
             {tonight.next.sample ? <SampleBadge label="예시" /> : null}
           </Pressable>
         ) : null}
+        {tonight.next?.weatherAlert ? <WeatherAlertBanner alert={tonight.next.weatherAlert} rainPlan={tonight.next.rainPlan} style={styles.alert} /> : null}
       </View>
     );
   }
+  // 날씨 경고는 오늘 밤 운영 가운데 가장 먼저 시작하는 것 하나만 보인다
+  const alerted = tonight.slots.find((s) => s.weatherAlert);
   const from = Date.parse(tonight.from);
   const nowIdx = Math.floor((now.getTime() - from) / 3_600_000);
   const max = Math.max(1, ...tonight.hourly);
@@ -187,18 +192,27 @@ function TonightCard({ tonight }: { tonight: TonightRuns }) {
           </Text>
         ))}
       </View>
+      {alerted?.weatherAlert ? <WeatherAlertBanner alert={alerted.weatherAlert} rainPlan={alerted.rainPlan} style={styles.alert} /> : null}
       <View style={styles.liveRows}>
         {tonight.slots.map((s) => (
           <Pressable
             key={s.slotId}
             accessibilityRole="link"
-            accessibilityLabel={`${s.placeName} ${s.title}, 방문 확인 ${s.checkins}건, QR과 심사 화면 열기`}
+            accessibilityLabel={`${s.placeName} ${s.title}${s.attendance && ATTENDANCE_TEXT[s.attendance] ? `, 셀러 ${ATTENDANCE_TEXT[s.attendance]}` : ''}, 방문 확인 ${s.checkins}건, QR과 심사 화면 열기`}
             onPress={() => router.push({ pathname: '/manage/slots/[id]', params: { id: s.slotId } })}
             style={({ pressed }) => [styles.liveRow, pressed && styles.pressed]}
           >
-            <Text variant="label" weight="semibold" numberOfLines={1} style={styles.shrink}>
-              {s.placeName} · {s.title}
-            </Text>
+            <View style={styles.liveName}>
+              <Text variant="label" weight="semibold" numberOfLines={1}>
+                {s.placeName} · {s.title}
+              </Text>
+              {/* 확정된 셀러의 출석: 참석 확인, 도착 확인, 노쇼 */}
+              {s.attendance && ATTENDANCE_TEXT[s.attendance] ? (
+                <Text variant="caption" weight="bold" color={s.attendance === 'NO_SHOW' || s.attendance === 'MISSED' ? 'danger' : s.attendance === 'ARRIVED' || s.attendance === 'RECONFIRMED' ? 'mint600' : 'ink600'} numberOfLines={1}>
+                  셀러 {ATTENDANCE_TEXT[s.attendance]}
+                </Text>
+              ) : null}
+            </View>
             <Text variant="label" weight="bold" tabular>
               {s.checkins}건
             </Text>
@@ -212,6 +226,8 @@ function TonightCard({ tonight }: { tonight: TonightRuns }) {
 
 const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
+  alert: { marginTop: 12 },
+  liveName: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.6 },
   pending: { marginBottom: 16 },
   more: { marginTop: 8 },

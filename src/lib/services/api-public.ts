@@ -29,6 +29,7 @@ import { liveShape, photoShape, rulesShape, slotShape, type LiveShape } from './
 import { markRecommended, toEventItem, type EventItem } from './events';
 import { findCheckinTarget } from './outcomes';
 import { getDataStamp, getPublicEvents, getPublicEventsByIds, latestSnapshots, ratingSummary, type LiveStatus, type PublicEvent } from './queries';
+import { weatherAlertsFor } from './run-safety';
 import { syncSlotStatuses } from './slots';
 import { BOARD_DAYS, findTrailOrigin, NEXT_TAKE, weeklyDistrictBoard } from './trail';
 
@@ -121,9 +122,10 @@ export async function eventDetail(id: string, now = new Date()) {
   });
   const app = slot?.applications[0];
   if (!slot || !app) return null;
-  const [liveMap, operatorRating] = await Promise.all([
+  const [liveMap, operatorRating, alerts] = await Promise.all([
     latestSnapshots(slot.place.hotspotCd ? [slot.place.hotspotCd] : [], now),
     ratingSummary(app.operatorId, 'PLACE_TO_OPERATOR'),
+    weatherAlertsFor([{ id: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: slot.status, hotspotCd: slot.place.hotspotCd }], now),
   ]);
   const { place } = slot;
   return {
@@ -138,6 +140,10 @@ export async function eventDetail(id: string, now = new Date()) {
     status: slot.status,
     bucket: classifyTonight(now, slot),
     ended: slot.endAt.getTime() <= now.getTime(),
+    /** 비·눈이 올 때의 계획(PROCEED 그대로, POSTPONE 미룸, CANCEL 취소). 정하지 않았으면 null */
+    rainPlan: slot.rainPlan,
+    /** 운영 시간에 걸친 비·눈·한파 예보(실제 수집 예보가 있을 때만). 24시간 안에 시작하는 일정에만 있다 */
+    weatherAlert: alerts.get(slot.id) ?? null,
     isSample: slot.isSample,
     sample: slot.isSample || place.isSample,
     operatorId: app.operatorId,

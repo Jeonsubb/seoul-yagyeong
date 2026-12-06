@@ -2,19 +2,25 @@
 
 import { canCreatePlace, type Actor, type Flags, type PlaceKindKey } from '../domain/permissions';
 import { MIN_DAYS_FOR_CLAIM } from '../domain/report';
+import { attendanceState, canMarkNoShow } from '../domain/run-safety';
 import { checkSlotEvent, type SlotEvent, type SlotStatusKey } from '../domain/slot-status';
 import { applicationShape } from './api-operator';
 import { photoShape, rulesShape, settlementShape, slotShape } from './api-shapes';
 import { findManagedPlace, listPlaceSlots, loadManageHome, loadManageSlot, loadPlaceReport, type ManageSlotView } from './manage';
+import { reliabilityOf, weatherAlertsFor } from './run-safety';
 import { ServiceError, rulesText, syncSlotStatuses } from './slots';
 import { verificationsOf } from './verifications';
 
 const STATUSES: SlotStatusKey[] = ['RECRUITING', 'REVIEWING', 'CONFIRMED', 'COMPLETED', 'SETTLED', 'CANCELLED'];
 
 /** 관리 홈: 지금 할 일과 내 자리 */
-export async function manageHome(user: Actor, kind: PlaceKindKey, flags: Flags) {
+export async function manageHome(user: Actor, kind: PlaceKindKey, flags: Flags, now = new Date()) {
   await syncSlotStatuses().catch(() => undefined);
   const { places, todo, tonight } = await loadManageHome(user, kind);
+  const runs = [...tonight.slots, ...(tonight.next ? [tonight.next] : [])];
+  const alerts = await weatherAlertsFor(runs.map((s) => ({ id: s.id, startAt: s.startAt, endAt: s.endAt, status: s.status, hotspotCd: s.place.hotspotCd })), now);
+  /** 확정된 셀러의 출석 상태와 날씨 경고, 우천 계획 */
+  const safety = (s: (typeof runs)[number]) => ({ attendance: s.applications[0] ? attendanceState(s.applications[0], s, now) : null, weatherAlert: alerts.get(s.id) ?? null, rainPlan: s.rainPlan });
   return {
     kind,
     /** PENDING이면 승인 대기라 자리를 등록할 수 없다 */
@@ -54,9 +60,11 @@ export async function manageHome(user: Actor, kind: PlaceKindKey, flags: Flags) 
         placeName: s.place.name,
         checkins: s.checkins.length,
         sample: s.isSample || s.place.isSample,
+        /** attendance: 확정된 셀러의 출석 상태, weatherAlert: 운영 시간의 비·눈·한파 예보(없으면 null), rainPlan: 우천 계획 */
+        ...safety(s),
       })),
       next: tonight.next
-        ? { slotId: tonight.next.id, title: tonight.next.title, startAt: tonight.next.startAt, endAt: tonight.next.endAt, placeName: tonight.next.place.name, sample: tonight.next.isSample || tonight.next.place.isSample }
+        ? { slotId: tonight.next.id, title: tonight.next.title, startAt: tonight.next.startAt, endAt: tonight.next.endAt, placeName: tonight.next.place.name, sample: tonight.next.isSample || tonight.next.place.isSample, ...safety(tonight.next) }
         : null,
     },
     places: places.map((p) => ({
@@ -100,6 +108,8 @@ export async function managePlace(user: Actor, placeId: string, flags: Flags) {
       lat: place.lat,
       lng: place.lng,
       rules: rulesShape(place),
+      /** 현장 비상 연락처. 확정된 셀러에게만 보인다 */
+      emergencyContact: place.emergencyContact,
       permitBasis: place.permitBasis,
       kitchenReady: place.kitchenReady,
       kitchenNote: place.kitchenNote,
@@ -130,6 +140,11 @@ export async function manageSlot(user: Actor, slotId: string, flags: Flags, now 
   if (v.status === 'FORBIDDEN') throw new ServiceError('내가 등록한 자리만 관리할 수 있어요.', 403);
   const { slot, accepted } = v;
   const { place, settlement } = slot;
+  const [alerts, reliable] = await Promise.all([
+    weatherAlertsFor([{ id: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: slot.status, hotspotCd: place.hotspotCd }], now),
+    // 출석 기록도 성과와 같이 이 슬롯과 같은 종류(예시/실제)의 운영만 센다
+    reliabilityOf(slot.applications.map((a) => a.operatorId), v.isSample, now),
+  ]);
 
   const applicant = (a: SlotApp) => ({
     ...applicationShape(a),
@@ -142,6 +157,8 @@ export async function manageSlot(user: Actor, slotId: string, flags: Flags, now 
     verified: { business: v.bizOk.has(a.operatorId), food: v.foodOk.has(a.operatorId) },
     /** 지난 운영의 누적 성과. 모집중·심사중일 때만 있고, 이 슬롯과 같은 종류(예시/실제)의 운영만 센다 */
     history: v.history?.get(a.operatorId) ?? null,
+    /** 출석 기록: 끝난 운영 수(runs)와 그 가운데 노쇼 수(noShows) */
+    reliability: reliable.get(a.operatorId) ?? { runs: 0, noShows: 0 },
   });
   const review = (r: ManageSlotView['myReview']) => (r ? { id: r.id, rating: r.rating, comment: r.comment, authorName: r.author.name, isSample: r.isSample, createdAt: r.createdAt } : null);
   const awaitingSalesReport = slot.feeType === 'REVENUE_SHARE' && settlement?.salesAmount == null;
@@ -157,6 +174,10 @@ export async function manageSlot(user: Actor, slotId: string, flags: Flags, now 
     canAccept: slot.status === 'REVIEWING',
     candidates: v.candidates.map(applicant),
     accepted: accepted ? applicant(accepted) : null,
+    /** 확정된 셀러의 출석: 지금 상태와, 노쇼로 기록할 수 있는지(POST /manage/slots/{id}/no-show). 확정 전이면 null */
+    attendance: accepted ? { state: attendanceState(accepted, slot, now), canMarkNoShow: canMarkNoShow(accepted, slot, now) } : null,
+    /** 운영 시간에 걸친 비·눈·한파 예보(실제 수집 예보가 있을 때만) */
+    weatherAlert: alerts.get(slot.id) ?? null,
     /** 거절됐거나 지원을 취소한 지원서 */
     others: v.others.map(applicant),
     /** 확정 시점의 운영 규칙 동의 기록과 그때의 규칙 원문 */

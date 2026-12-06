@@ -209,7 +209,7 @@ test('API만으로 슬롯 등록 → 지원 → 모집 마감 → 수락까지 �
   const slot = await data(
     await request.post(`${API}/manage/places/${placeId}/slots`, {
       headers: mg,
-      data: { title: SLOT_TITLE, date: kstDate(3), startTime: '19:00', endTime: '22:00', allowedTypes: ['GOODS', 'PERFORMANCE'], areaSqm: 12, hasPower: true, hasWater: false, feeType: 'FREE', deadlineDate: kstDate(1), deadlineTime: '23:59', note: 'API 테스트로 만든 슬롯' },
+      data: { title: SLOT_TITLE, date: kstDate(3), startTime: '19:00', endTime: '22:00', allowedTypes: ['GOODS', 'PERFORMANCE'], areaSqm: 12, hasPower: true, hasWater: false, feeType: 'FREE', deadlineDate: kstDate(1), deadlineTime: '23:59', rainPlan: 'POSTPONE', note: 'API 테스트로 만든 슬롯' },
     }),
     201,
   );

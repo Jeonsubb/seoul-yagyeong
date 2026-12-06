@@ -2,6 +2,7 @@
 // 컬럼명은 2026-12-01 실제 응답과 공식 명세로 확인했다(docs/data.md 참고).
 
 import { epsg5181ToWgs84, median } from '../geo';
+import type { ForecastHour } from '../domain/run-safety';
 import { parseSeoulTime } from '../time';
 
 type Row = Record<string, unknown>;
@@ -194,6 +195,8 @@ export interface CitySnapshotN {
   skyStatus: string | null;
   pm10Index: string | null;
   weatherAt: Date | null;
+  /** 24시간 예보(시간별). 응답에 없으면 null */
+  forecast: ForecastHour[] | null;
   /** 응답 안의 교통 시설 좌표로 추정한 장소 중심 */
   lat: number | null;
   lng: number | null;
@@ -249,7 +252,13 @@ export function normalizeCityData(city: Row): CitySnapshotN | null {
 
   const cm = firstOf(city.LIVE_CMRCL_STTS);
   const w = firstOf(city.WEATHER_STTS);
-  const fc = w && Array.isArray(w.FCST24HOURS) ? ((w.FCST24HOURS as Row[])[0] ?? null) : null;
+  const fcst = w && Array.isArray(w.FCST24HOURS) ? (w.FCST24HOURS as Row[]) : [];
+  const fc = fcst[0] ?? null;
+  // 24시간 예보: 시각을 읽을 수 있는 칸만 남긴다
+  const forecast: ForecastHour[] = fcst.flatMap((f) => {
+    const at = parseSeoulTime(f.FCST_DT);
+    return at ? [{ at: at.toISOString(), temp: numOrNull(f.TEMP), rainChance: numOrNull(f.RAIN_CHANCE), precptType: strOrNull(f.PRECPT_TYPE), sky: strOrNull(f.SKY_STTS) }] : [];
+  });
   const center = estimateCenter(city);
 
   return {
@@ -272,6 +281,7 @@ export function normalizeCityData(city: Row): CitySnapshotN | null {
     skyStatus: fc ? strOrNull(fc.SKY_STTS) : null,
     pm10Index: w ? strOrNull(w.PM10_INDEX) : null,
     weatherAt: w ? parseSeoulTime(w.WEATHER_TIME) : null,
+    forecast: forecast.length ? forecast : null,
     lat: center?.lat ?? null,
     lng: center?.lng ?? null,
     coordSource: center?.source ?? null,

@@ -74,6 +74,7 @@ test('호스트가 슬롯을 등록한다', async () => {
   // 시민 화면의 "이번 주"(7일 이내)에 들어오도록 3일 뒤로 잡는다
   await manager.locator(`[data-picker=\"date\"] [data-date=\"${kstDate(3)}\"]`).click();
   await manager.locator(`[data-picker=\"deadlineDate\"] [data-date=\"${kstDate(1)}\"]`).click();
+  await manager.getByRole('radio', { name: '다른 날로 미뤄요' }).check();
   await manager.getByRole('checkbox', { name: '공연' }).check();
   await manager.getByRole('checkbox', { name: '체험' }).check();
   // 음식 유형은 1단계에서 "준비 중"으로 비활성화돼 있다

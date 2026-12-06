@@ -2,8 +2,10 @@
 
 import type { Application } from '@prisma/client';
 import { canWithdrawApplication, type Actor, type Flags } from '../domain/permissions';
+import { attendanceState, safetyItems } from '../domain/run-safety';
 import { settlementShape, slotShape, rulesShape } from './api-shapes';
 import { loadOperatorHome, loadSlotForApply, searchRecruitingSlots, type OperatorHome, type SlotSearchQuery } from './operator';
+import { weatherAlertsFor } from './run-safety';
 import { DAMAGE_TERMS_TEXT, DAMAGE_TERMS_VERSION, rulesText, syncSlotStatuses } from './slots';
 
 /** 지원서 */
@@ -20,6 +22,10 @@ export function applicationShape(a: Application) {
     targetAges: a.targetAges,
     decidedAt: a.decidedAt,
     decisionNote: a.decisionNote,
+    /** 출석 기록: 참석 확인, 현장 도착 확인, 호스트가 남긴 노쇼 표시 */
+    reconfirmedAt: a.reconfirmedAt,
+    arrivedAt: a.arrivedAt,
+    noShowAt: a.noShowAt,
     isSample: a.isSample,
     createdAt: a.createdAt,
   };
@@ -46,8 +52,17 @@ export async function slotDetail(id: string, user: Actor | null, flags: Flags, n
   if (!v) return null;
   const { slot, mine, profile, perm } = v;
   const { place } = slot;
+  const accepted = mine?.status === 'ACCEPTED' ? mine : null;
+  const alerts = await weatherAlertsFor([{ id: slot.id, startAt: slot.startAt, endAt: slot.endAt, status: slot.status, hotspotCd: place.hotspotCd }], now);
   return {
     slot: { ...slotShape(slot, place), applicantCount: slot._count.applications, allowedTypesEnabled: v.allowed },
+    /** 운영 시간에 걸친 비·눈·한파 예보(실제 수집 예보가 있을 때만). 확정됐고 24시간 안에 시작하는 슬롯에만 있다 */
+    weatherAlert: alerts.get(slot.id) ?? null,
+    /**
+     * 내가 확정된 셀러일 때의 출석: state는 지금 할 일(RECONFIRM_DUE 참석 확인, ARRIVE_DUE 도착 확인 …),
+     * safetyItems는 도착 확인을 하면서 점검할 항목, emergencyContact는 현장 비상 연락처다. 그 밖에는 null
+     */
+    attendance: accepted ? { state: attendanceState(accepted, slot, now), safetyItems: safetyItems(accepted.contentType), emergencyContact: place.emergencyContact } : null,
     place: {
       id: place.id,
       kind: place.kind,
@@ -75,12 +90,17 @@ export async function slotDetail(id: string, user: Actor | null, flags: Flags, n
 type HomeApp = OperatorHome['apps'][number];
 
 /** 셀러의 "내 활동". 지원서 묶음은 웹 화면과 같은 기준으로 나눈다. */
-export async function operatorHome(user: Actor & { isSample: boolean }) {
+export async function operatorHome(user: Actor & { isSample: boolean }, now = new Date()) {
   await syncSlotStatuses().catch(() => undefined);
   const h = await loadOperatorHome(user);
+  const alerts = await weatherAlertsFor(h.upcoming.map((a) => ({ id: a.slot.id, startAt: a.slot.startAt, endAt: a.slot.endAt, status: a.slot.status, hotspotCd: a.slot.place.hotspotCd })), now);
   const item = (a: HomeApp) => ({
     ...applicationShape(a),
     canWithdraw: canWithdrawApplication(user, a, a.slot.status).ok,
+    /** 확정된 일정의 출석 상태와 도착 확인 때 점검할 항목, 현장 비상 연락처. 확정되지 않은 지원서는 null */
+    attendance: a.status === 'ACCEPTED' ? { state: attendanceState(a, a.slot, now), safetyItems: safetyItems(a.contentType), emergencyContact: a.slot.place.emergencyContact } : null,
+    /** 운영 시간에 걸친 비·눈·한파 예보. 확정됐고 24시간 안에 시작하는 일정에만 있다 */
+    weatherAlert: alerts.get(a.slot.id) ?? null,
     slot: slotShape(a.slot, a.slot.place),
     place: { id: a.slot.place.id, name: a.slot.place.name, district: a.slot.place.district, isSample: a.slot.place.isSample },
     settlement: settlementShape(a.slot.settlement),
