@@ -1,20 +1,24 @@
-// 콘텐츠 상세(/events/{슬롯 id}). 유형·예시 표시·추천 연령대, 제목, 셀러와 별점, 일시와 장소,
-// 지금 이 근처의 혼잡도·날씨(기준 시각과 출처), 소개, 위치, 이용 안내, 찜·공유, 신고.
-import { startsInLabel } from '@shared/domain/tonight';
+// 콘텐츠 상세(/events/{슬롯 id}). 위쪽을 큰 그림(거점 사진이 있으면 사진, 없으면 유형별 밤 풍경 그림)으로 채우고,
+// 그 아래 흰 시트에 유형·예시 표시, 제목, 셀러와 별점, 언제·어디·지금 이 근처(혼잡도·날씨, 기준 시각과 출처)를 한 묶음으로,
+// 소개, 추천 연령대, 위치, 이용 안내, 신고를 둔다. 뒤로·공유·찜은 그림 위의 동그란 버튼이고, 아래에 길 찾기와 QR 방문 확인을 붙인다.
 import { formatKstRange } from '@shared/time';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useCallback, useRef, useState } from 'react';
+import { Image, Linking, Pressable, Share, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL, isApiError } from '@/api/client';
 import { useAppRole, useGoHome } from '@/auth/roles';
-import { Button, Card, Chip, Divider, Icon, Notice, SampleBadge, Screen, Text, YachiNote } from '@/components';
-import { useEvent, useMeta } from '@/features/citizen/api';
+import { Button, Card, Chip, Icon, NightArt, Notice, SampleBadge, Screen, Text, YachiNote } from '@/components';
+import { useEvent, useMeta, usePlace } from '@/features/citizen/api';
 import { FavoriteButton } from '@/features/citizen/EventCard';
 import { MapBox } from '@/features/citizen/MapBox';
 import { ReportSheet } from '@/features/citizen/ReportSheet';
 import { DataStampLine, ErrorNote, LiveLine, Loading, SectionTitle, Stars, useNow } from '@/features/citizen/ui';
 import { useLocale, useT } from '@/i18n';
-import { colors, radius, tint } from '@/theme';
+import { durationText } from '@/lib/dates';
+import { openDirections } from '@/lib/maps';
+import { colors, radius, shadow, tint } from '@/theme';
 
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +34,19 @@ export default function EventScreen() {
   const meta = useMeta();
   const [reporting, setReporting] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
+  const insets = useSafeAreaInsets();
+  // 거점의 첫 사진(있으면 큰 그림 대신 쓴다)
+  const photo = usePlace(e?.place.id ?? '').data?.photos[0];
+  // 큰 그림 위에서는 상태 표시줄 글자를 흰색으로, 본문이 위로 올라오면 다시 남색으로 둔다. 화면을 떠나면 되돌린다
+  const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!e) return undefined;
+      setStatusBarStyle(scrolledRef.current ? 'dark' : 'light');
+      return () => setStatusBarStyle('dark');
+    }, [e]),
+  );
 
   if (!e) {
     const notFound = isApiError(error) && error.isNotFound;
@@ -55,6 +72,7 @@ export default function EventScreen() {
   const end = new Date(e.endAt);
   const when = formatKstRange(start, end, locale);
   const tonight = e.bucket === 'NOW' || e.bucket === 'SOON';
+  const whenSub = e.bucket === 'NOW' ? t('m.event.endsIn', { time: durationText(end.getTime() - now.getTime(), t) }) : e.bucket === 'SOON' ? t('m.event.startsIn', { time: durationText(start.getTime() - now.getTime(), t) }) : null;
 
   const share = async () => {
     setShareFailed(false);
@@ -65,20 +83,68 @@ export default function EventScreen() {
       setShareFailed(true);
     }
   };
+  const directions = () => void openDirections(e.place.lat, e.place.lng, e.place.name);
+
+  // 화면 위의 큰 그림: 거점 사진이 있으면 첫 사진, 없으면 유형별 밤 풍경 그림. 위쪽은 상태 표시줄 글자가 읽히게 어둡게 깐다
+  const hero = (
+    <View style={[styles.hero, { height: HERO_HEIGHT + insets.top }]}>
+      {photo ? (
+        <Image source={{ uri: `${API_URL}${photo.url}` }} accessibilityLabel={photo.alt ?? t('m.event.photoAlt', { place: e.place.name })} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      ) : (
+        <NightArt type={e.typeKey} style={StyleSheet.absoluteFill} />
+      )}
+      <View pointerEvents="none" style={[styles.scrim, { height: insets.top + 96 }]} />
+    </View>
+  );
+
+  // 그림 위에 떠 있는 동그란 버튼: 뒤로, 공유, 찜. 본문이 위로 올라오면 상태 표시줄 뒤에 흰 띠를 깐다
+  const overlay = (
+    <>
+      {scrolled ? <View pointerEvents="none" style={[styles.statusBand, { height: insets.top + 64 }]} /> : null}
+      <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + 6 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={() => (router.canGoBack() ? router.back() : goHome())} style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
+          <Icon name="back" size={22} strokeWidth={2.4} color="ink900" />
+        </Pressable>
+        <View style={styles.overlayRight}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('share.button')} onPress={() => void share()} style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
+            <Icon name="share" size={20} strokeWidth={2.1} color="ink900" />
+          </Pressable>
+          <View style={styles.circle}>
+            <FavoriteButton id={e.id} title={e.title} compact />
+          </View>
+        </View>
+      </View>
+    </>
+  );
 
   return (
     <Screen
-      backLabel={backLabel}
-      // 오늘 밤 열리는 콘텐츠에서는 현장 QR을 바로 찍을 수 있게 주요 버튼을 아래에 붙인다
-      footer={tonight ? <Button title={t('m.scan.title')} icon={<Icon name="qr" size={20} />} onPress={() => router.push('/scan')} /> : undefined}
+      hero={hero}
+      overlay={overlay}
+      scrollProps={{
+        scrollEventThrottle: 32,
+        onScroll: (ev) => {
+          const past = ev.nativeEvent.contentOffset.y > HERO_HEIGHT - 40;
+          if (past !== scrolledRef.current) {
+            scrolledRef.current = past;
+            setScrolled(past);
+            setStatusBarStyle(past ? 'dark' : 'light');
+          }
+        },
+      }}
+      // 아래에 붙는 버튼: 길 찾기와, 오늘 밤 열리는 콘텐츠면 현장 QR로 방문 확인. 노란 버튼은 하나만 둔다
+      footer={
+        <View style={styles.footerRow}>
+          <Button variant={tonight ? 'secondary' : 'primary'} title={t('m.event.directions')} onPress={directions} style={tonight ? [styles.dirButton, styles.solid] : styles.flex} />
+          {tonight ? <Button title={t('m.event.checkin')} icon={<Icon name="qr" size={20} />} onPress={() => router.push('/scan')} style={styles.flex} /> : null}
+        </View>
+      }
     >
       <View style={styles.chips}>
         <Chip label={t(`contentType.${e.typeKey}`)} />
         {e.bucket === 'NOW' ? <Chip tone="night" label={t('bucket.NOW')} /> : null}
-        {e.bucket === 'SOON' ? <Chip tone="lamp" label={startsInLabel(now, start, locale)} /> : null}
         {e.ended ? <Chip label={t('event.ended')} /> : null}
         {e.sample ? <SampleBadge /> : null}
-        <Chip label={`${t('age.target')}: ${e.ages.length ? e.ages.map((a) => t(`age.${a}`)).join(' · ') : t('age.all')}`} />
       </View>
       <Text variant="title" accessibilityRole="header" style={styles.title}>
         {e.title}
@@ -96,6 +162,11 @@ export default function EventScreen() {
           </>
         ) : null}
       </View>
+      {shareFailed ? (
+        <Text variant="caption" color="danger" style={styles.shareNote} accessibilityLiveRegion="polite">
+          {t('m.share.failed')}
+        </Text>
+      ) : null}
 
       {e.sample ? (
         <Notice tone="sample" style={styles.gap12}>
@@ -103,64 +174,69 @@ export default function EventScreen() {
         </Notice>
       ) : null}
 
-      <View style={styles.actions}>
-        <FavoriteButton id={e.id} title={e.title} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('share.button')} onPress={() => void share()} style={({ pressed }) => [styles.shareButton, pressed && styles.pressed]}>
-          <Icon name="share" size={20} color="ink900" />
-          <Text variant="body" weight="semibold">
-            {t('share.button')}
-          </Text>
-        </Pressable>
-      </View>
-      {shareFailed ? (
-        <Text variant="caption" color="danger" style={styles.shareNote} accessibilityLiveRegion="polite">
-          {t('m.share.failed')}
-        </Text>
-      ) : null}
-
-      <Card style={styles.gap16}>
+      {/* 언제·어디·지금 이 근처를 한 묶음으로 */}
+      <View style={styles.info}>
         <View style={styles.infoRow}>
-          <Icon name="clock" size={18} color="lamp500" />
-          <Text variant="lead" tabular style={styles.infoText}>
-            {when}
-          </Text>
+          <View style={styles.infoIcon}>
+            <Icon name="clock" size={18} strokeWidth={2.1} color="night700" />
+          </View>
+          <View style={styles.infoText}>
+            <Text variant="body" weight="bold" tabular>
+              {when}
+            </Text>
+            {whenSub ? (
+              <Text variant="label" color="ink600" tabular>
+                {whenSub}
+              </Text>
+            ) : null}
+          </View>
         </View>
+        <View style={styles.infoLine} />
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`${e.place.name}, ${e.place.address}`}
           onPress={() => router.push(`/places/${e.place.id}`)}
-          style={({ pressed }) => [styles.infoRow, styles.placeRow, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.infoRow, pressed && styles.pressed]}
         >
-          <View style={styles.pinIcon}>
-            <Icon name="pin" size={18} color="lamp500" />
+          <View style={styles.infoIcon}>
+            <Icon name="pin" size={18} strokeWidth={2.1} color="night700" />
           </View>
           <View style={styles.infoText}>
-            <Text variant="lead" weight="semibold">
+            <Text variant="body" weight="bold">
               {e.place.name}
             </Text>
             <Text variant="label" color="ink600">
               {e.place.address}
             </Text>
           </View>
-          <Icon name="chevron" size={18} color="ink300" />
+          <Icon name="chevron" size={16} color="ink300" />
         </Pressable>
-        <Divider />
-        <Text variant="caption" weight="semibold" color="ink600" style={styles.nearby}>
-          {t('event.nearbyNow')}
-        </Text>
-        <LiveLine live={e.live} />
-      </Card>
+        <View style={styles.infoLine} />
+        <View style={styles.infoRow}>
+          <View style={styles.infoIcon}>
+            <Icon name="bolt" size={18} strokeWidth={2.1} color="night700" />
+          </View>
+          <View style={styles.infoText}>
+            <Text variant="caption" weight="semibold" color="ink600" style={styles.nearby}>
+              {t('event.nearbyNow')}
+            </Text>
+            <LiveLine live={e.live} />
+          </View>
+        </View>
+      </View>
 
-      <SectionTitle style={styles.section}>{t('event.intro')}</SectionTitle>
-      <Text variant="lead" color="ink800">
+      <Text variant="lead" color="ink800" style={styles.intro}>
         {e.intro}
       </Text>
+      <View style={styles.tags}>
+        <Chip label={`${t('age.target')}: ${e.ages.length ? e.ages.map((a) => t(`age.${a}`)).join(' · ') : t('age.all')}`} />
+      </View>
       {e.portfolioUrl ? (
         <Button small block={false} variant="secondary" title={t('event.portfolio')} onPress={() => void Linking.openURL(e.portfolioUrl!).catch(() => undefined)} style={styles.gap12} />
       ) : null}
 
       <SectionTitle style={styles.section}>{t('event.location')}</SectionTitle>
-      <MapBox ariaLabel={t('event.mapAria', { place: e.place.name })} pins={[{ id: e.place.id, lat: e.place.lat, lng: e.place.lng, title: e.place.name, description: e.place.address }]} height={220} singleDelta={0.012} showLocate />
+      <MapBox ariaLabel={t('event.mapAria', { place: e.place.name })} pins={[{ id: e.place.id, lat: e.place.lat, lng: e.place.lng, title: e.place.name, description: e.place.address }]} height={200} singleDelta={0.012} showLocate />
       {e.place.isSample ? (
         <Text variant="caption" color="ink500" style={styles.mapNote}>
           {t('event.sampleLocation')}
@@ -192,26 +268,40 @@ export default function EventScreen() {
   );
 }
 
+const HERO_HEIGHT = 290;
+
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 },
+  flex: { flex: 1 },
+  hero: { width: '100%', overflow: 'hidden' },
+  scrim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundImage: 'linear-gradient(to bottom, rgba(21, 23, 59, 0.5) 0%, rgba(21, 23, 59, 0) 100%)' },
+  statusBand: { position: 'absolute', top: 0, left: 0, right: 0, backgroundImage: `linear-gradient(to bottom, ${colors.paper} 0%, ${colors.paper} 55%, rgba(255, 255, 255, 0) 100%)` },
+  overlay: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  overlayRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // 그림 위의 흰 동그라미(터치 영역 44)
+  circle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255, 255, 255, 0.94)', boxShadow: shadow.float },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 },
   title: { marginBottom: 4 },
   operator: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   gap12: { marginTop: 12 },
-  gap16: { marginTop: 16 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 16 },
-  shareButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.md, backgroundColor: tint(0.14), paddingHorizontal: 14 },
   shareNote: { marginTop: 6 },
   pressed: { opacity: 0.6 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  placeRow: { minHeight: 44, alignItems: 'flex-start', marginTop: 10, marginBottom: 12 },
-  pinIcon: { marginTop: 3 },
-  infoText: { flex: 1 },
-  nearby: { marginTop: 12, marginBottom: 6 },
-  section: { marginTop: 24 },
+  info: { marginTop: 18, borderRadius: 20, backgroundColor: tint(0.05), paddingHorizontal: 16, paddingVertical: 4 },
+  infoRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  infoIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.surface },
+  infoText: { flex: 1, gap: 1 },
+  infoLine: { height: StyleSheet.hairlineWidth, marginLeft: 48, backgroundColor: tint(0.14) },
+  nearby: { marginBottom: 2 },
+  intro: { marginTop: 18 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 },
+  section: { marginTop: 28 },
   mapNote: { marginTop: 6 },
   rules: { gap: 6 },
   rule: { flexDirection: 'row', gap: 8 },
   bullet: { width: 5, height: 5, borderRadius: 2.5, marginTop: 9, backgroundColor: colors.ink500 },
   ruleText: { flex: 1 },
   report: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 16, borderRadius: radius.md, backgroundColor: tint(0.05), paddingHorizontal: 14 },
+  footerRow: { flexDirection: 'row', gap: 10 },
+  dirButton: { width: 128 },
+  // 아래에 붙는 보조 버튼은 뒤의 글자가 비치지 않게 불투명한 면을 쓴다
+  solid: { backgroundColor: colors.night100 },
 });

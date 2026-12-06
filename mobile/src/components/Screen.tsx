@@ -45,6 +45,13 @@ export interface ScreenProps {
   /** 당겨서 새로 고침 등 ScrollView에 넘길 값 */
   scrollProps?: Omit<ScrollViewProps, 'children' | 'contentContainerStyle'>;
   contentStyle?: StyleProp<ViewStyle>;
+  /**
+   * 화면 맨 위를 꽉 채우는 그림(상세 화면의 큰 그림). 주면 본문이 그 아래에서 둥근 시트처럼 겹쳐 올라온다.
+   * 상단 바는 그리지 않으므로(bar를 'none'으로 본다) 뒤로 가기 같은 버튼은 overlay로 얹는다.
+   */
+  hero?: ReactNode;
+  /** 스크롤과 상관없이 화면 위에 떠 있는 요소(그림 위의 동그란 버튼 등) */
+  overlay?: ReactNode;
   children?: ReactNode;
 }
 
@@ -77,9 +84,11 @@ export function Screen({
   disclaimer,
   scrollProps,
   contentStyle,
+  hero,
+  overlay,
   children,
 }: ScreenProps) {
-  const kind = bar ?? (backLabel !== undefined ? 'back' : 'brand');
+  const kind = hero ? 'none' : (bar ?? (backLabel !== undefined ? 'back' : 'brand'));
   const insets = useSafeAreaInsets();
   const pad = useScreenInsets(kind, sheet);
   const showDisclaimer = disclaimer ?? kind === 'brand';
@@ -87,7 +96,7 @@ export function Screen({
   const bottomPad = footer ? footerBottom + FOOTER_HEIGHT + 28 : pad.bottom;
 
   const body = (
-    <View style={[styles.inner, contentStyle]}>
+    <View style={[styles.inner, hero ? styles.sheetBody : null, contentStyle]}>
       {title ? (
         <View style={styles.header}>
           <View style={styles.titleRow}>
@@ -120,8 +129,9 @@ export function Screen({
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
           {...scrollProps}
-          contentContainerStyle={[styles.scrollContent, { paddingTop: pad.top, paddingBottom: bottomPad }]}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: hero ? 0 : pad.top, paddingBottom: bottomPad }]}
         >
+          {hero}
           {body}
         </ScrollView>
       ) : (
@@ -129,10 +139,12 @@ export function Screen({
       )}
 
       {/* 가장자리 처리: 떠 있는 바 아래로 본문이 지나갈 때 화면 끝에서 흰색으로 옅어진다 */}
-      {kind !== 'none' ? <View pointerEvents="none" style={[styles.fadeTop, { height: pad.top + 8 }]} /> : null}
+      {/* 상단 바 뒤는 흰색으로 꽉 채우고(바에 배경이 없다), 그 아래 16px 동안 옅어진다 */}
+      {kind !== 'none' ? <View pointerEvents="none" style={[styles.fadeTop, { height: pad.top + 8, backgroundImage: `linear-gradient(to bottom, ${colors.paper} 0%, ${colors.paper} ${Math.round(((pad.top - 16) / (pad.top + 8)) * 100)}%, ${WHITE_0} 100%)` }]} /> : null}
       {pad.bottom > 40 || footer ? <View pointerEvents="none" style={[styles.fadeBottom, { height: bottomPad + 8 }]} /> : null}
 
       {kind !== 'none' ? <TopBar backLabel={kind === 'back' ? (backLabel ?? '') : undefined} right={barRight} /> : null}
+      {overlay}
       {footer ? (
         <View style={[styles.footer, { bottom: footerBottom }]}>
           <View style={styles.footerInner}>{footer}</View>
@@ -167,6 +179,8 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
   inner: { flexGrow: 1, width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: layout.gutter },
   header: { marginBottom: 20 },
+  // 큰 그림 위로 겹쳐 올라오는 흰 시트
+  sheetBody: { marginTop: -28, paddingTop: 22, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.paper },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   title: { flexShrink: 1 },
   subtitle: { marginTop: 4 },

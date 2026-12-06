@@ -459,6 +459,34 @@ Authorization: Bearer {token}
 } }
 ```
 
+### GET /outside
+
+서울의 다른 밤: 이 플랫폼의 일정이 아닌 **서울시 공공데이터**의 밤 즐길거리다. 화면에는 출처 배지를 붙이고 플랫폼 일정처럼 보이게 하지 않는다.
+출처는 서울 열린데이터광장의 서울시 문화행사 정보(OA-15486, `culturalEventInfo`)와 서울시 야경명소 정보(OA-22579, `viewNightSpot`)이고, 둘 다 원천은 서울문화포털이며 공공누리 1유형(출처 표시)이다. 수집기가 6시간마다 받는다.
+
+- `events`: 그 밤의 날짜(`day`, 새벽 6시 전이면 전날)에 기간이 걸치고 시간 표기에 저녁 시간이 있는 문화행사. 끝나는 날이 가까운 순, 최대 60건. 어린이·학생 대상 행사는 뺀다.
+- `spots`: 야경명소 전부(약 50곳).
+
+```jsonc
+{ "ok": true, "data": {
+  "day": "2026-12-04",
+  "stamp": { "lastSuccessAt": "2026-12-04T19:24:01.895Z", "mode": "LIVE" },   // SAMPLE이면 저장된 샘플 스냅샷
+  "sources": { "CULTURE_EVENT": { "service": "culturalEventInfo", "dataset": "OA-15486", "label": "서울시 문화행사 정보", "origin": "서울문화포털" }, "NIGHT_VIEW": { … } },
+  "events": [ {
+    "id": "…", "source": "CULTURE_EVENT", "category": "연극",          // 분류·이름·시간은 원문(한국어) 그대로
+    "title": "[강동문화재단] 리트플레이 [겨울나그네]", "placeName": "강동아트센터 대극장 한강", "district": "강동구",
+    "lat": 37.55, "lng": 127.14, "startDate": "2026-12-04", "endDate": "2026-12-05",
+    "timeText": "12.04.(금) 19:30 / 12.05.(토) 15:00",                   // 원문. 화면이 해석하지 않는다
+    "isFree": false, "imageUrl": "https://culture.seoul.go.kr/…", "url": "https://culture.seoul.go.kr/…", "sample": false
+  } ],
+  "spots": [ { "source": "NIGHT_VIEW", "category": "공공시설", "title": "반포대교 달빛무지개 분수", "startDate": null, "endDate": null, "timeText": "성수기(7~8월) 12:00, 19:30 …", "imageUrl": null, … } ]
+} }
+```
+
+### GET /outside/{id}
+
+한 건의 자세한 정보. 목록의 항목에 `address`, `feeText`, `description`(태그를 걷어 낸 원문 소개), `transit`(지하철·버스), `fetchedAt`, `sourceInfo`(목록의 `sources` 한 칸), `stamp`가 더해진다. 없으면 404.
+
 ### GET /score?gu=&category=&all=
 
 야간 입지 점수의 순위와 지도다.
@@ -713,6 +741,17 @@ Authorization: Bearer {token}
     "task": "REVIEW_APPLICANTS",                  // REVIEW_APPLICANTS 지원자 심사 | REVIEW_AND_SETTLE 리뷰와 정산 | SETTLE 정산만 남음
     "applicantCount": 3                           // 접수 상태의 지원서 수
   } ],
+  "tonight": {                                    // 오늘 밤 내 자리의 운영(그 밤 18시부터 다음 날 6시까지)
+    "from": "2026-12-04T09:00:00.000Z", "to": "2026-12-04T21:00:00.000Z",
+    "checkins": 37,                               // 오늘 밤 방문 확인 수(모든 슬롯 합)
+    "hourly": [0, 2, 5, 9, 12, 6, 3, 0, 0, 0, 0, 0], // from부터 1시간씩 12칸의 방문 확인 수
+    "sample": true,                               // 예시 자리·예시 일정이 섞여 있다
+    "slots": [ {                                  // 오늘 밤 구간에 걸친 확정(또는 끝난) 슬롯, 시작순
+      "slotId": "…", "title": "금요일 중앙 무대 앞 자리", "status": "CONFIRMED",
+      "startAt": "…", "endAt": "…", "placeId": "…", "placeName": "사당오락 달빛야장", "checkins": 21, "sample": true
+    } ],
+    "next": null                                  // 오늘 밤 운영이 없으면 다음 확정 일정 { slotId, title, startAt, endAt, placeName, sample }
+  },
   "places": [ {
     "id": "cmx4m0o6q000onw50036hcvn6", "kind": "HUB", "category": "NIGHT_MARKET",
     "status": "PUBLISHED",                        // PUBLISHED 공개 | HIDDEN 신고 처리로 숨김 | DRAFT
@@ -1056,6 +1095,7 @@ Authorization: Bearer {token}
 | `GET /places/{id}` | 누구나 | 거점 소개 |
 | `GET /checkins/{code}`, `POST /checkins/{code}` | 누구나 | 방문 확인 |
 | `GET /trail/next?from=`, `GET /trail/board` | 누구나 | 다음 갈 곳, 동네 순위 |
+| `GET /outside`, `GET /outside/{id}` | 누구나 | 서울의 다른 밤(서울시 문화행사·야경명소, 공공데이터) |
 | `GET /score`, `GET /score/{trdarCd}` | 누구나 | 야간 입지 점수 |
 | `POST /reports` | 누구나 | 신고 |
 | `POST /auth/login`, `POST /auth/signup` | 누구나 | 토큰 발급 |

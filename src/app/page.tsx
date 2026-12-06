@@ -3,6 +3,7 @@ import { Onboarding } from '@/components/Onboarding';
 import { PaminiSays } from '@/components/pamini/PaminiSays';
 import { StampEntry } from '@/components/stamps/StampBoard';
 import { NightTimeline } from '@/components/NightTimeline';
+import { OutsideSection } from '@/components/OutsideSection';
 import { Skyline } from '@/components/seoul/Skyline';
 import { TonightView } from '@/components/TonightView';
 import { DataStamp } from '@/components/ui';
@@ -83,6 +84,8 @@ export default async function HomePage() {
       </section>
 
       <TonightView events={events} />
+
+      <OutsideSection t={t} locale={locale} now={now} />
 
       <DataStamp stamp={stamp} show={['realtime']} className="mt-2" t={t} locale={locale} />
 

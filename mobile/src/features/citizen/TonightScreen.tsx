@@ -1,8 +1,9 @@
-// 오늘 밤: 서울 야경 카드, 밤 시간표, 숫자 셋, 도장판 입구, 오늘 밤 콘텐츠(지도·목록), 데이터 기준, 함께하기.
+// 오늘 밤: 서울 야경 카드, 한 줄 밤 시간표, 오늘 밤 콘텐츠(유형 칩, 지금 열린 곳 큰 카드, 이번 주 목록), 데이터 기준, 함께하기.
 // 두 곳에서 쓴다.
 //   - 시민의 첫 탭(app/(citizen)/index.tsx)
 //   - 셀러·호스트·운영자의 "오늘 밤 둘러보기"(app/tonight.tsx, browse): 뒤로 가기 바로 띄우고, 시민에게만 뜻이 있는
-//     처음 안내·도장판 입구·함께하기·QR·앱 가이드는 뺀다. 시민에게 보이는 콘텐츠 부분은 같다.
+//     처음 안내·함께하기·QR·앱 가이드는 뺀다. 시민에게 보이는 콘텐츠 부분은 같다.
+// 상단 바 오른쪽에는 QR 찍기만 둔다(맞춤 설정은 더보기 탭에 있다).
 // 화면 끝에는 "서울시 공식 서비스가 아니며…" 고지가 붙는다.
 import { weatherText } from '@shared/i18n/labels';
 import { formatWeekday } from '@shared/time';
@@ -12,7 +13,6 @@ import { BarButton, Card, Divider, Icon, Screen, Skyline, Text } from '@/compone
 import { useEvents, useMeta } from '@/features/citizen/api';
 import { NightTimeline } from '@/features/citizen/NightTimeline';
 import { Onboarding } from '@/features/citizen/Onboarding';
-import { StampEntry } from '@/features/citizen/stampParts';
 import { TonightView } from '@/features/citizen/TonightView';
 import { DataStampLine, ErrorNote, Loading, RowLink, SectionTitle, useNow, YachiTalk } from '@/features/citizen/ui';
 import { useLocale, useT, type AppMessageKey } from '@/i18n';
@@ -44,10 +44,7 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
       disclaimer
       barRight={
         browse ? null : (
-          <>
-            <BarButton icon="qr" label={t('m.scan.title')} onPress={() => router.push('/scan')} />
-            <BarButton icon="settings" label={t('prefs.title')} onPress={() => router.push('/settings')} />
-          </>
+          <BarButton icon="qr" label={t('m.scan.title')} onPress={() => router.push('/scan')} />
         )
       }
       scrollProps={{
@@ -100,30 +97,7 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
         </View>
       </View>
 
-      {data ? (
-        <>
-          <NightTimeline events={events} now={clock} />
-
-          <Card flush style={styles.counts}>
-            {(['NOW', 'SOON', 'WEEK'] as const).map((b, i) => (
-              <View key={b} accessible accessibilityLabel={`${t(`bucket.${b}`)} ${t('count.spots', { n: counts[b] })}`} style={[styles.count, i > 0 && styles.countDivider]}>
-                <Text variant="caption" weight="medium" color="ink600" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {t(`bucket.${b}`)}
-                </Text>
-                <Text weight="bold" tabular style={styles.countNumber}>
-                  {counts[b]}
-                  <Text variant="caption" weight="medium" color="ink600">
-                    {' '}
-                    {t('unit.spot', { n: counts[b] })}
-                  </Text>
-                </Text>
-              </View>
-            ))}
-          </Card>
-        </>
-      ) : null}
-
-      {browse ? null : <StampEntry now={clock} />}
+      {data ? <NightTimeline events={events} now={clock} compact /> : null}
 
       {data ? (
         <TonightView events={events} now={clock} />
@@ -184,13 +158,9 @@ const styles = StyleSheet.create({
   highlight: { position: 'absolute', left: 0, right: 0, bottom: 3, height: '38%', backgroundColor: colors.lamp300 },
   says: { marginTop: 16 },
   skyline: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  counts: { marginTop: 12, flexDirection: 'row' },
-  count: { flex: 1, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 14, gap: 2 },
-  countDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: tint(0.18) },
-  countNumber: { fontSize: 24, lineHeight: 30 },
   error: { marginTop: 12 },
   stamp: { marginTop: 16 },
-  sectionTitle: { marginTop: 32 },
+  sectionTitle: { marginTop: 36 },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   rowPressed: { backgroundColor: tint(0.04) },
   rowTitle: { width: 96 },

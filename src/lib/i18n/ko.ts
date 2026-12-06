@@ -333,6 +333,18 @@ export const ko = {
   'timeline.count': '오늘 밤 콘텐츠 {n}개.',
   'footer.contest': '2026 서울 야간경제 활성화 해커톤 출품작',
   'tonight.typeAria': '콘텐츠 유형',
+  'outside.title': '서울의 다른 밤',
+  'outside.desc': '서울시가 공개한 공공데이터예요. 서울야경에서 여는 일정은 아니에요.',
+  'outside.events': '오늘 밤 공연·전시',
+  'outside.spots': '야경 명소',
+  'outside.badge.CULTURE_EVENT': '서울시 문화행사',
+  'outside.badge.NIGHT_VIEW': '서울시 야경명소',
+  'outside.free': '무료',
+  'outside.until': '{date}까지',
+  'outside.today': '오늘까지',
+  'outside.source': '출처: 서울 열린데이터광장 · 서울시 문화행사 정보, 서울시 야경명소 정보(서울문화포털). 시간과 요금은 바뀔 수 있으니 가기 전에 원문을 확인해 주세요.',
+  'outside.sample': '샘플 스냅샷',
+  'outside.koreanOnly': '이름과 안내는 원문(한국어) 그대로예요.',
 } as const;
 
 export type MessageKey = keyof typeof ko;

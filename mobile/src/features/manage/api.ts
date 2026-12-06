@@ -111,11 +111,36 @@ export interface PlaceSummary {
   slotCounts: Record<SlotStatusKey, number>;
 }
 
+export interface TonightRun {
+  slotId: string;
+  title: string;
+  status: SlotStatusKey;
+  startAt: string;
+  endAt: string;
+  placeId: string;
+  placeName: string;
+  checkins: number;
+  sample: boolean;
+}
+
+/** 오늘 밤 내 자리의 운영(그 밤 18시부터 다음 날 6시까지). hourly는 from부터 1시간씩 12칸의 방문 확인 수 */
+export interface TonightRuns {
+  from: string;
+  to: string;
+  checkins: number;
+  hourly: number[];
+  sample: boolean;
+  slots: TonightRun[];
+  /** 오늘 밤 운영이 없을 때 다음 확정 일정 */
+  next: { slotId: string; title: string; startAt: string; endAt: string; placeName: string; sample: boolean } | null;
+}
+
 export interface ManageHomeData {
   kind: 'HUB' | 'PRIVATE_SPACE';
   accountStatus: 'ACTIVE' | 'PENDING' | 'SUSPENDED';
   canCreatePlace: boolean;
   todo: TodoItem[];
+  tonight: TonightRuns;
   places: PlaceSummary[];
 }
 

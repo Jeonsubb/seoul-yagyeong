@@ -1,27 +1,72 @@
-// 시민용 "오늘 밤 콘텐츠": 유형 아이콘 바와 "내 또래"로 거르고, 지도와 목록을 바꿔 보며, 진행 중·곧 시작·이번 주로 나눠 보여 준다.
+// 시민용 "오늘 밤 콘텐츠"(첫 화면의 야경 카드 아래).
+//   1) 유형 칩 한 줄: 전체·마켓·음식… 과 "내 또래"(연령대를 고른 경우). 고른 칩은 남색 면에 흰 글자다.
+//   2) 지금 열린 곳: 진행 중·곧 시작을 큰 그림 카드로 가로로 넘겨 본다. 오늘 밤 열리는 곳이 없으면 이번 주의 가까운 일정을 대신 보여 준다.
+//      "지도로 보기"를 누르면 그 자리에 지도를 편다(거점마다 핀 하나, 추천이 있으면 밝은 핀).
+//   3) 서울의 다른 밤: 서울시 공공데이터의 오늘 밤 문화행사와 야경 명소(이 플랫폼의 일정이 아니다. 출처 배지를 붙인다).
+//      플랫폼 일정이 하나도 없어도 이 구역은 보인다. 유형 칩을 고르면 그 유형에 맞는 행사만 남고 야경 명소는 숨긴다.
+//   4) 이번 주: 썸네일이 붙은 줄 목록. 5개를 먼저 보여 주고 나머지는 "모두 보기"로 편다.
 import { CONTENT_TYPES, type ContentTypeKey } from '@shared/domain/content-types';
+import { outsideTypeOf } from '@shared/domain/outside';
 import { fitsAge } from '@shared/domain/fees';
 import { startsInLabel, type TonightBucket } from '@shared/domain/tonight';
 import { congestText } from '@shared/i18n/labels';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Divider, SampleBadge, Segment, Text, TypeIcon, YachiNote, type TypeIconKey } from '@/components';
+import { Button, Card, Divider, SampleBadge, Text, TypeIcon, YachiNote, type TypeIconKey } from '@/components';
 import { useLocale, useT } from '@/i18n';
 import { usePrefs } from '@/stores';
 import { colors, layout, tint } from '@/theme';
-import type { EventItem } from './api';
-import { EventCard, whenLine } from './EventCard';
+import { useOutside, type EventItem, type OutsideItem } from './api';
+import { EventRow, EventTile, whenLine } from './EventCard';
 import { MapBox, type MapPin } from './MapBox';
-import { RowLink, SectionTitle } from './ui';
+import { OutsideCard } from './outside';
+import { RowLink } from './ui';
 
-const BUCKETS: TonightBucket[] = ['NOW', 'SOON', 'WEEK'];
-/** 전체 보기에서 "이번 주"를 미리 보여 주는 개수 */
+/** "이번 주"를 먼저 보여 주는 개수 */
 const WEEK_PREVIEW = 5;
+/** 오늘 밤 열리는 곳이 없을 때 큰 카드로 대신 보여 주는 이번 주 일정 수 */
+const HEAD_FALLBACK = 5;
+const TILE_WIDTH = 248;
+const TILE_GAP = 12;
 const TYPE_KEYS: TypeIconKey[] = ['ALL', ...CONTENT_TYPES.map((c) => c.key)];
+/** 서울의 다른 밤에서 가로로 보여 주는 개수 */
+const OUTSIDE_EVENTS = 15;
+const OUTSIDE_SPOTS = 12;
 
-type View2 = 'map' | 'list';
-type BucketFilter = TonightBucket | 'ALL';
+/** 날짜마다 순서가 바뀌는 고정 섞기(같은 날에는 같은 순서). 야경 명소가 매번 같은 몇 곳만 보이지 않게 한다 */
+function dailyShuffle<T extends { id: string }>(list: T[], day: string): T[] {
+  const h = (s: string) => {
+    let x = 2166136261;
+    for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619);
+    return x >>> 0;
+  };
+  return [...list].sort((a, b) => h(day + a.id) - h(day + b.id));
+}
+
+/** 구역 제목: 큰 글자 옆에 개수를 흐리게, 오른쪽에 글자 링크 */
+function Head({ title, count, action, onAction }: { title: string; count?: number; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.head}>
+      <Text variant="section" weight="heavy" accessibilityRole="header" style={styles.headTitle}>
+        {title}
+        {count != null ? (
+          <Text variant="lead" weight="bold" color="ink500" tabular>
+            {' '}
+            {count}
+          </Text>
+        ) : null}
+      </Text>
+      {action && onAction ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={action} hitSlop={10} onPress={onAction} style={({ pressed }) => pressed && styles.pressed}>
+          <Text variant="label" weight="semibold" color="ink600">
+            {action} ›
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
 
 export function TonightView({ events: allEvents, now }: { events: EventItem[]; now: Date }) {
   const t = useT();
@@ -31,15 +76,19 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   const age = usePrefs().prefs.age;
   const [ageOnly, setAgeOnly] = useState(false);
   const [type, setType] = useState<ContentTypeKey | 'ALL'>('ALL');
-  const [view, setView] = useState<View2>('map');
-  const [filter, setFilter] = useState<BucketFilter>('ALL');
+  const [showMap, setShowMap] = useState(false);
+  const [weekAll, setWeekAll] = useState(false);
   const [placeId, setPlaceId] = useState<string | null>(null);
 
   const events = allEvents.filter((e) => (type === 'ALL' || e.typeKey === type) && (!age || !ageOnly || fitsAge(e.ages, age)));
   const grouped: Record<TonightBucket, EventItem[]> = { NOW: [], SOON: [], WEEK: [] };
   for (const e of events) if (e.bucket) grouped[e.bucket].push(e);
-  const total = grouped.NOW.length + grouped.SOON.length + grouped.WEEK.length;
-  const shown = events.filter((e) => e.bucket && (filter === 'ALL' || e.bucket === filter));
+  const tonight = [...grouped.NOW, ...grouped.SOON];
+  const head = tonight.length ? tonight : grouped.WEEK.slice(0, HEAD_FALLBACK);
+  const headTitle = grouped.NOW.length ? t('m.tonight.openNow') : grouped.SOON.length ? t('m.tonight.soon') : t('m.tonight.next');
+  const week = tonight.length ? grouped.WEEK : grouped.WEEK.slice(HEAD_FALLBACK);
+  const weekShown = weekAll ? week : week.slice(0, WEEK_PREVIEW);
+  const shown = events.filter((e) => e.bucket);
 
   // 지도: 거점마다 핀 하나. 그 거점에 추천 콘텐츠가 있으면 밝은 핀이다
   const byPlace = new Map<string, EventItem[]>();
@@ -66,179 +115,223 @@ export function TonightView({ events: allEvents, now }: { events: EventItem[]; n
   });
   const picked = placeId ? byPlace.get(placeId) : undefined;
 
-  const bucketOptions = (['ALL', ...BUCKETS] as const).map((b) => ({
-    value: b,
-    label: `${b === 'ALL' ? t('tonight.all') : t(`bucket.${b}`)} ${b === 'ALL' ? total : grouped[b].length}`,
+  // 서울의 다른 밤: 유형 칩을 고르면 그 유형으로 볼 수 있는 행사만 남기고 야경 명소는 숨긴다
+  const outside = useOutside().data;
+  const outsideDay = outside?.day ?? '';
+  const outEvents = (outside?.events ?? []).filter((o) => type === 'ALL' || outsideTypeOf(o.category) === type);
+  const outSpots = type === 'ALL' ? dailyShuffle(outside?.spots ?? [], outsideDay) : [];
+  const outsidePins: MapPin[] = [...outEvents, ...outSpots].map((o: OutsideItem) => ({
+    id: `o:${o.id}`,
+    lat: o.lat,
+    lng: o.lng,
+    title: `${t(`m.outside.badge.${o.source}`)} · ${o.title}`,
+    description: o.timeText,
+    tone: 'outside',
+    onPress: () => router.push(`/outside/${o.id}`),
   }));
+
+  const pickType = (k: ContentTypeKey | 'ALL') => {
+    setType(k);
+    setPlaceId(null);
+    setWeekAll(false);
+  };
 
   return (
     <View style={styles.wrap}>
-      <SectionTitle
-        right={
-          <Segment
-            block={false}
-            value={view}
-            onChange={setView}
-            accessibilityLabel={t('tonight.viewAria')}
-            options={[
-              { value: 'map', label: t('tonight.map') },
-              { value: 'list', label: t('tonight.list') },
-            ]}
-          />
-        }
-      >
-        {t('tonight.title')}
-      </SectionTitle>
-
-      {/* 유형 아이콘 바: 직접 그린 선 아이콘과 이름. 고른 항목은 남색 밑줄과 굵은 글자로 표시한다 */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.typeBar} accessibilityRole="tablist" accessibilityLabel={t('tonight.typeAria')}>
-        {TYPE_KEYS.map((k) => {
-          const on = type === k;
-          const label = k === 'ALL' ? t('tonight.all') : t(`contentType.${k}`);
-          return (
-            <Pressable
-              key={k}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={label}
-              onPress={() => {
-                setType(k);
-                setPlaceId(null);
-              }}
-              style={({ pressed }) => [styles.typeItem, on && styles.typeItemOn, pressed && styles.pressed]}
-            >
-              <TypeIcon type={k} color={on ? 'ink900' : 'ink600'} />
-              <Text variant="caption" weight={on ? 'bold' : 'medium'} color={on ? 'ink900' : 'ink600'} numberOfLines={1}>
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.bleed, styles.filters]} contentContainerStyle={styles.filterRow}>
+      {/* 유형 칩 한 줄. 연령대를 골랐으면 맨 앞에 "내 또래" 칩을 둔다 */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chipRow} accessibilityLabel={t('m.tonight.typesAria')}>
         {age ? (
-          <Chip
+          <TypeChip
             label={`${t('age.filter')} · ${t(`age.${age}`)}`}
-            selected={ageOnly}
+            on={ageOnly}
             onPress={() => {
               setAgeOnly(!ageOnly);
               setPlaceId(null);
             }}
           />
         ) : null}
-        <Segment
-          block={false}
-          value={filter}
-          onChange={(b) => {
-            setFilter(b);
-            setPlaceId(null);
-          }}
-          accessibilityLabel={t('tonight.filterAria')}
-          options={bucketOptions}
-        />
+        {TYPE_KEYS.map((k) => (
+          <TypeChip key={k} type={k === 'ALL' ? undefined : k} label={k === 'ALL' ? t('tonight.all') : t(`contentType.${k}`)} on={type === k} onPress={() => pickType(k)} />
+        ))}
       </ScrollView>
 
-      {view === 'map' ? (
-        <View style={styles.map}>
-          <MapBox ariaLabel={t('tonight.mapAria')} pins={pins} height={320} showLocate />
-          <Text variant="caption" color="ink500" style={styles.mapHint}>
-            {t('tonight.mapHint')}
-          </Text>
-          {picked ? (
-            <Card flush style={styles.picked}>
-              <View style={styles.pickedHead}>
-                <Text variant="body" weight="bold" style={styles.pickedName}>
-                  {picked[0].place.name}
-                </Text>
-                {picked[0].live ? (
-                  <Text variant="caption" color="ink600">
-                    {congestText(picked[0].live.level, t)}
-                    {picked[0].live.source === 'SAMPLE' ? t('tonight.sampleSnapshotParen') : ''}
-                  </Text>
-                ) : null}
-              </View>
-              {picked.slice(0, 3).map((e) => {
-                const when = whenLine(e, now, locale, t);
-                return (
-                  <View key={e.id}>
-                    <Divider inset={16} />
-                    <RowLink
-                      title={e.title}
-                      sub={`${when.main}${when.live ? ' ' : ''}${when.tail}`}
-                      left={e.sample ? <SampleBadge label={t('sample.short')} /> : undefined}
-                      accessibilityLabel={`${e.title}, ${when.main} ${when.tail}${e.sample ? `, ${t('sample.badge')}` : ''}`}
-                      onPress={() => router.push(`/events/${e.id}`)}
-                    />
-                  </View>
-                );
-              })}
-              {picked.length > 3 ? (
-                <Text variant="caption" color="ink600" style={styles.pickedMore}>
-                  {t('tonight.more', { n: picked.length - 3 })}
-                </Text>
-              ) : null}
-            </Card>
-          ) : null}
+      {shown.length === 0 ? (
+        <View style={styles.quiet}>
+          <YachiNote
+            expression="sleepy"
+            title={type !== 'ALL' && allEvents.some((e) => e.bucket) ? t('m.tonight.noneOfType') : age && ageOnly && allEvents.length ? t('age.noMatch') : t('tonight.quiet.title')}
+            body={t('tonight.quiet.body')}
+            label={t('pamini.sleepy')}
+          />
+          <OutsideSection events={outEvents} spots={outSpots} day={outsideDay} />
         </View>
-      ) : null}
-
-      {total === 0 ? (
-        <YachiNote expression="sleepy" title={age && ageOnly && allEvents.length ? t('age.noMatch') : t('tonight.quiet.title')} body={t('tonight.quiet.body')} label={t('pamini.sleepy')} />
       ) : (
-        // 전체 보기에서는 비어 있는 구간을 숨긴다(위의 숫자 요약에 0으로 나와 있다)
-        BUCKETS.filter((b) => (filter === 'ALL' ? grouped[b].length > 0 : filter === b)).map((b) => {
-          const list = filter === 'ALL' && b === 'WEEK' ? grouped[b].slice(0, WEEK_PREVIEW) : grouped[b];
-          return (
-            <View key={b} style={styles.bucket}>
-              <View style={styles.bucketHead}>
-                <Text variant="lead" weight="heavy" accessibilityRole="header">
-                  {t(`bucket.${b}`)}
-                </Text>
-                <Text variant="label" weight="semibold" color="ink600">
-                  {t('count.spots', { n: grouped[b].length })}
-                </Text>
-              </View>
-              {grouped[b].length === 0 ? (
-                <Text variant="body" color="ink600" style={styles.emptyNote}>
-                  {t(`tonight.empty.${b}`)}
-                </Text>
-              ) : (
-                <View style={styles.cards}>
-                  {list.map((e) => (
-                    <EventCard key={e.id} event={e} now={now} />
-                  ))}
-                  {filter === 'ALL' && b === 'WEEK' && grouped[b].length > WEEK_PREVIEW ? (
-                    <Button variant="secondary" title={t('tonight.showAllWeek', { n: grouped[b].length })} onPress={() => setFilter('WEEK')} />
+        <>
+          <Head title={headTitle} count={head.length} action={showMap ? t('m.tonight.mapHide') : t('m.tonight.mapShow')} onAction={() => setShowMap(!showMap)} />
+
+          {showMap ? (
+            <View style={styles.map}>
+              <MapBox ariaLabel={t('tonight.mapAria')} pins={[...outsidePins, ...pins]} height={300} showLocate />
+              <Text variant="caption" color="ink500" style={styles.mapHint}>
+                {t('tonight.mapHint')}
+              </Text>
+              {picked ? (
+                <Card flush style={styles.picked}>
+                  <View style={styles.pickedHead}>
+                    <Text variant="body" weight="bold" style={styles.pickedName}>
+                      {picked[0].place.name}
+                    </Text>
+                    {picked[0].live ? (
+                      <Text variant="caption" color="ink600">
+                        {congestText(picked[0].live.level, t)}
+                        {picked[0].live.source === 'SAMPLE' ? t('tonight.sampleSnapshotParen') : ''}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {picked.slice(0, 3).map((e) => {
+                    const when = whenLine(e, now, locale, t);
+                    return (
+                      <View key={e.id}>
+                        <Divider inset={16} />
+                        <RowLink
+                          title={e.title}
+                          sub={`${when.main}${when.live ? ' ' : ''}${when.tail}`}
+                          left={e.sample ? <SampleBadge label={t('sample.short')} /> : undefined}
+                          accessibilityLabel={`${e.title}, ${when.main} ${when.tail}${e.sample ? `, ${t('sample.badge')}` : ''}`}
+                          onPress={() => router.push(`/events/${e.id}`)}
+                        />
+                      </View>
+                    );
+                  })}
+                  {picked.length > 3 ? (
+                    <Text variant="caption" color="ink600" style={styles.pickedMore}>
+                      {t('tonight.more', { n: picked.length - 3 })}
+                    </Text>
                   ) : null}
-                </View>
-              )}
+                </Card>
+              ) : null}
             </View>
-          );
-        })
+          ) : null}
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.bleed}
+            contentContainerStyle={styles.tiles}
+            snapToInterval={TILE_WIDTH + TILE_GAP}
+            decelerationRate="fast"
+          >
+            {head.map((e) => (
+              <EventTile key={e.id} event={e} now={now} width={TILE_WIDTH} />
+            ))}
+          </ScrollView>
+
+          <OutsideSection events={outEvents} spots={outSpots} day={outsideDay} />
+
+          {week.length ? (
+            <>
+              <Head title={t('m.tonight.week')} count={week.length} />
+              <View>
+                {weekShown.map((e) => (
+                  <EventRow key={e.id} event={e} now={now} />
+                ))}
+              </View>
+              {week.length > WEEK_PREVIEW ? (
+                <Button variant="secondary" small title={weekAll ? t('m.tonight.fold') : t('m.tonight.seeAll', { n: week.length })} onPress={() => setWeekAll(!weekAll)} style={styles.more} />
+              ) : null}
+            </>
+          ) : null}
+        </>
       )}
     </View>
   );
 }
 
+/** 서울의 다른 밤: 오늘 밤 공연·전시와 야경 명소를 가로로 넘겨 본다. 둘 다 없으면 그리지 않는다 */
+function OutsideSection({ events, spots, day }: { events: OutsideItem[]; spots: OutsideItem[]; day: string }) {
+  const t = useT();
+  if (!events.length && !spots.length) return null;
+  return (
+    <View>
+      <Head title={t('m.outside.title')} />
+      <Text variant="label" color="ink600" style={styles.outsideDesc}>
+        {t('m.outside.desc')}
+      </Text>
+      {events.length ? (
+        <>
+          <Text variant="body" weight="bold" color="ink800" style={styles.subhead}>
+            {t('m.outside.events')}{' '}
+            <Text variant="body" weight="bold" color="ink500" tabular>
+              {events.length}
+            </Text>
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.outsideRow}>
+            {events.slice(0, OUTSIDE_EVENTS).map((o) => (
+              <OutsideCard key={o.id} item={o} day={day} />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+      {spots.length ? (
+        <>
+          <Text variant="body" weight="bold" color="ink800" style={[styles.subhead, events.length > 0 && styles.subheadGap]}>
+            {t('m.outside.spots')}{' '}
+            <Text variant="body" weight="bold" color="ink500" tabular>
+              {spots.length}
+            </Text>
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.outsideRow}>
+            {spots.slice(0, OUTSIDE_SPOTS).map((o) => (
+              <OutsideCard key={o.id} item={o} day={day} width={168} />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** 유형 칩(높이 38, 터치 영역은 위아래로 넓힌다) */
+function TypeChip({ label, type, on, onPress }: { label: string; type?: ContentTypeKey; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={label}
+      hitSlop={{ top: 4, bottom: 4 }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
+    >
+      {type ? <TypeIcon type={type} size={16} color={on ? 'surface' : 'ink700'} /> : null}
+      <Text variant="label" weight="bold" color={on ? 'surface' : 'ink700'} numberOfLines={1} style={styles.chipText}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  wrap: { marginTop: 28 },
+  wrap: { marginTop: 20 },
   // 가로로 넘기는 줄은 화면 좌우 여백까지 이어지게 한다
   bleed: { marginHorizontal: -layout.gutter, flexGrow: 0 },
-  typeBar: { paddingHorizontal: layout.gutter - 6, gap: 2 },
-  typeItem: { minWidth: 62, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
-  typeItemOn: { borderBottomColor: colors.night900 },
+  chipRow: { paddingHorizontal: layout.gutter, gap: 8, alignItems: 'center' },
+  chip: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 19, backgroundColor: tint(0.08), paddingHorizontal: 14 },
+  chipOn: { backgroundColor: colors.night900 },
+  chipText: { fontSize: 14 },
   pressed: { opacity: 0.6 },
-  filters: { marginTop: 12 },
-  filterRow: { paddingHorizontal: layout.gutter, gap: 8, alignItems: 'center' },
-  map: { marginTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 28, marginBottom: 12 },
+  headTitle: { flexShrink: 1 },
+  quiet: { marginTop: 20 },
+  map: { marginBottom: 14 },
   mapHint: { marginTop: 6 },
   picked: { marginTop: 10 },
   pickedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   pickedName: { flexShrink: 1 },
   pickedMore: { paddingHorizontal: 16, paddingBottom: 12 },
-  bucket: { marginTop: 22 },
-  bucketHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
-  emptyNote: { borderRadius: 16, backgroundColor: tint(0.05), paddingHorizontal: 16, paddingVertical: 14 },
-  cards: { gap: 12 },
+  tiles: { paddingHorizontal: layout.gutter, gap: TILE_GAP },
+  more: { marginTop: 8 },
+  outsideDesc: { marginTop: -6, marginBottom: 14 },
+  subhead: { marginBottom: 10 },
+  subheadGap: { marginTop: 20 },
+  outsideRow: { paddingHorizontal: layout.gutter, gap: 10, alignItems: 'flex-start' },
 });

@@ -8,14 +8,16 @@ import { Text } from './Text';
 export interface SampleBadgeProps {
   /** 기본은 "예시 데이터". 짧게 쓸 때는 t('sample.short'), 계정이면 t('m.login.demo.badge') */
   label?: string;
+  /** 남색 카드 위에 놓을 때: 흰 점선과 흰 글자 */
+  dark?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function SampleBadge({ label, style }: SampleBadgeProps) {
+export function SampleBadge({ label, dark = false, style }: SampleBadgeProps) {
   const t = useT();
   return (
-    <View accessible accessibilityLabel={label ?? t('sample.badge')} accessibilityHint={t('sample.title')} style={[styles.badge, style]}>
-      <Text variant="caption" weight="semibold" color="ink600" style={styles.text}>
+    <View accessible accessibilityLabel={label ?? t('sample.badge')} accessibilityHint={t('sample.title')} style={[styles.badge, dark && styles.badgeDark, style]}>
+      <Text variant="caption" weight="semibold" color={dark ? 'surface' : 'ink600'} style={styles.text}>
         {label ?? t('sample.badge')}
       </Text>
     </View>
@@ -32,5 +34,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
+  badgeDark: { borderColor: 'rgba(255, 255, 255, 0.6)' },
   text: { fontSize: 11, lineHeight: 14 },
 });

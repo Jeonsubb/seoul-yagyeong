@@ -631,6 +631,7 @@ enum CollectorJob {
   REALTIME
   SCORE
   SAMPLE_LOAD
+  OUTSIDE // 서울의 다른 밤(문화행사·야경명소)
 }
 
 enum RunStatus {
@@ -652,6 +653,41 @@ model CollectorRun {
   message    String?
 
   @@index([job, startedAt])
+}
+
+// 서울의 다른 밤: 이 플랫폼의 일정이 아닌 서울시 공공데이터의 밤 즐길거리(src/lib/domain/outside.ts).
+// 수집할 때마다 출처별로 통째로 바꾼다. 화면에는 출처를 항상 함께 적는다.
+enum OutsideSource {
+  CULTURE_EVENT // 서울시 문화행사 정보(culturalEventInfo)
+  NIGHT_VIEW // 서울시 야경명소 정보(viewNightSpot)
+}
+
+model OutsideSpot {
+  id          String        @id @default(cuid())
+  source      OutsideSource
+  sourceKey   String // 문화행사: 서울문화포털 cultcode, 야경명소: 이름
+  category    String // 원문 분류
+  title       String
+  placeName   String
+  address     String?
+  district    String?
+  lat         Float
+  lng         Float
+  startDate   String? // YYYY-MM-DD (문화행사만)
+  endDate     String?
+  timeText    String // 운영·공연 시간 원문
+  nightOk     Boolean
+  isFree      Boolean?
+  feeText     String?
+  url         String?
+  imageUrl    String?
+  description String?
+  transit     String?
+  isSample    Boolean       @default(false) // 인증키 없이 저장된 샘플 스냅샷을 넣은 것
+  fetchedAt   DateTime
+
+  @@unique([source, sourceKey])
+  @@index([source, endDate])
 }
 
 // 데이터 기준 시각·출처 등 메타 정보 (key-value)

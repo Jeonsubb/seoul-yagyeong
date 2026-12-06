@@ -16,8 +16,8 @@ export interface MapPin {
   /** 화면 낭독기와 말풍선에 쓰는 이름 */
   title: string;
   description?: string;
-  /** recommend: 오늘 밤 추천(밝은 핀), on: 고른 핀 */
-  tone?: 'event' | 'recommend';
+  /** recommend: 오늘 밤 추천(밝은 핀), outside: 서울의 다른 밤(공공데이터, 흰 바탕의 작은 핀) */
+  tone?: 'event' | 'recommend' | 'outside';
   selected?: boolean;
   /** 핀 안에 적는 짧은 글자(순서 번호) */
   label?: string;
@@ -156,14 +156,14 @@ export function MapBox({ ariaLabel, pins = [], circles = [], path, height = 300,
               zIndex={p.selected ? 3 : p.tone === 'recommend' ? 2 : 1}
             >
               <View style={styles.pinHit}>
-                <View style={[styles.pin, p.tone === 'recommend' && styles.pinRecommend, p.label != null && styles.pinNumber, p.selected && styles.pinSelected]}>
+                <View style={[styles.pin, p.tone === 'recommend' && styles.pinRecommend, p.tone === 'outside' && styles.pinOutside, p.label != null && styles.pinNumber, p.selected && styles.pinSelected]}>
                   {p.label != null ? (
                     // 지도 위의 핀은 크기가 고정이라 큰 글씨 설정을 따르지 않는다
                     <Text fixed weight="heavy" tabular style={styles.pinLabel}>
                       {p.label}
                     </Text>
                   ) : (
-                    <View style={[styles.pinCore, p.tone === 'recommend' && styles.pinCoreRecommend]} />
+                    <View style={[styles.pinCore, p.tone === 'recommend' && styles.pinCoreRecommend, p.tone === 'outside' && styles.pinCoreOutside]} />
                   )}
                 </View>
               </View>
@@ -211,6 +211,8 @@ const styles = StyleSheet.create({
   },
   pinRecommend: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lamp400, borderColor: colors.night900, borderWidth: 2.5 },
   pinNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.lamp400, borderColor: colors.night900, borderWidth: 1.5 },
+  pinOutside: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface, borderColor: colors.night700, borderWidth: 2 },
+  pinCoreOutside: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.night700 },
   pinSelected: { transform: [{ scale: 1.25 }] },
   pinCore: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.lamp400 },
   pinCoreRecommend: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: colors.night900 },

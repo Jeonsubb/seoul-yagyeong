@@ -325,3 +325,66 @@ export function useMeta() {
     staleTime: 60_000,
   });
 }
+
+// ── 서울의 다른 밤(서울시 공공데이터의 문화행사·야경명소). 이 플랫폼의 일정이 아니다 ──
+
+export type OutsideSourceKey = 'CULTURE_EVENT' | 'NIGHT_VIEW';
+
+export interface OutsideItem {
+  id: string;
+  source: OutsideSourceKey;
+  /** 원문 분류(콘서트, 전시/미술, 공원/광장 …). 원문 그대로라 한국어다 */
+  category: string;
+  title: string;
+  placeName: string;
+  district: string | null;
+  lat: number;
+  lng: number;
+  startDate: string | null;
+  endDate: string | null;
+  /** 운영·공연 시간 원문 */
+  timeText: string;
+  isFree: boolean | null;
+  imageUrl: string | null;
+  /** 원문 안내 페이지 */
+  url: string | null;
+  sample: boolean;
+}
+
+export interface OutsideStamp {
+  lastSuccessAt: string;
+  mode: 'LIVE' | 'SAMPLE';
+}
+
+export interface OutsideFeed {
+  day: string;
+  stamp: OutsideStamp | null;
+  events: OutsideItem[];
+  spots: OutsideItem[];
+}
+
+export interface OutsideDetail extends OutsideItem {
+  address: string | null;
+  feeText: string | null;
+  description: string | null;
+  transit: string | null;
+  fetchedAt: string;
+  sourceInfo: { service: string; dataset: string; label: string; origin: string };
+  stamp: OutsideStamp | null;
+}
+
+export function useOutside() {
+  return useQuery({
+    queryKey: ['outside'],
+    queryFn: ({ signal }) => api.get<OutsideFeed>('/outside', { signal, auth: false }),
+    staleTime: 10 * 60_000,
+  });
+}
+
+export function useOutsideItem(id: string) {
+  return useQuery({
+    queryKey: ['outside', id],
+    queryFn: ({ signal }) => api.get<OutsideDetail>(`/outside/${encodeURIComponent(id)}`, { signal, auth: false }),
+    enabled: !!id,
+  });
+}

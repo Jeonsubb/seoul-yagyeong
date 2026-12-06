@@ -20,3 +20,12 @@ export function relativeDay(now: Date, d: Date, locale: Locale = 'ko'): string {
   }
   return relativeDayLabel(now, d, locale);
 }
+
+/** 남은 시간: "2시간 18분" / "45분" / "3시간". 1분보다 짧으면 1분으로 적는다 */
+export function durationText(ms: number, t: (key: 'm.dur.hm' | 'm.dur.h' | 'm.dur.m', params?: Record<string, string | number>) => string): string {
+  const min = Math.max(1, Math.round(ms / 60000));
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return t('m.dur.m', { m });
+  return m ? t('m.dur.hm', { h, m }) : t('m.dur.h', { h });
+}

@@ -3,6 +3,7 @@
 //   tsx src/collector/main.ts --once       분기·실시간·점수를 한 번 수집하고 종료
 //   tsx src/collector/main.ts --bootstrap  DB가 비어 있으면 샘플 스냅샷만 적재하고 종료 (API 호출 없음)
 //   tsx src/collector/main.ts --scores     저장된 데이터로 점수만 다시 계산하고 종료
+//   tsx src/collector/main.ts --outside    서울의 다른 밤(문화행사·야경명소)만 한 번 수집하고 종료
 import { loadEnvFile } from 'node:process';
 try {
   loadEnvFile('.env');
@@ -13,7 +14,7 @@ const MINUTE = 60_000;
 async function main() {
   const { prisma } = await import('../lib/db');
   const { env } = await import('../lib/env');
-  const { bootstrapFromSamples, collectorLog: log, runQuarterly, runRealtime, runScores } = await import('../lib/collector/run');
+  const { bootstrapFromSamples, collectorLog: log, runOutside, runQuarterly, runRealtime, runScores } = await import('../lib/collector/run');
   const { syncSlotStatuses } = await import('../lib/services/slots');
   const { ensureDemoBusiness, ensureDemoOutcomes, ensureDemoSchedule } = await import('../lib/seed/demo');
 
@@ -21,6 +22,12 @@ async function main() {
 
   if (args.has('--bootstrap')) {
     await bootstrapFromSamples();
+    await prisma.$disconnect();
+    return;
+  }
+
+  if (args.has('--outside')) {
+    await runOutside();
     await prisma.$disconnect();
     return;
   }
@@ -37,6 +44,7 @@ async function main() {
     await runQuarterly();
     await runRealtime();
     await runScores();
+    await runOutside();
     await syncSlotStatuses();
     await prisma.$disconnect();
     return;
@@ -54,6 +62,7 @@ async function main() {
   let lastQuarterly = 0;
   let lastScores = 0;
   let lastHourly = 0;
+  let lastOutside = 0;
 
   // 슬롯 상태 자동 전이는 수집과 별개로 1분마다 돈다. 수집이 API 장애로 오래 걸려도 영향을 받지 않는다.
   let syncing = false;
@@ -87,6 +96,11 @@ async function main() {
           lastScores = now;
           await runScores();
         }
+      }
+      // 문화행사·야경명소는 하루 한 번 갱신되므로 6시간마다 받는다
+      if (now - lastOutside >= 6 * 60 * MINUTE) {
+        lastOutside = now;
+        await runOutside();
       }
       if (now - lastHourly >= 60 * MINUTE) {
         lastHourly = now;

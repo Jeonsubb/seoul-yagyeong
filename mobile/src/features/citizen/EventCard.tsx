@@ -1,10 +1,11 @@
 // 콘텐츠 카드. 맨 위의 남색 굵은 한 줄로 "언제"를 먼저 읽고, 그 아래에서 "무엇·어디"를 읽는다(날짜 네모 칸을 두지 않는다).
 // 진행 중이면 주황 점과 "진행 중 ~22:00"을 적는다. 예시 데이터에는 반드시 예시 표시를 붙인다.
+import { startsInLabel } from '@shared/domain/tonight';
 import type { Locale } from '@shared/i18n/config';
 import { kstTimeStr } from '@shared/time';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, SampleBadge, Text, Yachi } from '@/components';
+import { Icon, NightArt, SampleBadge, Text, Yachi } from '@/components';
 import { useLocale, useT, type AppTranslate } from '@/i18n';
 import { relativeDay } from '@/lib/dates';
 import { useFavorites, usePrefs } from '@/stores';
@@ -111,7 +112,123 @@ export function EventCard({ event, now, dimmed = false }: { event: EventItem; no
   );
 }
 
+/** 큰 그림 카드의 왼쪽 위 상태 한 줄: 진행 중이면 "진행 중 ~22:00", 곧 시작이면 "40분 뒤", 그 밖에는 "내일 19:00" */
+function tileStatus(e: EventItem, now: Date, locale: Locale, t: AppTranslate): { live: boolean; text: string } {
+  if (e.bucket === 'NOW') return { live: true, text: `${t('event.nowShort')} ~${kstTimeStr(new Date(e.endAt))}` };
+  if (e.bucket === 'SOON') return { live: false, text: startsInLabel(now, new Date(e.startAt), locale) };
+  return { live: false, text: `${relativeDay(now, new Date(e.startAt), locale)} ${kstTimeStr(new Date(e.startAt))}` };
+}
+
+/**
+ * 큰 그림 카드(첫 화면 "지금 열린 곳"을 가로로 넘겨 본다). 위는 유형별 밤 풍경 그림이고,
+ * 그림 위에 상태(진행 중·곧 시작), 찜 하트, 야치 추천을 얹는다. 아래에 제목과 장소.
+ */
+export function EventTile({ event, now, width = 248 }: { event: EventItem; now: Date; width?: number }) {
+  const t = useT();
+  const locale = useLocale();
+  const router = useRouter();
+  const status = tileStatus(event, now, locale, t);
+  const where = `${event.place.name} · ${event.place.district}`;
+  return (
+    <View style={{ width }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[status.text, event.title, t(`contentType.${event.typeKey}`), where, event.recommended ? t('event.paminiPick', { reason: event.recommendReasonKey ? t(event.recommendReasonKey) : '' }) : null, event.sample ? t('sample.badge') : null].filter(Boolean).join(', ')}
+        onPress={() => router.push(`/events/${event.id}`)}
+        style={({ pressed }) => pressed && styles.tilePressed}
+      >
+        <View style={styles.tileArt}>
+          <NightArt type={event.typeKey} style={StyleSheet.absoluteFill} />
+          <View style={styles.tileStatus}>
+            {status.live ? <View style={styles.liveDot} /> : null}
+            <Text variant="caption" weight="bold" color="surface" tabular numberOfLines={1}>
+              {status.text}
+            </Text>
+          </View>
+          {event.recommended ? (
+            <View style={styles.tilePick}>
+              <Text variant="caption" weight="bold" numberOfLines={1}>
+                {t('event.paminiPick', { reason: event.recommendReasonKey ? t(event.recommendReasonKey) : '' })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Text variant="lead" weight="heavy" numberOfLines={1} style={styles.tileTitle}>
+          {event.title}
+        </Text>
+        <View style={styles.tileSub}>
+          <Text variant="label" color="ink600" numberOfLines={1} style={styles.shrink}>
+            {where}
+          </Text>
+          {event.sample ? <SampleBadge label={t('sample.short')} /> : null}
+        </View>
+      </Pressable>
+      <View style={styles.tileHeart}>
+        <FavoriteButton id={event.id} title={event.title} compact />
+      </View>
+    </View>
+  );
+}
+
+/** 썸네일 한 줄("이번 주" 목록): 왼쪽 작은 그림, 오른쪽에 언제(남색 굵게)·제목·장소 */
+export function EventRow({ event, now }: { event: EventItem; now: Date }) {
+  const t = useT();
+  const locale = useLocale();
+  const router = useRouter();
+  const age = usePrefs().prefs.age;
+  const when = whenLine(event, now, locale, t);
+  const ageFit = age != null && event.ages.includes(age);
+  const where = `${event.place.name} · ${event.place.district}`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[`${when.main}${when.live ? ' ' : ''}${when.tail}`, event.title, t(`contentType.${event.typeKey}`), where, event.sample ? t('sample.badge') : null].filter(Boolean).join(', ')}
+      onPress={() => router.push(`/events/${event.id}`)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <NightArt type={event.typeKey} style={styles.thumb} />
+      <View style={styles.rowText}>
+        <Text variant="label" weight="heavy" color="night700" tabular numberOfLines={1}>
+          {when.main}
+          {when.live ? ` ${when.tail}` : ''}
+        </Text>
+        <Text variant="body" weight="bold" numberOfLines={1} style={styles.rowTitle}>
+          {event.title}
+        </Text>
+        <View style={styles.rowMeta}>
+          <Text variant="label" color="ink600" numberOfLines={1} style={styles.shrink}>
+            {where}
+          </Text>
+          {event.sample ? <SampleBadge label={t('sample.short')} /> : null}
+          {ageFit ? (
+            <View style={styles.ageBadge}>
+              <Text variant="caption" weight="bold" style={styles.ageText}>
+                {t('age.recommended', { age: t(`age.${age}`) })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  shrink: { flexShrink: 1 },
+  tilePressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  tileArt: { height: 166, borderRadius: radius.xl, overflow: 'hidden' },
+  tileStatus: { position: 'absolute', left: 10, top: 10, maxWidth: 180, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, backgroundColor: colors.night900, paddingHorizontal: 10, paddingVertical: 5 },
+  tilePick: { position: 'absolute', left: 10, bottom: 10, maxWidth: '92%', flexDirection: 'row', borderRadius: radius.pill, backgroundColor: colors.lamp300, paddingHorizontal: 10, paddingVertical: 5 },
+  tileTitle: { marginTop: 10 },
+  tileSub: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
+  // 하트: 그림 위의 흰 동그라미(터치 영역 44)
+  tileHeart: { position: 'absolute', top: 4, right: 4, borderRadius: radius.pill, backgroundColor: 'rgba(255, 255, 255, 0.9)', transform: [{ scale: 0.82 }] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderRadius: radius.lg },
+  rowPressed: { backgroundColor: tint(0.04) },
+  thumb: { width: 72, height: 72, borderRadius: 18 },
+  rowText: { flex: 1, minWidth: 0 },
+  rowTitle: { marginTop: 1 },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: tint(0.09), boxShadow: shadow.card, overflow: 'hidden' },
   cardRecommended: { borderColor: colors.lamp500 },
   dimmed: { opacity: 0.7 },

@@ -12,6 +12,7 @@ import {
   readRealtimeSample,
   samplesExist,
 } from './dataset';
+import { fetchOutsideLive, outsideSampleExists, readOutsideSample, storeOutside, type OutsideMeta } from './outside';
 import {
   computeAndStoreScores,
   getMeta,
@@ -92,7 +93,33 @@ export async function bootstrapFromSamples(): Promise<boolean> {
     loaded = true;
   }
   if (loaded || !(await getMeta('scores'))) await computeAndStoreScores();
+  if (await bootstrapOutside()) loaded = true;
   return loaded;
+}
+
+/** 서울의 다른 밤이 비어 있으면 샘플 스냅샷을 넣는다(API 호출 없음) */
+async function bootstrapOutside(): Promise<boolean> {
+  if ((await getMeta<OutsideMeta>('outside')) || !outsideSampleExists()) return false;
+  const r = await storeOutside(readOutsideSample(), 'SAMPLE');
+  log(`샘플 서울의 다른 밤 적재: 문화행사 ${r.events}건, 야경명소 ${r.spots}곳`);
+  return true;
+}
+
+/** 서울의 다른 밤(문화행사·야경명소) 갱신. 두 출처 모두 실패하면 지난 값(없으면 샘플)을 그대로 쓴다 */
+export async function runOutside(): Promise<void> {
+  const c = getClient();
+  if (!c) {
+    await bootstrapOutside();
+    return;
+  }
+  await track('OUTSIDE', 'LIVE', async () => {
+    const ds = await fetchOutsideLive(c, new Date(), log);
+    const got = Number(ds.bySource.CULTURE_EVENT !== null) + Number(ds.bySource.NIGHT_VIEW !== null);
+    if (got === 0) throw new Error('문화행사와 야경명소를 모두 받지 못했습니다.');
+    const r = await storeOutside(ds, 'LIVE');
+    return { ok: got, fail: 2 - got, message: `문화행사 ${r.events}건, 야경명소 ${r.spots}곳` };
+  });
+  if (!(await getMeta('outside'))) await bootstrapOutside();
 }
 
 /** 분기 데이터 갱신. 더 새 분기가 있거나 현재 데이터가 샘플이면 실제 API로 교체한다. */

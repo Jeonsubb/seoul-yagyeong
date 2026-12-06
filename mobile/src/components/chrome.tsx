@@ -1,4 +1,7 @@
-// 화면 위에 떠 있는 조작 계층: 상단 바와 탭 바. 둘 다 화면 가장자리에서 떨어져 떠 있는 유리 알약이다(GlassBar).
+// 화면 위의 조작 계층: 상단 바와 탭 바.
+// - 상단 바는 배경 없이 흰 바탕 위에 바로 놓는다(본문 좌우 여백에 글자를 맞춘다). 본문이 그 아래로 지나가면
+//   Screen의 위쪽 흰 띠가 가려 준다. 떠 있는 알약으로 두면 본문 위에 층이 하나 더 있는 것처럼 보여서 뺐다.
+// - 탭 바는 화면 가장자리에서 떨어져 떠 있는 유리 알약이다(GlassBar).
 // 바의 글자는 큰 글씨 설정을 따르지 않는다(바가 화면 폭을 넘지 않게).
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
@@ -11,7 +14,6 @@ import { colors, layout, radius } from '@/theme';
 import { GlassBar } from './GlassBar';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
-import { Yachi } from './Yachi';
 
 /**
  * 탭 바가 차지하는 높이(탭 화면 안에서만 0보다 크다). Screen이 이 값만큼 아래 여백을 둔다.
@@ -55,7 +57,7 @@ export function TopBar({ backLabel, right }: TopBarProps) {
 
   return (
     <View pointerEvents="box-none" style={[styles.topWrap, { top: topBarTop(insets.top) }]}>
-      <GlassBar radius={radius.xxl} style={styles.topBar}>
+      <View style={styles.topBar}>
         {isBack ? (
           <Pressable
             accessibilityRole="button"
@@ -76,8 +78,7 @@ export function TopBar({ backLabel, right }: TopBarProps) {
             onPress={() => router.navigate(home)}
             style={({ pressed }) => [styles.brand, pressed && styles.pressed]}
           >
-            <Yachi size={30} glow={2} />
-            <Text fixed weight="bold" style={styles.brandText} numberOfLines={1}>
+            <Text fixed weight="heavy" style={styles.brandText} numberOfLines={1}>
               {t('brand')}
             </Text>
           </Pressable>
@@ -89,7 +90,7 @@ export function TopBar({ backLabel, right }: TopBarProps) {
             <BarButton icon="settings" label={t('prefs.title')} onPress={() => router.push('/settings')} />
           )}
         </View>
-      </GlassBar>
+      </View>
     </View>
   );
 }
@@ -172,11 +173,12 @@ export function TabIcon({ name, focused }: { name: IconName; focused: boolean })
 }
 
 const styles = StyleSheet.create({
-  topWrap: { position: 'absolute', left: layout.barInset, right: layout.barInset, zIndex: 20 },
-  topBar: { height: layout.topBarHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 12, paddingRight: 4 },
-  brand: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  brandText: { fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  back: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 12, marginLeft: -4 },
+  // 본문 최대 폭(태블릿)에 맞춰 가운데에 두고, 글자는 본문 좌우 여백(20)에 맞춘다. 오른쪽 아이콘 버튼은 터치 영역(44)의 여백만큼 바깥으로 낸다
+  topWrap: { position: 'absolute', left: 0, right: 0, zIndex: 20, alignItems: 'center' },
+  topBar: { width: '100%', maxWidth: layout.maxWidth, height: layout.topBarHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: layout.gutter, paddingRight: layout.gutter - 11 },
+  brand: { minHeight: 44, flexDirection: 'row', alignItems: 'center' },
+  brandText: { fontSize: 22, lineHeight: 28, letterSpacing: -0.6 },
+  back: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 12, marginLeft: -6 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   barButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   pressed: { opacity: 0.6 },

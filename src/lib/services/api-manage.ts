@@ -14,7 +14,7 @@ const STATUSES: SlotStatusKey[] = ['RECRUITING', 'REVIEWING', 'CONFIRMED', 'COMP
 /** 관리 홈: 지금 할 일과 내 자리 */
 export async function manageHome(user: Actor, kind: PlaceKindKey, flags: Flags) {
   await syncSlotStatuses().catch(() => undefined);
-  const { places, todo } = await loadManageHome(user, kind);
+  const { places, todo, tonight } = await loadManageHome(user, kind);
   return {
     kind,
     /** PENDING이면 승인 대기라 자리를 등록할 수 없다 */
@@ -34,6 +34,31 @@ export async function manageHome(user: Actor, kind: PlaceKindKey, flags: Flags) 
       /** 접수 상태의 지원서 수 */
       applicantCount: s._count.applications,
     })),
+    /**
+     * 오늘 밤 내 자리의 운영. hourly는 from(그 밤 18시)부터 1시간씩 12칸의 방문 확인 수이고,
+     * 오늘 밤 운영이 없으면 next에 다음 확정 일정 하나가 온다. sample은 예시 자리·예시 일정이 섞였다는 뜻이다.
+     */
+    tonight: {
+      from: tonight.from,
+      to: tonight.to,
+      checkins: tonight.hourly.reduce((a, b) => a + b, 0),
+      hourly: tonight.hourly,
+      sample: tonight.slots.some((s) => s.isSample || s.place.isSample),
+      slots: tonight.slots.map((s) => ({
+        slotId: s.id,
+        title: s.title,
+        status: s.status,
+        startAt: s.startAt,
+        endAt: s.endAt,
+        placeId: s.place.id,
+        placeName: s.place.name,
+        checkins: s.checkins.length,
+        sample: s.isSample || s.place.isSample,
+      })),
+      next: tonight.next
+        ? { slotId: tonight.next.id, title: tonight.next.title, startAt: tonight.next.startAt, endAt: tonight.next.endAt, placeName: tonight.next.place.name, sample: tonight.next.isSample || tonight.next.place.isSample }
+        : null,
+    },
     places: places.map((p) => ({
       id: p.id,
       kind: p.kind,

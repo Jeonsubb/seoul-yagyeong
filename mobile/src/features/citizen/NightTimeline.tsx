@@ -7,8 +7,12 @@ import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
 const TICKS = ['18', '21', '24', '03', '06'];
+const COMPACT_TICKS = ['18', '24', '06'];
 
-export function NightTimeline({ events, now }: { events: { startAt: string; endAt: string; bucket: 'NOW' | 'SOON' | 'WEEK' | null }[]; now: Date }) {
+/**
+ * compact는 카드 없이 한 줄로 그린다(첫 화면의 야경 카드 바로 아래): 왼쪽에 "지금 21:30", 오른쪽에 띠와 18·24·06 눈금.
+ */
+export function NightTimeline({ events, now, compact = false }: { events: { startAt: string; endAt: string; bucket: 'NOW' | 'SOON' | 'WEEK' | null }[]; now: Date; compact?: boolean }) {
   const t = useT();
   const tonight = events.filter((e) => e.bucket === 'NOW' || e.bucket === 'SOON');
 
@@ -39,9 +43,41 @@ export function NightTimeline({ events, now }: { events: { startAt: string; endA
   const nowPct = ((now.getTime() - win.from) / (win.to - win.from)) * 100;
   const status = nowIn ? t('timeline.nowAt', { time: kstTimeStr(now) }) : t('timeline.beforeNight');
 
+  const track = (
+    <View style={[styles.trackWrap, compact && styles.trackCompact]}>
+      <View style={styles.track}>
+        {merged.map((b, i) => (
+          <View key={i} style={[styles.band, { left: `${b.left}%`, width: `${Math.max(1.5, b.right - b.left)}%` }]} />
+        ))}
+      </View>
+      {nowIn ? <View style={[styles.now, { left: `${nowPct}%` }]} /> : null}
+    </View>
+  );
+  const aria = `${t('timeline.title')}. ${status} ${t('timeline.count', { n: tonight.length })}`;
+
+  if (compact) {
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={aria} style={styles.strip}>
+        <Text variant="label" weight="bold" color="ink800" tabular style={styles.stripLabel}>
+          {status}
+        </Text>
+        <View style={styles.stripTrack}>
+          {track}
+          <View style={styles.ticks}>
+            {COMPACT_TICKS.map((h) => (
+              <Text key={h} variant="caption" weight="medium" color="ink600" tabular style={styles.tick}>
+                {h}
+              </Text>
+            ))}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <Card style={styles.card}>
-      <View accessible accessibilityRole="image" accessibilityLabel={`${t('timeline.title')}. ${status} ${t('timeline.count', { n: tonight.length })}`}>
+      <View accessible accessibilityRole="image" accessibilityLabel={aria}>
         <View style={styles.head}>
           <Text variant="label" weight="semibold" color="ink800">
             {t('timeline.title')}
@@ -50,14 +86,7 @@ export function NightTimeline({ events, now }: { events: { startAt: string; endA
             {status}
           </Text>
         </View>
-        <View style={styles.trackWrap}>
-          <View style={styles.track}>
-            {merged.map((b, i) => (
-              <View key={i} style={[styles.band, { left: `${b.left}%`, width: `${Math.max(1.5, b.right - b.left)}%` }]} />
-            ))}
-          </View>
-          {nowIn ? <View style={[styles.now, { left: `${nowPct}%` }]} /> : null}
-        </View>
+        {track}
         <View style={styles.ticks}>
           {TICKS.map((h) => (
             <Text key={h} variant="caption" weight="medium" color="ink600" tabular style={styles.tick}>
@@ -72,6 +101,10 @@ export function NightTimeline({ events, now }: { events: { startAt: string; endA
 
 const styles = StyleSheet.create({
   card: { marginTop: 12, paddingVertical: 14 },
+  strip: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginTop: 16, paddingHorizontal: 4 },
+  stripLabel: { marginTop: 0, minWidth: 70 },
+  stripTrack: { flex: 1 },
+  trackCompact: { marginTop: 1.5 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   trackWrap: { marginTop: 14, height: 16, justifyContent: 'center' },
   track: { height: 10, borderRadius: 5, backgroundColor: colors.night100, overflow: 'hidden' },

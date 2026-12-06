@@ -6,7 +6,7 @@ import { prisma } from '../db';
 import { canManagePlace, type Actor, type Flags, type PlaceKindKey } from '../domain/permissions';
 import { compareOperation, MIN_DAYS_FOR_CLAIM, nightlyStats } from '../domain/report';
 import { checkinUrl } from '../qr';
-import { kstDateStr } from '../time';
+import { addDaysKst, fromKst, kstDateStr, nightDayStr } from '../time';
 import { ensureCheckinCode, operatorSummaries, overlappingSlotCount, placeRuns, slotRunSummary, summarizeByType } from './outcomes';
 import { getDataStamp } from './queries';
 import { verifiedIds } from './verifications';
@@ -31,7 +31,40 @@ export async function loadManageHome(user: { id: string; role: Actor['role'] }, 
     prisma.slot.findMany({ where: { place: placeWhere, status: 'COMPLETED' }, include: todoInclude, orderBy: { startAt: 'desc' }, take: 8 }),
   ]);
   const todo = [...reviewing, ...completed].slice(0, 12);
-  return { isAdmin, places, todo };
+  const tonight = await loadTonightRuns(placeWhere);
+  return { isAdmin, places, todo, tonight };
+}
+
+/** 오늘 밤 구간(그 밤의 18시부터 다음 날 6시까지)을 1시간씩 나눈 칸 수 */
+export const NIGHT_HOURS = 12;
+
+/**
+ * 오늘 밤 내 자리의 운영: 오늘 밤 구간에 걸친 확정(또는 끝난) 슬롯과 슬롯별 방문 확인 수,
+ * 구간 전체의 시간대별 방문 확인 수(18시부터 1시간씩 12칸). 오늘 밤 운영이 없으면 다음 확정 일정 하나를 함께 돌려준다.
+ */
+export async function loadTonightRuns(placeWhere: object, now = new Date()) {
+  const day = nightDayStr(now);
+  const from = fromKst(day, '18:00')!;
+  const to = fromKst(addDaysKst(day, 1), '06:00')!;
+  const slots = await prisma.slot.findMany({
+    where: { place: placeWhere, status: { in: ['CONFIRMED', 'COMPLETED', 'SETTLED'] }, startAt: { lt: to }, endAt: { gt: from } },
+    include: { place: { select: { id: true, name: true, isSample: true } }, checkins: { select: { createdAt: true } } },
+    orderBy: { startAt: 'asc' },
+  });
+  const hourly = Array.from({ length: NIGHT_HOURS }, () => 0);
+  for (const s of slots)
+    for (const c of s.checkins) {
+      const i = Math.floor((c.createdAt.getTime() - from.getTime()) / 3_600_000);
+      if (i >= 0 && i < NIGHT_HOURS) hourly[i]++;
+    }
+  const next = slots.length
+    ? null
+    : await prisma.slot.findFirst({
+        where: { place: placeWhere, status: 'CONFIRMED', startAt: { gte: to } },
+        include: { place: { select: { id: true, name: true, isSample: true } } },
+        orderBy: { startAt: 'asc' },
+      });
+  return { from, to, slots, hourly, next };
 }
 
 /** 내가 관리할 수 있는 자리를 사진과 함께 불러온다. 없으면 NOT_FOUND, 내 자리가 아니면 FORBIDDEN. */

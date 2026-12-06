@@ -15,3 +15,4 @@ export { GlassBar, HAS_LIQUID_GLASS, type GlassBarProps } from './GlassBar';
 export { TopBar, TabBar, BarButton, useTabBarSpace } from './chrome';
 export { RoleTabs, type RoleTab } from './RoleTabs';
 export { Skyline, type SkylineProps } from './Skyline';
+export { NightArt, isDarkArt, type NightArtKind } from './NightArt';
