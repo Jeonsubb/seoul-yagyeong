@@ -5,7 +5,8 @@ import { addDaysKst, fromKst, kstDateStr, kstTimeStr, nightDayStr } from '@/lib/
 
 const TICKS = ['18', '21', '24', '03', '06'];
 
-export function NightTimeline({ events, now, t }: { events: { startAt: string; endAt: string; bucket: 'NOW' | 'SOON' | 'WEEK' | null }[]; now: Date; t: Translate }) {
+/** compact는 카드 없이 한 줄로 그린다(첫 화면의 야경 카드 바로 아래): 왼쪽에 "지금 21:30", 오른쪽에 띠와 18·24·06 눈금 */
+export function NightTimeline({ events, now, t, compact = false }: { events: { startAt: string; endAt: string; bucket: 'NOW' | 'SOON' | 'WEEK' | null }[]; now: Date; t: Translate; compact?: boolean }) {
   const tonight = events.filter((e) => e.bucket === 'NOW' || e.bucket === 'SOON');
 
   // 시간표의 구간: 그 밤의 18시부터 다음 날 6시까지.
@@ -33,6 +34,34 @@ export function NightTimeline({ events, now, t }: { events: { startAt: string; e
   const nowIn = now.getTime() >= from && now.getTime() <= to;
   const nowPct = ((now.getTime() - from) / (to - from)) * 100;
   const label = `${t('timeline.title')}. ${nowIn ? t('timeline.nowAt', { time: kstTimeStr(now) }) : t('timeline.beforeNight')} ${t('timeline.count', { n: tonight.length })}`;
+
+  const status = nowIn ? t('timeline.nowAt', { time: kstTimeStr(now) }) : t('timeline.beforeNight');
+  const track = (
+    <div className="relative h-2.5 rounded-full bg-night-100" aria-hidden>
+      {merged.map((b, i) => (
+        <span key={i} className="absolute inset-y-0 rounded-full bg-night-700" style={{ left: `${b.left}%`, width: `${Math.max(1.5, b.right - b.left)}%` }} />
+      ))}
+      {nowIn ? <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-morning shadow-[0_0_0_1px_rgb(0_0_0/0.08)]" style={{ left: `${nowPct}%` }} /> : null}
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <div className="mt-4 flex items-start gap-3 px-1" role="img" aria-label={label}>
+        <p className="min-w-[70px] text-[13px] font-bold tabular-nums text-ink-800" aria-hidden>
+          {status}
+        </p>
+        <div className="flex-1 pt-1">
+          {track}
+          <div className="mt-1 flex justify-between text-[11px] font-medium tabular-nums text-ink-600" aria-hidden>
+            <span>18</span>
+            <span>24</span>
+            <span>06</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="card mt-3 !py-3.5" role="img" aria-label={label}>

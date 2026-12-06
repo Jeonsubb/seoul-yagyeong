@@ -15,8 +15,8 @@ test('처음 안내에서 연령대를 고르면 또래 추천 표시와 "내 �
 
   const filter = page.getByRole('button', { name: '내 또래에 맞는 콘텐츠만 보기' });
   await expect(filter).toContainText('20대');
-  await page.getByRole('button', { name: '목록' }).click();
-  const cards = page.getByRole('article');
+  // 첫 화면의 콘텐츠(큰 그림 카드와 이번 주 목록)
+  const cards = page.locator('main a[href^="/events/"]');
   const before = await cards.count();
   expect(before).toBeGreaterThan(0);
   // 예시 지원서에는 유형별 추천 연령대가 들어 있어서 20대 추천 표시가 붙은 카드가 있다

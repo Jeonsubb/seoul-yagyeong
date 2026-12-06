@@ -47,8 +47,8 @@ for (const [name, path] of [
 test('접근성: 콘텐츠 상세와 슬롯 상세', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '건너뛰기' }).click();
-  await page.getByRole('button', { name: '목록' }).click();
-  await page.getByRole('article').first().getByRole('link').first().click();
+  // 첫 화면의 콘텐츠 카드(큰 그림 카드나 이번 주 목록)에서 첫 콘텐츠를 연다
+  await page.locator('main a[href^="/events/"]').first().click();
   await page.waitForURL(/\/events\//);
   await page.waitForLoadState('networkidle');
   await check(page);

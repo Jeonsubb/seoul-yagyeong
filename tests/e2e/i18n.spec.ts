@@ -94,8 +94,7 @@ test('영어에서 밤 도장판과 콘텐츠 상세의 탭 바·제목에 한�
 
   // 콘텐츠 상세: 큰 제목(h1)은 셀러가 쓴 콘텐츠 이름이라 옮기지 않는다. 구역 제목(h2)과 탭 바를 본다.
   await page.goto('/');
-  await page.getByRole('button', { name: 'List', exact: true }).click();
-  await page.getByRole('article').first().getByRole('link').first().click();
+  await page.locator('main a[href^="/events/"]').first().click();
   await page.waitForURL(/\/events\//);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   for (const name of ['About', 'Location', 'Good to know']) {

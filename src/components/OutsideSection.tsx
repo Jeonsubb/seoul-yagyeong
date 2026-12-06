@@ -2,7 +2,9 @@
 // 카드마다 출처 배지를 붙이고, 누르면 원문 안내 페이지(서울문화포털·기관 누리집)를 새 창으로 연다.
 // 원문 링크가 없으면 지도 검색으로 연다. 구역 끝에 출처와 "가기 전에 원문을 확인"을 적는다.
 import type { Locale, Translate } from '@/lib/i18n/config';
+import { outsideTypeOf } from '@/lib/domain/outside';
 import { outsideFeed } from '@/lib/services/outside';
+import { NightArt } from './NightArt';
 import { formatKstDate, fromKst } from '@/lib/time';
 
 const MAX_EVENTS = 15;
@@ -21,8 +23,12 @@ function Card({ o, day, t, locale }: { o: Item; day: string; t: Translate; local
   return (
     <li className="w-[200px] shrink-0 snap-start">
       <a href={hrefOf(o)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border border-tint/15 bg-white hover:bg-tint/4">
-        <div className="relative h-[116px] bg-[linear-gradient(160deg,#343a8c,#1e2157)]">
-          {o.imageUrl ? <img src={o.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
+        <div className="relative h-[116px]">
+          {o.imageUrl ? (
+            <img src={o.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <NightArt type={o.source === 'NIGHT_VIEW' ? 'VIEW' : (outsideTypeOf(o.category) ?? 'EXPERIENCE')} className="h-full w-full" />
+          )}
           <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-ink-900">{t(`outside.badge.${o.source}`)}</span>
         </div>
         <div className="grid gap-0.5 px-3 pb-3 pt-2.5">
@@ -48,7 +54,7 @@ export async function OutsideSection({ t, locale, now = new Date() }: { t: Trans
       <h3 className="mb-2 mt-4 text-base font-bold text-ink-800">
         {label} <span className="tabular-nums text-ink-500">{n}</span>
       </h3>
-      <ul className="-mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+      <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1">
         {list.map((o) => (
           <Card key={o.id} o={o} day={feed.day} t={t} locale={locale} />
         ))}

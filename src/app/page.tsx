@@ -30,7 +30,6 @@ export default async function HomePage() {
   const anyLive = [...live.values()].find((l) => l.source === 'LIVE' && !l.stale) ?? [...live.values()][0];
   const weatherShort = anyLive ? weatherText({ temp: anyLive.snapshot.temp, sky: anyLive.snapshot.skyStatus }, t) : '';
   const stale = anyLive ? anyLive.source === 'SAMPLE' || anyLive.stale : false;
-  const weekCount = events.filter((e) => e.bucket === 'WEEK').length;
   // 헤드라인: 묻는 말 대신 지금의 상태. 곧 시작이면 가장 이른 시작 시각을 적는다
   const firstSoon = events.filter((e) => e.bucket === 'SOON').sort((a, b) => Date.parse(String(a.startAt)) - Date.parse(String(b.startAt)))[0];
   const [headA, headMark, headB] = splitMark(homeHeadline({ NOW: nowCount, SOON: soonCount }, firstSoon ? kstTimeStr(new Date(firstSoon.startAt)) : null, t));
@@ -40,7 +39,7 @@ export default async function HomePage() {
   return (
     <>
       <Onboarding role="citizen" />
-      <section aria-labelledby="tonight-title" className="mb-7">
+      <section aria-labelledby="tonight-title">
         {/* 서울 야경 카드: 해 질 무렵의 하늘 아래에 직접 그린 서울 풍경을 깐다 */}
         <div className="hero-sky relative overflow-hidden rounded-2xl">
         <div className="relative z-[1] px-5 pb-[132px] pt-5">
@@ -58,29 +57,13 @@ export default async function HomePage() {
           <Skyline className="absolute inset-x-0 bottom-0 h-[120px] w-full" perch={perch} />
         </div>
 
-        <NightTimeline events={events} now={now} t={t} />
-
-        <dl className="card mt-3 grid grid-cols-3 divide-x divide-tint/10 !p-0 text-center">
-          {(
-            [
-              ['NOW', nowCount],
-              ['SOON', soonCount],
-              ['WEEK', weekCount],
-            ] as const
-          ).map(([bucket, n]) => (
-            <div key={bucket} className="px-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-600">{t(`bucket.${bucket}`)}</dt>
-              <dd className="mt-1 text-2xl font-bold leading-none tabular-nums text-ink-900">
-                {n}
-                <span className="ml-0.5 text-xs font-medium text-ink-600">{t('unit.spot', { n })}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <StampEntry />
+        <NightTimeline events={events} now={now} t={t} compact />
       </section>
 
       <TonightView events={events} />
+
+      {/* 웹에는 도장판 탭이 없어서 입구를 여기에 둔다 */}
+      <StampEntry />
 
       <OutsideSection t={t} locale={locale} now={now} />
 

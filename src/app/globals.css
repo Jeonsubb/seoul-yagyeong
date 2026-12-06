@@ -175,10 +175,11 @@ body::after {
   z-index: 1050;
   pointer-events: none;
 }
+/* 위쪽: 상단 바(배경 없음) 뒤를 흰색으로 꽉 채우고 그 아래 16px 동안 옅어진다 */
 body::before {
   top: 0;
-  height: calc(env(safe-area-inset-top) + 76px);
-  background: linear-gradient(to bottom, var(--color-paper) 18%, rgb(255 255 255 / 0));
+  height: calc(max(env(safe-area-inset-top), 8px) + 76px);
+  background: linear-gradient(to bottom, var(--color-paper) calc(100% - 16px), rgb(255 255 255 / 0));
 }
 body::after {
   bottom: 0;

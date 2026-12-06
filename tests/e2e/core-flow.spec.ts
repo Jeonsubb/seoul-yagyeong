@@ -171,13 +171,14 @@ test('확정된 콘텐츠가 로그인 없이 시민 화면에 보인다', async
   await page.goto('/');
   // 로그인하지 않은 상태
   await expect(page.getByRole('link', { name: '로그인' })).toBeVisible();
-  await page.getByRole('group', { name: '기간 필터' }).getByRole('button', { name: /이번 주/ }).click();
-  await page.getByRole('button', { name: '목록' }).click();
-  const card = page.getByRole('article').filter({ hasText: CONTENT_TITLE });
-  await expect(card).toBeVisible();
-  await expect(card).toContainText(PLACE);
+  // 큰 그림 카드나 이번 주 목록에 있다. 이번 주 목록은 5개만 먼저 보이므로 펼친다
+  const more = page.getByRole('button', { name: /^모두 보기/ });
+  if (await more.count()) await more.click();
+  const link = page.locator('main').getByRole('link', { name: CONTENT_TITLE }).first();
+  await expect(link).toBeVisible();
+  await expect(page.locator('main li').filter({ has: link })).toContainText(PLACE);
 
-  await card.getByRole('link', { name: CONTENT_TITLE }).click();
+  await link.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(CONTENT_TITLE);
   await expect(page.getByText(PLACE).first()).toBeVisible();
   // 찜: 로그인 없이 기기에 저장된다

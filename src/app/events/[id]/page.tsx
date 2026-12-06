@@ -5,6 +5,7 @@ import { AbuseReport } from '@/components/AbuseReport';
 import { LiveLine } from '@/components/EventCard';
 import { FavoriteButton, ShareButton } from '@/components/Favorites';
 import { LeafletMap } from '@/components/map/LeafletMap';
+import { NightArt } from '@/components/NightArt';
 import { BackLink, DataStamp, Notice, SampleBadge, Stars } from '@/components/ui';
 import { IconClock, IconPin } from '@/components/ui/icons';
 import { prisma } from '@/lib/db';
@@ -61,9 +62,16 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   return (
     <article>
       <BackLink href="/" label={t('nav.tonight')} />
+      {/* 위쪽 큰 그림: 유형별 밤 풍경(앱의 콘텐츠 상세와 같다). 실제 현장 사진이 아니다 */}
+      <NightArt type={app.contentType} className="mb-4 h-[180px] w-full overflow-hidden rounded-[24px]" />
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span className="chip">{t(`contentType.${app.contentType}`)}</span>
-        {bucket === 'NOW' ? <span className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white">{t('bucket.NOW')}</span> : null}
+        {bucket === 'NOW' ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-night-900 px-2 py-0.5 text-[11px] font-bold text-white">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-morning" />
+            {t('bucket.NOW')}
+          </span>
+        ) : null}
         {bucket === 'SOON' ? <span className="rounded-full bg-lamp-400 px-2 py-0.5 text-[11px] font-bold text-ink-900">{startsInLabel(now, slot.startAt, locale)}</span> : null}
         {ended ? <span className="chip">{t('event.ended')}</span> : null}
         {isSample ? <SampleBadge t={t} /> : null}

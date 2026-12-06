@@ -5,8 +5,6 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { ROLE_LABEL } from '@/lib/domain/permissions';
 import { getLocale, LOCALE_NAME, LOCALES, t } from '@/lib/i18n';
 import { unreadNotificationCount } from '@/lib/services/queries';
-import { GlassBar } from './glass/GlassBar';
-import { Pamini } from './pamini/Pamini';
 import { Skyline } from './seoul/Skyline';
 import { IconBell } from './ui/icons';
 
@@ -14,12 +12,12 @@ export async function SiteHeader() {
   const [user, locale] = await Promise.all([getCurrentUser(), getLocale()]);
   const unread = user ? await unreadNotificationCount(user.id) : 0;
   return (
-    <header className="site-header">
-      <GlassBar edge="top" height={52} radius={26}>
-      <div className="flex h-full items-center justify-between gap-3 pl-3 pr-1.5">
-        <Link href="/" className="flex min-h-11 items-center gap-1.5 rounded-full" aria-label={t(locale, 'chrome.homeAria')}>
-          <Pamini size={30} glow={2} />
-          <span className="text-[19px] font-bold tracking-tight text-ink-900">{t(locale, 'brand')}</span>
+    // 상단 바는 배경 없이 흰 바탕 위에 바로 놓는다(본문 좌우 여백에 글자를 맞춘다). 떠 있는 알약으로 두면
+    // 본문 위에 층이 하나 더 있는 것처럼 보여서 뺐다. 본문이 그 아래로 지나가면 body::before의 흰 띠가 가려 준다.
+    <header className="site-header fixed inset-x-0 top-0 z-[1100] pt-[max(env(safe-area-inset-top),8px)]">
+      <div className="mx-auto flex h-[52px] max-w-[520px] items-center justify-between gap-3 pl-4 pr-2">
+        <Link href="/" className="flex min-h-11 items-center rounded-lg" aria-label={t(locale, 'chrome.homeAria')}>
+          <span className="text-[22px] font-extrabold tracking-[-0.03em] text-ink-900">{t(locale, 'brand')}</span>
         </Link>
         <div className="flex items-center gap-1">
           {user ? (
@@ -47,7 +45,6 @@ export async function SiteHeader() {
           )}
         </div>
       </div>
-      </GlassBar>
     </header>
   );
 }
