@@ -5,8 +5,8 @@
 //     처음 안내·함께하기·QR·앱 가이드는 뺀다. 시민에게 보이는 콘텐츠 부분은 같다.
 // 상단 바 오른쪽에는 QR 찍기만 둔다(맞춤 설정은 더보기 탭에 있다).
 // 화면 끝에는 "서울시 공식 서비스가 아니며…" 고지가 붙는다.
-import { weatherText } from '@shared/i18n/labels';
-import { formatWeekday } from '@shared/time';
+import { homeHeadline, splitMark, weatherText } from '@shared/i18n/labels';
+import { formatWeekday, kstTimeStr } from '@shared/time';
 import { useRouter, type Href } from 'expo-router';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { BarButton, Card, Divider, Icon, Screen, Skyline, Text } from '@/components';
@@ -14,7 +14,7 @@ import { useEvents, useMeta } from '@/features/citizen/api';
 import { NightTimeline } from '@/features/citizen/NightTimeline';
 import { Onboarding } from '@/features/citizen/Onboarding';
 import { TonightView } from '@/features/citizen/TonightView';
-import { DataStampLine, ErrorNote, Loading, RowLink, SectionTitle, useNow, YachiTalk } from '@/features/citizen/ui';
+import { DataStampLine, ErrorNote, Loading, RowLink, SectionTitle, useNow } from '@/features/citizen/ui';
 import { useLocale, useT, type AppMessageKey } from '@/i18n';
 import { colors, radius, tint } from '@/theme';
 
@@ -37,6 +37,11 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
   const counts = data?.counts ?? { NOW: 0, SOON: 0, WEEK: 0 };
   const weather = data?.weather ? weatherText(data.weather, t) : '';
   const weatherStale = data?.weather ? data.weather.source === 'SAMPLE' || data.weather.stale : false;
+  // 헤드라인: 묻는 말 대신 지금의 상태. 곧 시작이면 가장 이른 시작 시각을 적는다
+  const firstSoon = events.filter((e) => e.bucket === 'SOON').sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0];
+  const [headA, headMark, headB] = splitMark(homeHeadline(counts, firstSoon ? kstTimeStr(new Date(firstSoon.startAt)) : null, t));
+  // 지붕 위의 야치: 진행 중이면 초롱이 가장 밝고, 곧 시작이면 중간, 조용하면 졸고 있다
+  const perch = counts.NOW > 0 ? ({ expression: 'excited', glow: 3 } as const) : counts.SOON > 0 ? ({ expression: 'default', glow: 2 } as const) : ({ expression: 'sleepy', glow: 0 } as const);
 
   return (
     <Screen
@@ -70,30 +75,14 @@ export function TonightScreen({ browse = false }: { browse?: boolean }) {
             {weather ? ` · ${weather}` : ''}
             {weather && weatherStale ? t('live.notRealtimeParen') : ''}
           </Text>
-          <View accessible accessibilityRole="header" accessibilityLabel={t('home.title.lead') + t('home.title.highlight')} style={styles.heroTitle}>
-            <Text variant="hero">{t('home.title.lead')}</Text>
-            <View>
-              {/* 형광펜 밑줄: 글자 아래쪽 38%에 등불 노랑을 깐다 */}
-              <View style={styles.highlight} />
-              <Text variant="hero">{t('home.title.highlight')}</Text>
-            </View>
-          </View>
-          <YachiTalk
-            style={styles.says}
-            expression={!data ? 'guide' : counts.NOW > 0 ? 'excited' : counts.SOON > 0 ? 'guide' : 'sleepy'}
-            motion={!data ? 'none' : counts.NOW > 0 ? 'bounce' : counts.SOON > 0 ? 'none' : 'float'}
-          >
-            {!data
-              ? t('onboarding.citizen.title')
-              : counts.NOW > 0
-                ? t('home.pamini.now', { n: counts.NOW })
-                : counts.SOON > 0
-                  ? t('home.pamini.soon', { n: counts.SOON })
-                  : t('home.pamini.quiet')}
-          </YachiTalk>
+          <Text variant="hero" accessibilityRole="header" style={styles.heroTitle}>
+            {headA}
+            {headMark ? <Text variant="hero" style={styles.mark}>{headMark}</Text> : null}
+            {headB}
+          </Text>
         </View>
         <View style={styles.skyline}>
-          <Skyline height={120} />
+          <Skyline height={120} perch={data ? perch : undefined} />
         </View>
       </View>
 
@@ -152,11 +141,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundImage: 'linear-gradient(180deg, #E3E8FF 0%, #EFE6F6 52%, #FFE4BD 100%)',
   },
-  heroBody: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 104 },
+  heroBody: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 132 },
   weekday: { fontSize: 14 },
-  heroTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 4 },
-  highlight: { position: 'absolute', left: 0, right: 0, bottom: 3, height: '38%', backgroundColor: colors.lamp300 },
-  says: { marginTop: 16 },
+  heroTitle: { marginTop: 6, fontSize: 30, lineHeight: 38 },
+  // 형광펜: 글자 뒤에 등불 노랑을 깐다(글자 안의 Text라 아래쪽만 칠할 수 없어서 옅은 면 전체로 칠한다)
+  mark: { fontSize: 30, lineHeight: 38, backgroundColor: colors.lamp300 },
   skyline: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   error: { marginTop: 12 },
   stamp: { marginTop: 16 },

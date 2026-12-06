@@ -15,11 +15,18 @@ function windows(x: number, y: number, cols: number, rows: number, lit: number[]
   return d;
 }
 
-export function Skyline({ variant = 'hero', className = '' }: { variant?: 'hero' | 'footer'; className?: string }) {
+/** 야치가 앉는 자리: 왼쪽 빌딩(가로 88~110) 지붕(세로 62)의 가운데. 야치 그림(120×120)에서 발은 (51.7, 95.7)쯤이다 */
+const PERCH = { x: 99, y: 62, size: 72, footX: 51.7, footY: 95.7 };
+
+/**
+ * perch에 야치 SVG 문자열(paminiSvg)을 주면 풍경 속 빌딩 지붕 위에 앉힌다. 풍경과 같은 좌표에 그려서
+ * 화면 폭이 바뀌어도 지붕에서 떨어지지 않는다.
+ */
+export function Skyline({ variant = 'hero', className = '', perch }: { variant?: 'hero' | 'footer'; className?: string; perch?: string }) {
   const hero = variant === 'hero';
   const near = hero ? NIGHT : 'currentColor';
   return (
-    <svg viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden focusable="false">
+    <svg viewBox="0 0 390 120" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden focusable="false" overflow="visible">
       {hero ? (
         <>
           {/* 해: 지평선에 걸린 모닝옐로우 */}
@@ -47,6 +54,17 @@ export function Skyline({ variant = 'hero', className = '' }: { variant?: 'hero'
           <path stroke={MORNING} strokeWidth="2" strokeLinecap="round" opacity="0.7" d="M270 106h32M278 111h18M284 116h8" />
           <path stroke={LAMP} strokeWidth="1.600" strokeLinecap="round" opacity="0.9" d="M176 107h10M200 112h8M352 107h12M330 112h6" />
         </>
+      ) : null}
+      {perch ? (
+        <svg
+          x={PERCH.x - (PERCH.footX * PERCH.size) / 120}
+          y={PERCH.y - (PERCH.footY * PERCH.size) / 120}
+          width={PERCH.size}
+          height={PERCH.size}
+          viewBox="0 0 120 120"
+          overflow="visible"
+          dangerouslySetInnerHTML={{ __html: perch.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') }}
+        />
       ) : null}
     </svg>
   );

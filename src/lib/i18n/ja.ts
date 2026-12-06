@@ -114,11 +114,9 @@ export const ja: Messages = {
 
   // ── ホーム ──
   // 大見出しは幅390pxで1行に収める（32pxで7文字）。
-  'home.title.lead': '今夜は',
-  'home.title.highlight': 'どこへ？',
-  'home.pamini.now': '今、{n}か所で明かりがついています！',
-  'home.pamini.soon': '今夜、{n}か所がもうすぐ始まります！',
-  'home.pamini.quiet': '今夜はまだ静かです。',
+  'home.head.now': 'いま[[{n}か所]]で明かりがついています',
+  'home.head.soon': '今夜[[{n}か所]]が{time}から開きます',
+  'home.head.quiet': '今夜はまだ静かです',
   'home.join.title': '参加する',
   'home.join.operator.title': 'セラー',
   'home.join.operator.desc': '場所を探して応募',

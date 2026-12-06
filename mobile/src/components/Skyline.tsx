@@ -1,7 +1,10 @@
 // 서울의 밤 풍경 일러스트(웹의 src/components/seoul/Skyline.tsx를 react-native-svg로 옮겼다).
 // 남산과 탑, 기와지붕, 빌딩 숲, 한강과 다리를 단순한 실루엣으로 그린다. 서울시의 로고·슬로건·캐릭터는 쓰지 않는다.
 // 해는 2026년 서울색 "모닝옐로우"(#FE9C00)다. 장식이므로 화면 낭독기에는 읽히지 않는다.
+import { useState } from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Yachi, type YachiExpression, type YachiGlow } from './Yachi';
 import { colors } from '@/theme';
 
 const NIGHT = '#262A63';
@@ -29,13 +32,24 @@ export interface SkylineProps {
   height?: number;
   /** footer의 실루엣 색 */
   color?: string;
+  /** 주면 야치를 풍경 속 왼쪽 빌딩 지붕 위에 앉힌다 */
+  perch?: { expression: YachiExpression; glow: YachiGlow };
 }
 
-export function Skyline({ variant = 'hero', height = 120, color = colors.ink200 }: SkylineProps) {
+/** 야치가 앉는 자리: 왼쪽 빌딩(가로 88~110) 지붕(세로 62)의 가운데. 야치 그림(120×120)에서 발은 (51.7, 95.7)쯤이다 */
+const PERCH = { x: 99, y: 62, size: 72, footX: 51.7, footY: 95.7 };
+
+export function Skyline({ variant = 'hero', height = 120, color = colors.ink200, perch }: SkylineProps) {
   const hero = variant === 'hero';
   const near = hero ? NIGHT : color;
   const o = hero ? 1 : 0.5;
-  return (
+  // 풍경은 높이를 맞추고 좌우를 자르므로(slice), 폭을 재서 풍경 좌표를 화면 좌표로 옮긴다
+  const [width, setWidth] = useState(0);
+  const s = Math.max(width / 390, height / 120);
+  const ox = (width - 390 * s) / 2;
+  const oy = height - 120 * s;
+  const size = PERCH.size * s;
+  const art = (
     <Svg
       width="100%"
       height={height}
@@ -83,5 +97,19 @@ export function Skyline({ variant = 'hero', height = 120, color = colors.ink200 
         </>
       ) : null}
     </Svg>
+  );
+  if (!perch) return art;
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {art}
+      {width ? (
+        <Yachi
+          expression={perch.expression}
+          glow={perch.glow}
+          size={size}
+          style={{ position: 'absolute', left: ox + (PERCH.x - (PERCH.footX * PERCH.size) / 120) * s, top: oy + (PERCH.y - (PERCH.footY * PERCH.size) / 120) * s }}
+        />
+      ) : null}
+    </View>
   );
 }

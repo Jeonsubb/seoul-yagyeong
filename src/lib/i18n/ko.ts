@@ -112,11 +112,9 @@ export const ko = {
   'stars.aria': '별점 5점 만점에 {value}점',
 
   // ── 첫 화면 ──
-  'home.title.lead': '오늘 밤, ',
-  'home.title.highlight': '어디 갈까?',
-  'home.pamini.now': '지금 {n}곳에 불 켜졌어!',
-  'home.pamini.soon': '오늘 밤 {n}곳이 곧 시작해!',
-  'home.pamini.quiet': '오늘 밤은 아직 조용해.',
+  'home.head.now': '지금 [[{n}곳]]에 불이 켜졌어요',
+  'home.head.soon': '오늘 밤 [[{n}곳]]이 {time}부터 열려요',
+  'home.head.quiet': '오늘 밤은 아직 조용해요',
   'home.join.title': '함께하기',
   'home.join.operator.title': '셀러',
   'home.join.operator.desc': '자리 찾아 지원하기',

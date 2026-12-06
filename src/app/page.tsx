@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Onboarding } from '@/components/Onboarding';
-import { PaminiSays } from '@/components/pamini/PaminiSays';
 import { StampEntry } from '@/components/stamps/StampBoard';
 import { NightTimeline } from '@/components/NightTimeline';
 import { OutsideSection } from '@/components/OutsideSection';
@@ -9,11 +8,12 @@ import { TonightView } from '@/components/TonightView';
 import { DataStamp } from '@/components/ui';
 import { IconChevron } from '@/components/ui/icons';
 import { getLocale, translator } from '@/lib/i18n';
-import { weatherText } from '@/lib/i18n/labels';
+import { homeHeadline, splitMark, weatherText } from '@/lib/i18n/labels';
+import { paminiSvg } from '@/components/pamini/svg';
 import { markRecommended, toEventItem } from '@/lib/services/events';
 import { getDataStamp, getPublicEvents, latestSnapshots } from '@/lib/services/queries';
 import { syncSlotStatuses } from '@/lib/services/slots';
-import { formatWeekday } from '@/lib/time';
+import { formatWeekday, kstTimeStr } from '@/lib/time';
 
 export default async function HomePage() {
   const now = new Date();
@@ -31,6 +31,11 @@ export default async function HomePage() {
   const weatherShort = anyLive ? weatherText({ temp: anyLive.snapshot.temp, sky: anyLive.snapshot.skyStatus }, t) : '';
   const stale = anyLive ? anyLive.source === 'SAMPLE' || anyLive.stale : false;
   const weekCount = events.filter((e) => e.bucket === 'WEEK').length;
+  // 헤드라인: 묻는 말 대신 지금의 상태. 곧 시작이면 가장 이른 시작 시각을 적는다
+  const firstSoon = events.filter((e) => e.bucket === 'SOON').sort((a, b) => Date.parse(String(a.startAt)) - Date.parse(String(b.startAt)))[0];
+  const [headA, headMark, headB] = splitMark(homeHeadline({ NOW: nowCount, SOON: soonCount }, firstSoon ? kstTimeStr(new Date(firstSoon.startAt)) : null, t));
+  // 지붕 위의 야치: 진행 중이면 초롱이 가장 밝고, 곧 시작이면 중간, 조용하면 졸고 있다
+  const perch = paminiSvg(nowCount > 0 ? { expression: 'excited', glow: 3 } : soonCount > 0 ? { expression: 'default', glow: 2 } : { expression: 'sleepy', glow: 0 });
 
   return (
     <>
@@ -38,27 +43,19 @@ export default async function HomePage() {
       <section aria-labelledby="tonight-title" className="mb-7">
         {/* 서울 야경 카드: 해 질 무렵의 하늘 아래에 직접 그린 서울 풍경을 깐다 */}
         <div className="hero-sky relative overflow-hidden rounded-2xl">
-        <div className="relative z-[1] px-5 pb-[104px] pt-5">
+        <div className="relative z-[1] px-5 pb-[132px] pt-5">
         <p className="text-sm font-medium text-ink-700">
           {formatWeekday(now, locale)}
           {weatherShort ? ` · ${weatherShort}` : ''}
           {weatherShort && stale ? <span className="text-ink-500">{t('live.notRealtimeParen')}</span> : null}
         </p>
-        <h1 id="tonight-title" className="mt-1 text-[32px] font-extrabold text-ink-900">
-          {t('home.title.lead')}
-          <span className="bg-[linear-gradient(transparent_62%,var(--color-lamp-300)_62%)]">{t('home.title.highlight')}</span>
+        <h1 id="tonight-title" className="mt-1.5 text-[30px] font-extrabold leading-[1.25] tracking-[-0.02em] text-ink-900">
+          {headA}
+          {headMark ? <span className="bg-[linear-gradient(transparent_62%,var(--color-lamp-300)_62%)]">{headMark}</span> : null}
+          {headB}
         </h1>
-
-        <PaminiSays
-          className="mt-4"
-          expression={nowCount > 0 ? 'excited' : soonCount > 0 ? 'guide' : 'sleepy'}
-          motion={nowCount > 0 ? 'bounce' : soonCount > 0 ? 'none' : 'float'}
-          size={72}
-        >
-          {nowCount > 0 ? t('home.pamini.now', { n: nowCount }) : soonCount > 0 ? t('home.pamini.soon', { n: soonCount }) : t('home.pamini.quiet')}
-        </PaminiSays>
         </div>
-          <Skyline className="absolute inset-x-0 bottom-0 h-[120px] w-full" />
+          <Skyline className="absolute inset-x-0 bottom-0 h-[120px] w-full" perch={perch} />
         </div>
 
         <NightTimeline events={events} now={now} t={t} />

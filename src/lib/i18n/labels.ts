@@ -67,3 +67,20 @@ export function weatherText(w: { temp: number | null; sky: string | null; precpt
     .filter(Boolean)
     .join(' ');
 }
+
+/** "지금 [[4곳]]에 불이 켜졌어요" → ["지금 ", "4곳", "에 불이 켜졌어요"]. [[ ]]가 없으면 가운데가 빈 글자다 */
+export function splitMark(text: string): [string, string, string] {
+  const m = /^([\s\S]*?)\[\[([\s\S]*?)\]\]([\s\S]*)$/.exec(text);
+  return m ? [m[1], m[2], m[3]] : [text, '', ''];
+}
+
+/**
+ * 첫 화면 헤드라인: 묻는 말 대신 지금의 상태를 말한다.
+ * 진행 중이 있으면 "지금 n곳에 불이 켜졌어요", 오늘 밤 시작할 곳이 있으면 "오늘 밤 n곳이 18:00부터 열려요"(가장 이른 시작),
+ * 둘 다 없으면 "오늘 밤은 아직 조용해요". 형광펜을 그을 부분은 [[ ]]로 감싸 돌려준다(splitMark로 나눈다).
+ */
+export function homeHeadline(counts: { NOW: number; SOON: number }, firstSoonTime: string | null, t: Translate): string {
+  if (counts.NOW > 0) return t('home.head.now', { n: counts.NOW });
+  if (counts.SOON > 0 && firstSoonTime) return t('home.head.soon', { n: counts.SOON, time: firstSoonTime });
+  return t('home.head.quiet');
+}

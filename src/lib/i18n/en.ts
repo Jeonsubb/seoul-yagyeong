@@ -114,11 +114,9 @@ export const en: Messages = {
   'stars.aria': 'Rated {value} out of 5',
 
   // ── Home ──
-  'home.title.lead': 'Tonight, ',
-  'home.title.highlight': 'where to?',
-  'home.pamini.now': '{n} {n:spot is|spots are} lit up right now!',
-  'home.pamini.soon': '{n} {n:spot starts|spots start} soon tonight!',
-  'home.pamini.quiet': "It's still quiet tonight.",
+  'home.head.now': '[[{n} {n:spot|spots}]] {n:is|are} lit up right now',
+  'home.head.soon': '[[{n} {n:spot|spots}]] {n:opens|open} at {time} tonight',
+  'home.head.quiet': "It's still quiet tonight",
   'home.join.title': 'Get involved',
   'home.join.operator.title': 'Sellers',
   'home.join.operator.desc': 'Find a spot and apply',

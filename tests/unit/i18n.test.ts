@@ -92,8 +92,8 @@ describe('문구 치환', () => {
     expect(t('en', 'count.spots', { n: 0 })).toBe('0 spots');
     expect(t('en', 'count.spots', { n: 12 })).toBe('12 spots');
     expect(t('en', 'unit.spot', { n: 1 })).toBe('spot');
-    expect(t('en', 'home.pamini.now', { n: 1 })).toBe('1 spot is lit up right now!');
-    expect(t('en', 'home.pamini.now', { n: 4 })).toBe('4 spots are lit up right now!');
+    expect(t('en', 'home.head.now', { n: 1 })).toBe('[[1 spot]] is lit up right now');
+    expect(t('en', 'home.head.now', { n: 4 })).toBe('[[4 spots]] are lit up right now');
     // 천 단위 쉼표가 들어간 글자는 1이 아니므로 복수로 읽는다.
     expect(t('en', 'stamps.board.figure', { n: '1,234' })).toBe('1,234 check-ins');
   });
@@ -249,5 +249,15 @@ describe('영어·일본어 날짜와 시간은 서울 시간으로 적는다', 
     expect(relativeDayLabel(now, kst('2026-12-03', '19:00'), 'ja')).toBe('12/3(木)');
     expect(startsInLabel(now, kst('2026-12-01', '19:40'), 'ja')).toBe('40分後に開始');
     expect(startsInLabel(now, kst('2026-12-04', '19:00'), 'ja')).toBe('3日後');
+  });
+});
+
+describe('첫 화면 헤드라인', () => {
+  it('진행 중 > 곧 시작 > 조용함 순서로 고르고, 형광펜 부분을 나눈다', async () => {
+    const { homeHeadline, splitMark } = await import('@/lib/i18n/labels');
+    const ko = (k: Parameters<typeof t>[1], p?: Parameters<typeof t>[2]) => t('ko', k, p);
+    expect(splitMark(homeHeadline({ NOW: 4, SOON: 2 }, '18:00', ko))).toEqual(['지금 ', '4곳', '에 불이 켜졌어요']);
+    expect(splitMark(homeHeadline({ NOW: 0, SOON: 3 }, '18:00', ko))).toEqual(['오늘 밤 ', '3곳', '이 18:00부터 열려요']);
+    expect(splitMark(homeHeadline({ NOW: 0, SOON: 0 }, null, ko))).toEqual(['오늘 밤은 아직 조용해요', '', '']);
   });
 });

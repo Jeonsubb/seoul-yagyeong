@@ -1,13 +1,17 @@
 // 야치: 서울야경의 길잡이 캐릭터. 서울시의 새인 까치를 바탕으로 완전히 새로 그린 오리지널 SVG다(외부 이미지 없음).
-// 이름은 밤 야(夜)와 까치의 치를 합쳤다. 남색 몸에 흰 배, 파란 날개, 노란 부리의 통통한 2등신 까치이고,
-// 머리 깃 끝에 작은 등불을 달고 다닌다. 신날수록 등불이 밝아진다.
-// "까치가 울면 반가운 손님이 온다"는 말처럼, 밤에 손님을 부르는 길잡이다.
-// 문자열을 만드는 순수 함수라서 React 컴포넌트, Leaflet 마커, 아이콘 생성 스크립트가 같은 그림을 쓴다.
+// 이름은 밤 야(夜)와 까치의 치를 합쳤다. 왼쪽을 보고 앉은 3/4 옆모습의 까치로, 머리가 조금 큰 귀여운 비율이다.
+// 까치로 읽히게 하는 특징: 푸른빛에서 청록으로 바뀌는 긴 꼬리, 어깨의 흰 띠, 흰 배, 검은 부리.
+// 부리에 청사초롱을 물고 밤길을 비춘다. 초롱은 등불 밝기(0~3)를 따르고, 밤 도장을 모을수록 밝아진다.
+// "까치는 반짝이는 것을 모은다", "까치가 울면 반가운 손님이 온다"는 이야기를 도장판과 확정 축하에 이었다.
+// 문자열을 만드는 순수 함수라서 React 컴포넌트, Leaflet 마커, 앱(SvgXml), 아이콘 생성 스크립트가 같은 그림을 쓴다.
 // 캐릭터 설정과 사용 규칙은 docs/character.md에 있다.
-// (코드 안의 이름 pamini는 처음 캐릭터 "야치" 때의 식별자를 그대로 둔 것이다.)
+// (코드 안의 이름 pamini는 처음 캐릭터 "파민이" 때의 식별자를 그대로 둔 것이다.)
+//
+// 그림은 140×100쯤의 가로로 긴 판에 그린 뒤 120×120 viewBox 가운데에 맞춰 줄인다(쓰는 곳은 모두 정사각형으로 놓는다).
+// 웹의 CSS 애니메이션이 쓰는 클래스(pamini-figure, -body, -light, -halo, -rays, -zzz, -confetti, -sweat)는 그대로 둔다.
 
 export type PaminiExpression = 'default' | 'excited' | 'guide' | 'sleepy' | 'surprised' | 'celebrate';
-/** 등불 밝기 0(꺼짐)~3(가장 밝음) */
+/** 초롱 밝기 0(꺼짐)~3(가장 밝음) */
 export type PaminiGlow = 0 | 1 | 2 | 3;
 
 export const PAMINI_EXPRESSIONS: { key: PaminiExpression; label: string; glow: PaminiGlow; use: string }[] = [
@@ -20,17 +24,21 @@ export const PAMINI_EXPRESSIONS: { key: PaminiExpression; label: string; glow: P
 ];
 
 export const PAMINI_COLORS = {
-  body: '#2B2F6E', // 주색: 밤하늘 남색 (머리, 등, 가슴)
-  bodyShade: '#1B1E4B', // 주색의 어두운 톤 (윤곽, 깃)
-  belly: '#FFFFFF', // 흰 배
-  wing: '#4F5BD0', // 날개와 꼬리의 파란 윤기
-  beak: '#FFC83D', // 부리와 발: 등불 노랑
-  lamp: '#FFE9A8', // 등불의 밝은 톤
+  body: '#17193F', // 주색: 밤하늘보다 짙은 남색 (머리, 등, 가슴)
+  bodyHi: '#2C3178', // 머리·몸의 윤기(둥근 그러데이션의 밝은 쪽)
+  belly: '#FFFFFF', // 흰 배와 어깨의 흰 띠
+  wing: '#3A55CF', // 날개와 꼬리의 푸른 윤기
+  sheen: '#2FB3A3', // 꼬리 끝의 청록 윤기
+  tailShade: '#1F2466', // 아래쪽 꼬리깃
+  beak: '#2A2E63', // 부리와 발: 짙은 남색(까치의 검은 부리)
+  lanternBlue: '#3B5BDB', // 청사초롱의 푸른 몸
+  lanternRed: '#E5533A', // 청사초롱의 붉은 띠와 술
+  lamp: '#FFD23F', // 초롱 불빛: 등불 노랑
   ink: '#15173B', // 눈동자
-  cheek: '#FF8E7A', // 보조색 1: 코랄 (볼)
+  cheek: '#FF8E7A', // 보조색 1: 코랄 (볼, 벌린 부리)
   dusk: '#A79BFF', // 보조색 2: 라벤더 (졸림 표시, 땀)
   lightOff: '#B4B7D6',
-  iconBg: '#FFD23F', // 앱 아이콘 바탕(남색 몸이 잘 보이도록 노랑)
+  iconBg: '#FFD23F', // 앱 아이콘 바탕(짙은 몸과 흰 배가 잘 보이도록 노랑)
 } as const;
 
 const C = PAMINI_COLORS;
@@ -48,7 +56,7 @@ export interface PaminiOptions {
   expression?: PaminiExpression;
   /** 지정하지 않으면 표정별 기본 밝기를 쓴다 */
   glow?: PaminiGlow;
-  /** 16~24px용 단순형: 날개·꼬리·볼을 생략한다 */
+  /** 16~24px용 단순형: 한 덩어리 몸, 흰 배, 꼬리, 부리, 초롱 점만 남긴다 */
   simple?: boolean;
   /** 노란 둥근 사각 배경을 깐다(앱 아이콘용) */
   background?: boolean;
@@ -56,82 +64,122 @@ export interface PaminiOptions {
   title?: string;
 }
 
-/** 머리 깃 끝의 등불 */
-function light(glow: PaminiGlow): string {
-  const halo = [0, 11, 16, 22][glow];
-  const haloOpacity = [0, 0.45, 0.6, 0.75][glow];
-  const fill = [C.lightOff, C.lamp, '#FFE07A', '#FFD23F'][glow];
+/** 그러데이션. id가 같으면 내용도 같게 둬서, 한 문서에 야치가 여럿 있어도 서로 어긋나지 않는다 */
+const DEFS =
+  `<defs>` +
+  `<linearGradient id="pm-tail" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#232A78"/><stop offset=".55" stop-color="${C.wing}"/><stop offset="1" stop-color="${C.sheen}"/></linearGradient>` +
+  `<linearGradient id="pm-wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20266B"/><stop offset=".6" stop-color="#3550C8"/><stop offset="1" stop-color="#2FA89E"/></linearGradient>` +
+  `<radialGradient id="pm-head" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${C.bodyHi}"/><stop offset="1" stop-color="${C.body}"/></radialGradient>` +
+  `<radialGradient id="pm-halo"><stop offset="0" stop-color="#FFC83D" stop-opacity=".85"/><stop offset="1" stop-color="#FFC83D" stop-opacity="0"/></radialGradient>` +
+  `</defs>`;
+
+/** 부리에 문 청사초롱: 파란 몸에 위아래 붉은 띠, 안에서 노란 불빛. (x, y)는 위쪽 고리 */
+function lantern(glow: PaminiGlow): string {
+  const x = 14;
+  const y = 57;
+  const halo = [0, 13, 19, 25][glow];
+  const inner = [C.lightOff, '#FFE9A8', '#FFE07A', C.lamp][glow];
   const rays =
     glow === 3
-      ? `<g class="pamini-rays" stroke="#F0B400" stroke-width="2.400" stroke-linecap="round"><path d="M60 2v5"/><path d="M45 9l3.500 3.500"/><path d="M75 9l-3.500 3.500"/><path d="M40 21h5"/><path d="M80 21h-5"/></g>`
+      ? `<g class="pamini-rays" stroke="#F0B400" stroke-width="2.2" stroke-linecap="round"><path d="M${x - 14} ${y + 4}l-4-3"/><path d="M${x - 15} ${y + 13}h-5"/><path d="M${x - 14} ${y + 22}l-4 3"/></g>`
       : '';
-  return [
-    halo ? `<circle class="pamini-halo" cx="60" cy="21" r="${halo}" fill="url(#pm-halo-${glow})" opacity="${haloOpacity}"/>` : '',
-    `<path d="M60 38 Q54 31 60 26" fill="none" stroke="${C.bodyShade}" stroke-width="3.200" stroke-linecap="round"/>`,
-    rays,
-    `<circle class="pamini-light" cx="60" cy="21" r="6.500" fill="${fill}" stroke="${glow === 0 ? '#8C8FB5' : '#F0B400'}" stroke-width="1.600"/>`,
-  ].join('');
+  return (
+    (halo ? `<circle class="pamini-halo" cx="${x}" cy="${y + 11}" r="${halo}" fill="url(#pm-halo)"/>` : '') +
+    rays +
+    `<path d="M${x} ${y - 9}V${y}" stroke="#8C8FB5" stroke-width="1.3"/>` +
+    `<rect x="${x - 5}" y="${y - 2}" width="10" height="3" rx="1" fill="${C.body}"/>` +
+    `<rect x="${x - 8}" y="${y + 1}" width="16" height="20" rx="6" fill="${C.lanternBlue}"/>` +
+    `<ellipse class="pamini-light" cx="${x}" cy="${y + 11}" rx="4.6" ry="6.6" fill="${inner}" opacity="${glow ? 0.95 : 0.6}"/>` +
+    `<path d="M${x - 7.4} ${y + 4.5}H${x + 7.4}M${x - 7.4} ${y + 17.5}H${x + 7.4}" stroke="${C.lanternRed}" stroke-width="3"/>` +
+    `<rect x="${x - 5}" y="${y + 21}" width="10" height="3" rx="1" fill="${C.body}"/>` +
+    `<path d="M${x} ${y + 24}v6" stroke="${C.lanternRed}" stroke-width="2" stroke-linecap="round"/>`
+  );
 }
 
-/** 날개: 표정에 따라 올리거나 내린다 */
-function wings(e: PaminiExpression): string {
-  const wing = (cx: number, cy: number, rot: number) =>
-    // 파란 날개에 흰 무늬(까치의 어깨 깃)
-    `<g transform="rotate(${rot} ${cx} ${cy})"><ellipse cx="${cx}" cy="${cy}" rx="6.400" ry="11" fill="${C.wing}" stroke="${C.bodyShade}" stroke-width="1.400"/><ellipse cx="${cx}" cy="${cy + 2.500}" rx="3" ry="5.500" fill="#fff" opacity=".9"/></g>`;
-  switch (e) {
-    case 'excited':
-    case 'celebrate':
-      return wing(23, 76, 44) + wing(97, 76, -44);
-    case 'guide':
-      return wing(36, 94, 18) + wing(94, 82, -70);
-    case 'surprised':
-      return wing(27, 90, 62) + wing(93, 90, -62);
-    default:
-      return wing(36, 94, 18) + wing(84, 94, -18);
-  }
-}
-
+/** 눈과 부리. 어두운 얼굴 위라서 눈은 흰자와 눈동자로, 감은 눈은 흰 선으로 그린다 */
 function face(e: PaminiExpression): string {
-  // 어두운 얼굴 위라서 눈은 흰자와 눈동자로 그리고, 감은 눈은 흰 선으로 그린다
-  const eye = (cx: number, r = 5.600, pupil = 3) =>
-    `<circle cx="${cx}" cy="61" r="${r}" fill="#fff"/><circle cx="${cx + 0.800}" cy="61.600" r="${pupil}" fill="${C.ink}"/><circle cx="${cx + 1.900}" cy="60.300" r="1" fill="#fff"/>`;
-  const lid = `fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round"`;
-  const beakClosed = `<path d="M54 69.500 Q60 66 66 69.500 L60 76 Z" fill="${C.beak}" stroke="#E0A300" stroke-width="1" stroke-linejoin="round"/>`;
+  const open = (px: number, hi = 1.3) =>
+    `<circle cx="41" cy="39" r="6.2" fill="#fff"/><circle cx="${px}" cy="39.8" r="3.6" fill="${C.ink}"/><circle cx="${px + 1.4}" cy="38.2" r="${hi}" fill="#fff"/>`;
+  const lid = `fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"`;
+  const beak = `<path d="M27.5 40 L12 44.5 L27.5 49 Q30.5 44.5 27.5 40 Z" fill="${C.beak}"/><path d="M27.5 40 L12 44.5" stroke="#4A4F8F" stroke-width="1"/>`;
+  // 벌린 부리: 아래 부리를 조금 내리고 안쪽에 코랄
   const beakOpen =
-    `<path d="M53 69 Q60 65.500 67 69 L60 72.500 Z" fill="${C.beak}" stroke="#E0A300" stroke-width="1" stroke-linejoin="round"/>` +
-    `<path d="M54.500 72 L60 72.500 L65.500 72 L60 80.500 Z" fill="${C.cheek}" stroke="#E0A300" stroke-width="1" stroke-linejoin="round"/>`;
+    `<path d="M27.5 40 L12 43.5 L27.5 46 Z" fill="${C.beak}"/><path d="M27.5 46.5 L14 48.5 L27.5 50.5 Q29.5 48.5 27.5 46.5 Z" fill="${C.beak}"/>` +
+    `<path d="M16 46.2 L27 47.2" stroke="${C.cheek}" stroke-width="1.8" stroke-linecap="round"/>`;
   switch (e) {
     case 'excited':
-      return eye(47) + eye(73) + beakOpen;
+      return open(39.8, 1.8) + `<circle cx="42.6" cy="41.4" r=".8" fill="#fff"/>` + beakOpen;
     case 'guide':
-      return eye(47) + `<path d="M68 61.500 Q73 57 78 61.500" ${lid}/>` + beakClosed;
+      return open(39.2) + beak;
     case 'sleepy':
       return (
-        `<path d="M42 61 Q47 65 52 61" ${lid}/><path d="M68 61 Q73 65 78 61" ${lid}/>` +
-        beakClosed +
-        `<g class="pamini-zzz" fill="none" stroke="${C.dusk}" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M88 40h8l-8 9h8"/><path d="M100 26h6l-6 7h6"/></g>`
+        `<path d="M35.5 39 Q41 43.5 46.5 39" ${lid}/>` +
+        beak +
+        `<g class="pamini-zzz" fill="none" stroke="${C.dusk}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M58 16h7l-7 8h7"/><path d="M70 6h5l-5 6h5"/></g>`
       );
     case 'surprised':
       return (
-        eye(47, 6.600, 2.400) + eye(73, 6.600, 2.400) +
-        `<ellipse cx="60" cy="73" rx="4" ry="4.800" fill="${C.beak}" stroke="#E0A300" stroke-width="1"/><ellipse cx="60" cy="73.500" rx="1.800" ry="2.400" fill="${C.ink}"/>` +
-        `<path class="pamini-sweat" d="M93 44 q4 7 0 10 q-4 -3 0 -10z" fill="${C.dusk}"/>`
+        `<circle cx="41" cy="39" r="7" fill="#fff"/><circle cx="40.4" cy="39.6" r="2.4" fill="${C.ink}"/>` +
+        beak +
+        `<path class="pamini-sweat" d="M58 22 q4 7 0 10 q-4 -3 0 -10z" fill="${C.dusk}"/>`
       );
     case 'celebrate':
-      return `<path d="M42 63 Q47 56.500 52 63" ${lid}/><path d="M68 63 Q73 56.500 78 63" ${lid}/>` + beakOpen;
+      return `<path d="M35.5 40.5 Q41 34 46.5 40.5" ${lid}/>` + beakOpen;
     default:
-      return eye(47) + eye(73) + beakClosed;
+      return open(39.8) + beak;
   }
 }
 
 function confetti(): string {
   const bits: [number, number, string, number][] = [
-    [14, 34, C.cheek, 20], [22, 60, C.dusk, -15], [102, 34, C.dusk, 30], [106, 62, C.cheek, -25],
-    [28, 14, C.beak, 45], [94, 12, C.beak, -40],
+    [96, 18, C.cheek, 20], [108, 34, C.dusk, -15], [84, 8, C.lamp, 40], [118, 16, C.lamp, -30], [76, 22, C.dusk, 10],
   ];
   return `<g class="pamini-confetti">${bits
-    .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="6" height="3.400" rx="1.200" fill="${c}" transform="rotate(${r} ${x + 3} ${y + 1.700})"/>`)
+    .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="7" height="3.6" rx="1.2" fill="${c}" transform="rotate(${r} ${x + 3} ${y + 2})"/>`)
     .join('')}</g>`;
+}
+
+/** 140×100쯤의 판에 그린 그림을 120×120 가운데에 맞춘다 */
+const FIT = 'translate(-2 9) scale(0.88)';
+
+function fullBody(e: PaminiExpression, glow: PaminiGlow): string {
+  // 신남·안내·축하에는 날개를 들어 올린다
+  const wingUp = e === 'excited' || e === 'guide' || e === 'celebrate';
+  return [
+    // 긴 꼬리: 두 겹(아래는 짙은 깃, 위는 푸른빛에서 청록으로)
+    `<path d="M80 75 L124 104 Q129 109 123 111 L76 85 Z" fill="${C.tailShade}"/>`,
+    `<path d="M82 66 L133 91 Q139 96 133 100 L79 80 Z" fill="url(#pm-tail)"/>`,
+    // 발
+    `<path d="M55 92v6M51 98.5h8M67 92v6M63 98.5h8" stroke="${C.beak}" stroke-width="2.6" stroke-linecap="round"/>`,
+    // 몸과 흰 배
+    `<path d="M33 56 C33 38 48 27 65 28 C84 29 97 43 95 61 C93 79 79 92 61 92 C44 92 33 76 33 56 Z" fill="url(#pm-head)"/>`,
+    `<path d="M36 66 Q50 76 66 75 Q80 74 90 70 C88 83 76 92 61 92 C46 92 37 81 36 66 Z" fill="${C.belly}"/>`,
+    // 머리
+    `<circle cx="45" cy="41" r="20" fill="url(#pm-head)"/>`,
+    // 날개와 어깨의 흰 띠
+    `<g${wingUp ? ` transform="rotate(-28 60 56) translate(2 -2)"` : ''}>` +
+      `<path d="M55 50 C67 42 87 44 95 58 C99 66 97 74 91 78 C81 72 65 64 55 50 Z" fill="url(#pm-wing)"/>` +
+      `<path d="M57 51 C70 48.5 84 49.5 94 55 L92.5 58.5 C83 54.5 70 54 58.5 55.5 Q55.5 53.5 57 51 Z" fill="${C.belly}"/>` +
+      `<path d="M70 62 C78 64 86 68 91 74" fill="none" stroke="${C.sheen}" stroke-width="1.6" opacity=".7"/>` +
+      `</g>`,
+    // 볼
+    `<ellipse cx="47" cy="50" rx="4.4" ry="2.6" fill="${C.cheek}" opacity=".8"/>`,
+    face(e),
+    lantern(glow),
+  ].join('');
+}
+
+function simpleBody(glow: PaminiGlow, onYellow: boolean): string {
+  return (
+    `<path d="M70 66 L112 88 Q116 94 110 96 L66 80 Z" fill="${C.wing}"/>` +
+    `<path d="M28 54 C28 36 42 26 58 26 C78 26 90 40 88 58 C86 78 72 90 56 90 C40 90 28 76 28 54 Z" fill="${C.body}"/>` +
+    `<path d="M31 64 Q46 74 62 73 Q76 72 86 67 C83 81 72 90 56 90 C42 90 33 80 31 64 Z" fill="${C.belly}"/>` +
+    `<circle cx="42" cy="44" r="5.6" fill="#fff"/><circle cx="41" cy="44.6" r="3" fill="${C.ink}"/>` +
+    `<path d="M28 42 L12 47 L28 52 Z" fill="${C.beak}"/>` +
+    `<path d="M15 51V60" stroke="#8C8FB5" stroke-width="1.8"/>` +
+    // 노란 아이콘 바탕 위에서는 초롱 점이 묻히지 않게 붉은 초롱색으로 칠한다
+    `<circle class="pamini-light" cx="15" cy="66" r="7" fill="${!glow ? C.lightOff : onYellow ? C.lanternRed : C.lamp}"/>`
+  );
 }
 
 /** 야치 SVG 문자열을 만든다. viewBox는 120×120. */
@@ -141,37 +189,14 @@ export function paminiSvg(opts: PaminiOptions = {}): string {
   const simple = opts.simple ?? false;
   const title = opts.title ? `<title>${opts.title.replace(/[<>&"]/g, '')}</title>` : '';
   const a11y = opts.title ? 'role="img"' : 'aria-hidden="true"';
-
-  const defs = `<defs><radialGradient id="pm-halo-${glow}"><stop offset="0" stop-color="#FFC83D"/><stop offset="1" stop-color="#FFC83D" stop-opacity="0"/></radialGradient></defs>`;
   const bg = opts.background ? `<rect width="120" height="120" rx="26" fill="${C.iconBg}"/>` : '';
 
-  const body = simple
-    ? // 단순형: 한 덩어리 몸 + 흰 배 + 큰 눈 + 부리
-      `<path d="M60 34c22 0 38 15 38 36 0 24-15 40-38 40S22 94 22 70c0-21 16-36 38-36z" fill="${C.body}" stroke="${C.bodyShade}" stroke-width="2"/>` +
-      `<ellipse cx="60" cy="92" rx="20" ry="14" fill="#fff"/>` +
-      `<circle cx="45" cy="64" r="8" fill="#fff"/><circle cx="75" cy="64" r="8" fill="#fff"/><circle cx="46" cy="65" r="4.400" fill="${C.ink}"/><circle cx="76" cy="65" r="4.400" fill="${C.ink}"/>` +
-      `<path d="M52 74 L60 70 L68 74 L60 82 Z" fill="${C.beak}"/>`
-    : [
-        // 긴 꼬리(까치의 특징): 몸 뒤로 비스듬히 뻗는다
-        `<path d="M78 98 L113 104 Q116 108 112 110 L80 108 Z" fill="${C.wing}" stroke="${C.bodyShade}" stroke-width="1.400" stroke-linejoin="round"/>`,
-        `<path d="M76 104 L106 115 Q108 119 104 119 L76 111 Z" fill="${C.body}" stroke="${C.bodyShade}" stroke-width="1.400" stroke-linejoin="round"/>`,
-        // 발
-        `<ellipse cx="49" cy="112.500" rx="8" ry="4.400" fill="${C.beak}" stroke="#E0A300" stroke-width="1"/><ellipse cx="71" cy="112.500" rx="8" ry="4.400" fill="${C.beak}" stroke="#E0A300" stroke-width="1"/>`,
-        wings(e),
-        // 몸통과 머리(2등신): 머리가 살짝 더 크고 몸통과 부드럽게 이어진다
-        `<path d="M60 36c20 0 34 12 34 29 0 9-4 16-10 21 2 3 3 7 3 11 0 10-11 16-27 16s-27-6-27-16c0-4 1-8 3-11-6-5-10-12-10-21 0-17 14-29 34-29z" fill="${C.body}" stroke="${C.bodyShade}" stroke-width="1.800" stroke-linejoin="round"/>`,
-        // 흰 배
-        `<path d="M60 84c11 0 19 6 19 15 0 8-8 12.500-19 12.500S41 107 41 99c0-9 8-15 19-15z" fill="${C.belly}"/>`,
-        // 볼
-        `<ellipse cx="38.500" cy="70.500" rx="4.400" ry="2.900" fill="${C.cheek}" opacity=".85"/><ellipse cx="81.500" cy="70.500" rx="4.400" ry="2.900" fill="${C.cheek}" opacity=".85"/>`,
-        face(e),
-      ].join('');
+  const figure = simple
+    ? // 단순형은 판이 작아서 조금 더 크게 맞춘다
+      `<g class="pamini-figure" transform="translate(-2 4) scale(1)"><g class="pamini-body">${simpleBody(glow, !!opts.background)}</g></g>`
+    : `<g transform="${FIT}">${e === 'celebrate' ? confetti() : ''}<g class="pamini-figure"><g class="pamini-body">${fullBody(e, glow)}</g></g></g>`;
 
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" ${a11y}>${title}${defs}${bg}` +
-    (e === 'celebrate' && !simple ? confetti() : '') +
-    `<g class="pamini-figure">${light(glow)}<g class="pamini-body">${body}</g></g></svg>`
-  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" ${a11y}>${title}${simple ? '' : DEFS}${bg}${figure}</svg>`;
 }
 
 /** 점수 구간 → 불빛 밝기와 표정 */
